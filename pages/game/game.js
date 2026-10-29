@@ -1,5 +1,6 @@
 const T = require('../../utils/tetris.js');
 const Rank = require('../../utils/rank.js');
+const Safe = require('../../utils/safe.js');
 
 const MODE_NAMES = {
   classic: '经典模式',
@@ -71,6 +72,8 @@ Page({
     flipHint: '',
     dropGlyph: '⇓',
     dropCap: '',
+    capRight: 100,
+    narrow: false,
     speed: 1,
     speedText: '1.0',
     score: 0,
@@ -141,15 +144,19 @@ Page({
     this.dpr = dpr;
     this.frameBound = this.frame.bind(this);
 
+    const cap = Safe.capsule();
     this.setData({
       mode: mode,
       modeName: MODE_NAMES[mode],
       speed: speed,
       speedText: speed.toFixed(1),
       rotateCap: mode === 'crazy' ? '换形' : '',
-      flipHint: this.rise ? '底部出生 · 向上爬 · 左右反向' : '',
+      flipHint: this.rise ? '↑ 上爬 · 反向' : '',
       dropGlyph: this.rise ? '⇑' : '⇓',
       dropCap: this.rise ? '直达顶部' : '',
+      // 右上角胶囊避让；窄屏再收起次要标签
+      capRight: cap.padRight,
+      narrow: cap.width < 620,
     });
   },
 

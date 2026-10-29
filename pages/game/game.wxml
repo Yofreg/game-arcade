@@ -1,11 +1,12 @@
 <view class="game">
-  <view class="topbar">
+  <!-- 右上角要给小程序胶囊让位，顶栏右侧只排指标 -->
+  <view class="topbar" style="padding-right:{{capRight}}px;">
     <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
 
     <view class="tags">
       <text class="tag tag-cyan">{{modeName}}</text>
       <text class="tag">{{speedText}}×</text>
-      <text class="tag">阶段 {{stageFactor}}×</text>
+      <text class="tag" wx:if="{{!narrow}}">阶段 {{stageFactor}}×</text>
       <text class="tag tag-warn" wx:if="{{flipHint}}">{{flipHint}}</text>
     </view>
 
@@ -27,29 +28,30 @@
         <text class="m-v">{{intervalText}}<text class="m-unit">ms</text></text>
       </view>
     </view>
-
-    <view class="ico ico-wide" hover-class="ico-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
   </view>
 
   <view class="main">
-    <!-- 左侧：← → 并排 -->
+    <!-- 左侧：暂停在左上，← → 并排居中 -->
     <view class="dock dock-left">
-      <view
-        class="key"
-        hover-class="key-hover"
-        data-dir="-1"
-        bindtouchstart="pressMove"
-        bindtouchend="releaseMove"
-        bindtouchcancel="releaseMove"
-      >←</view>
-      <view
-        class="key"
-        hover-class="key-hover"
-        data-dir="1"
-        bindtouchstart="pressMove"
-        bindtouchend="releaseMove"
-        bindtouchcancel="releaseMove"
-      >→</view>
+      <view class="pause-btn" hover-class="key-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+      <view class="dock-row">
+        <view
+          class="key"
+          hover-class="key-hover"
+          data-dir="-1"
+          bindtouchstart="pressMove"
+          bindtouchend="releaseMove"
+          bindtouchcancel="releaseMove"
+        >←</view>
+        <view
+          class="key"
+          hover-class="key-hover"
+          data-dir="1"
+          bindtouchstart="pressMove"
+          bindtouchend="releaseMove"
+          bindtouchcancel="releaseMove"
+        >→</view>
+      </view>
     </view>
 
     <view class="stage">
