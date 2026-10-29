@@ -34,9 +34,10 @@
     }
   },
   "compileType": "miniprogram",
-  "appid": "wx191f9d06d08738b4",
+  "appid": "wxdea0363e1000562a",
   "projectname": "tetris-24x12",
   "miniprogramRoot": "./",
   "editorSetting": {},
-  "simulatorPluginLibVersion": {}
+  "simulatorPluginLibVersion": {},
+  "isGameTourist": false
 }

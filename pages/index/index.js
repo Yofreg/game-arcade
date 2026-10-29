@@ -9,7 +9,13 @@ const MODES = [
     key: 'casual',
     name: '娱乐模式',
     badge: '3~5 格',
-    desc: '每块随机 3~5 格的怪形状，形状每局都不一样。',
+    desc: '3~4 格随机异形，5 格为长条 / 十字 / L / T 四种。',
+  },
+  {
+    key: 'crazy',
+    name: '疯狂模式',
+    badge: '随机变形',
+    desc: '方块同娱乐模式，但 ⟳ 不旋转，而是直接换个新形状。',
   },
 ];
 
@@ -43,7 +49,7 @@ Page({
     try {
       const savedMode = wx.getStorageSync(STORAGE_MODE);
       const savedSpeed = wx.getStorageSync(STORAGE_SPEED);
-      if (savedMode === 'classic' || savedMode === 'casual') mode = savedMode;
+      if (savedMode === 'classic' || savedMode === 'casual' || savedMode === 'crazy') mode = savedMode;
       if (savedSpeed === 1 || savedSpeed === 1.2 || savedSpeed === 1.5) speed = savedSpeed;
     } catch (err) {
       mode = 'classic';

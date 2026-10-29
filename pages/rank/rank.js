@@ -13,10 +13,10 @@ Page({
 
   onLoad(query) {
     let tab = query && query.mode;
-    if (tab !== 'classic' && tab !== 'casual') {
+    if (!Rank.MODE_NAMES[tab]) {
       try {
         const saved = wx.getStorageSync('tetris_last_mode');
-        tab = saved === 'casual' ? 'casual' : 'classic';
+        tab = Rank.MODE_NAMES[saved] ? saved : 'classic';
       } catch (err) {
         tab = 'classic';
       }

@@ -141,12 +141,27 @@
   flex: 1 1 0;
   height: 104px;
   align-items: center;
+  flex-direction: column;
   border: 1px solid rgba(120, 140, 200, 0.18);
   border-radius: 16px;
   background: linear-gradient(180deg, rgba(32, 39, 68, 0.95) 0%, rgba(20, 25, 44, 0.95) 100%);
   color: #dbe3ff;
   font-size: 30px;
   justify-content: center;
+  line-height: 1;
+}
+
+.key-glyph {
+  font-size: 30px;
+  line-height: 1;
+}
+
+/* 疯狂模式：旋转键下面加一行「换形」说明 */
+.key-cap {
+  margin-top: 4px;
+  color: #67e8f9;
+  font-size: 11px;
+  letter-spacing: 1px;
   line-height: 1;
 }
 

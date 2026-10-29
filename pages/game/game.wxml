@@ -69,7 +69,10 @@
         </view>
       </view>
       <view class="dock-row">
-        <view class="key" hover-class="key-hover" bindtouchstart="onRotate">⟳</view>
+        <view class="key" hover-class="key-hover" bindtouchstart="onRotate">
+          <text class="key-glyph">⟳</text>
+          <text class="key-cap" wx:if="{{rotateCap}}">{{rotateCap}}</text>
+        </view>
         <view class="key key-accent" hover-class="key-hover" bindtouchstart="onDrop">⇓</view>
       </view>
     </view>

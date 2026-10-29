@@ -1,6 +1,12 @@
 const T = require('../../utils/tetris.js');
 const Rank = require('../../utils/rank.js');
 
+const MODE_NAMES = {
+  classic: '经典模式',
+  casual: '娱乐模式',
+  crazy: '疯狂模式',
+};
+
 const ROWS = T.ROWS;
 const COLS = T.COLS;
 const STAGE_MS = 3 * 60 * 1000; // 每 3 分钟提升一档
@@ -60,6 +66,7 @@ Page({
   data: {
     mode: 'classic',
     modeName: '经典模式',
+    rotateCap: '',
     speed: 1,
     speedText: '1.0',
     score: 0,
@@ -89,7 +96,8 @@ Page({
   },
 
   onLoad(query) {
-    const mode = query && query.mode === 'casual' ? 'casual' : 'classic';
+    const wanted = query && query.mode;
+    const mode = MODE_NAMES[wanted] ? wanted : 'classic';
     let speed = Number(query && query.speed);
     if (speed !== 1.2 && speed !== 1.5) speed = 1;
 
@@ -129,9 +137,10 @@ Page({
 
     this.setData({
       mode: mode,
-      modeName: mode === 'casual' ? '娱乐模式' : '经典模式',
+      modeName: MODE_NAMES[mode],
       speed: speed,
       speedText: speed.toFixed(1),
+      rotateCap: mode === 'crazy' ? '换形' : '',
     });
   },
 
@@ -230,7 +239,7 @@ Page({
   },
 
   genPiece() {
-    if (this.mode === 'casual') return T.makePiece('casual');
+    if (this.mode === 'casual' || this.mode === 'crazy') return T.makePiece(this.mode);
     if (!this.bag || this.bag.length === 0) this.bag = T.createBag();
     return this.bag.shift();
   },
@@ -510,6 +519,29 @@ Page({
     }
   },
 
+  // 疯狂模式：不旋转，直接随机换成一个新形状（颜色也换，方便看出变化）
+  mutate() {
+    if (!this.canAct()) return;
+    const res = T.reshapePiece(this.board, this.piece.matrix, this.px, this.py);
+    if (!res) {
+      // 附近实在放不下，保持原形状，给个轻微反馈
+      if (wx.vibrateShort) {
+        try {
+          wx.vibrateShort({ type: 'light' });
+        } catch (err) {
+          /* 忽略 */
+        }
+      }
+      return;
+    }
+    this.piece.matrix = res.matrix;
+    this.piece.color = T.randomColor();
+    this.piece.key = 'R' + T.cellCount(res.matrix);
+    this.px = res.px;
+    this.py = res.py;
+    this.needDraw = true;
+  },
+
   softDrop() {
     if (!this.canAct()) return;
     if (!T.collide(this.board, this.piece.matrix, this.px, this.py + 1)) {
@@ -566,6 +598,10 @@ Page({
   },
 
   onRotate() {
+    if (this.mode === 'crazy') {
+      this.mutate();
+      return;
+    }
     this.rotate(1);
   },
 

@@ -6,7 +6,7 @@
 //      权限选「所有用户可读，仅创建者可读写」（否则只能读到自己那条）。
 // CLOUD_ENV 留空表示使用默认环境；没有云开发环境时自动用本机存储，游戏不受影响。
 
-const CLOUD_ENV = '';
+const CLOUD_ENV = 'cloud1-d9gq462g21340e229';
 const COLLECTION = 'tetris_rank';
 const CLOUD_LIMIT = 50;
 const LOCAL_LIMIT = 20;
@@ -16,12 +16,18 @@ const TIMEOUT_MS = 8000;
 let cloudState = 'idle'; // idle | ready | off
 let cloudPromise = null;
 
+const MODE_NAMES = {
+  classic: '经典模式',
+  casual: '娱乐模式',
+  crazy: '疯狂模式',
+};
+
 function modeOf(mode) {
-  return mode === 'casual' ? 'casual' : 'classic';
+  return MODE_NAMES[mode] ? mode : 'classic';
 }
 
 function modeName(mode) {
-  return modeOf(mode) === 'casual' ? '娱乐模式' : '经典模式';
+  return MODE_NAMES[modeOf(mode)];
 }
 
 function withTimeout(promise, ms) {
@@ -266,4 +272,5 @@ module.exports = {
   formatDate: formatDate,
   sourceText: sourceText,
   modeName: modeName,
+  MODE_NAMES: MODE_NAMES,
 };

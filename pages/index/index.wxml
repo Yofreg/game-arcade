@@ -63,6 +63,6 @@
   </view>
 
   <view class="footer">
-    <text class="footer-line">操作：← → 移动 · ⟳ 旋转 · ⇓ 直接落底　·　计分：消 1/2/3/4/5 行 = 1/3/6/10/15 分</text>
+    <text class="footer-line">← → 移动 · ⟳ 旋转（疯狂模式为换形）· ⇓ 直接落底　·　消 1/2/3/4/5 行 = 1/3/6/10/15 分</text>
   </view>
 </view>

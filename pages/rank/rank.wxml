@@ -3,6 +3,7 @@
     <view class="tabs">
       <view class="tab {{tab === 'classic' ? 'tab-on' : ''}}" data-mode="classic" bindtap="switchTab">经典模式</view>
       <view class="tab {{tab === 'casual' ? 'tab-on' : ''}}" data-mode="casual" bindtap="switchTab">娱乐模式</view>
+      <view class="tab {{tab === 'crazy' ? 'tab-on' : ''}}" data-mode="crazy" bindtap="switchTab">疯狂模式</view>
     </view>
     <view class="head-right">
       <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>

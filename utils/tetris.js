@@ -151,18 +151,85 @@ function randomPolyomino(size) {
   return matrix;
 }
 
+// 娱乐模式 5 格方块只允许这几类（生成时随机朝向）
+const PENTOMINOES = [
+  // 长条
+  [[1, 1, 1, 1, 1]],
+  // 十字
+  [[0, 1, 0], [1, 1, 1], [0, 1, 0]],
+  // L 族三种朝向
+  [[1, 1, 1], [1, 0, 0], [1, 0, 0]],
+  [[1, 1, 1, 1], [1, 0, 0, 0]],
+  [[1, 1, 1, 1], [0, 0, 0, 1]],
+  // T 形
+  [[1, 1, 1], [0, 1, 0], [0, 1, 0]],
+];
+
+function randomPentomino() {
+  const base = PENTOMINOES[Math.floor(Math.random() * PENTOMINOES.length)];
+  let matrix = base.map(function (row) {
+    return row.slice();
+  });
+  const turns = Math.floor(Math.random() * 4);
+  for (let i = 0; i < turns; i++) matrix = rotateCW(matrix);
+  return matrix;
+}
+
+// 随机挑一个颜色（娱乐 / 疯狂模式共用）
+function randomColor() {
+  return CASUAL_PALETTE[Math.floor(Math.random() * CASUAL_PALETTE.length)];
+}
+
+// 随机生成一个 3~5 格形状（5 格只取白名单里的几类）
+function randomCasualShape() {
+  const size = 3 + Math.floor(Math.random() * 3);
+  return size === 5 ? randomPentomino() : randomPolyomino(size);
+}
+
 function makePiece(mode) {
-  if (mode === 'casual') {
-    // 3~5 格，均匀分布
-    const size = 3 + Math.floor(Math.random() * 3);
+  if (mode === 'casual' || mode === 'crazy') {
+    // 3~5 格，均匀分布；5 格只取上面几类
+    const matrix = randomCasualShape();
     return {
-      key: 'R' + size,
-      color: CASUAL_PALETTE[Math.floor(Math.random() * CASUAL_PALETTE.length)],
-      matrix: randomPolyomino(size),
+      key: 'R' + cellCount(matrix),
+      color: randomColor(),
+      matrix: matrix,
     };
   }
   // 经典模式走 bag，由外部维护
   return createBag()[0];
+}
+
+function clampX(x, w) {
+  return Math.max(0, Math.min(COLS - w, x));
+}
+
+// 疯狂模式：把当前方块随机换成一个新形状。
+// 换形状时保持“底边 + 水平中心”不动，尽量不让方块跳位；
+// 放不下就在附近平移/上抬再试，多次仍失败返回 null（保持原形状）。
+function reshapePiece(board, matrix, ox, oy, attempts) {
+  const from = shapeSize(matrix);
+  const bottom = oy + from.h - 1;
+  const centerX = ox + from.w / 2;
+  const limit = attempts || 12;
+  const offsets = [
+    [0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [-3, 0], [3, 0],
+    [0, -1], [-1, -1], [1, -1], [0, -2], [-1, -2], [1, -2],
+  ];
+  for (let i = 0; i < limit; i++) {
+    const cand = randomCasualShape();
+    const size = shapeSize(cand);
+    const y0 = Math.max(0, bottom - (size.h - 1));
+    const x0 = clampX(Math.round(centerX - size.w / 2), size.w);
+    for (let k = 0; k < offsets.length; k++) {
+      const nx = clampX(x0 + offsets[k][0], size.w);
+      const ny = Math.max(0, y0 + offsets[k][1]);
+      if (!collide(board, cand, nx, ny)) {
+        return { matrix: cand, px: nx, py: ny };
+      }
+    }
+  }
+  return null;
 }
 
 function collide(board, matrix, ox, oy) {
@@ -244,6 +311,11 @@ module.exports = {
   createBag: createBag,
   makePiece: makePiece,
   randomPolyomino: randomPolyomino,
+  randomCasualShape: randomCasualShape,
+  randomColor: randomColor,
+  reshapePiece: reshapePiece,
+  PENTOMINOES: PENTOMINOES,
+  randomPentomino: randomPentomino,
   collide: collide,
   lockPiece: lockPiece,
   clearLines: clearLines,

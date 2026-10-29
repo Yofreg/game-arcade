@@ -1,6 +1,6 @@
 {
   "libVersion": "3.17.6",
-  "projectname": "tetris-24x12",
+  "projectname": "tetris",
   "setting": {
     "urlCheck": true,
     "coverView": false,
