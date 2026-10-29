@@ -13,6 +13,8 @@ const ROWS = T.ROWS;
 const COLS = T.COLS;
 const STAGE_MS = 3 * 60 * 1000; // 每 3 分钟提升一档
 const NEXT_UNIT = 12;
+// 与首页可选速度保持一致
+const SPEED_VALUES = [1, 1.2, 1.5, 2];
 
 function pad2(n) {
   return n < 10 ? '0' + n : '' + n;
@@ -106,7 +108,7 @@ Page({
     const wanted = query && query.mode;
     const mode = MODE_NAMES[wanted] ? wanted : 'classic';
     let speed = Number(query && query.speed);
-    if (speed !== 1.2 && speed !== 1.5) speed = 1;
+    if (SPEED_VALUES.indexOf(speed) < 0) speed = 1;
 
     this.mode = mode;
     this.speed = speed;

@@ -7,7 +7,8 @@
   padding: 14px 20px;
   padding-left: calc(20px + env(safe-area-inset-left));
   padding-right: calc(20px + env(safe-area-inset-right));
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: radial-gradient(120% 120% at 40% 0%, #171d3a 0%, #0b0d18 55%, #08090f 100%);
 }
 
@@ -38,7 +39,8 @@
 .row {
   position: relative;
   display: flex;
-  flex: 1;
+  /* 不压缩：小屏放不下时让整页纵向滚动，而不是把卡片挤到页脚上 */
+  flex: 1 0 auto;
   gap: 26px;
   min-height: 0;
 }
@@ -122,15 +124,22 @@
 }
 
 .start-btn {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
   height: 44px;
+  align-items: center;
+  /* letter-spacing 会在最后一个字后面也留白，左内边距补一半回来，视觉才是真正居中 */
+  padding: 0 0 0 6px;
   border: none;
   border-radius: 22px;
   background: linear-gradient(100deg, #22d3ee 0%, #6366f1 55%, #a855f7 100%);
   color: #060915;
   font-size: 16px;
   font-weight: 700;
+  justify-content: center;
   letter-spacing: 6px;
-  line-height: 44px;
+  line-height: 1;
   box-shadow: 0 10px 26px rgba(99, 102, 241, 0.34);
 }
 
@@ -261,6 +270,7 @@
   margin-top: 2px;
   color: #7f8aad;
   font-size: 9px;
+  white-space: nowrap;
 }
 
 .hint {

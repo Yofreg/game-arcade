@@ -29,7 +29,12 @@ const SPEED_OPTIONS = [
   { label: '1.0×', value: 1, note: '正常 1 秒' },
   { label: '1.2×', value: 1.2, note: '稍快' },
   { label: '1.5×', value: 1.5, note: '较快' },
+  { label: '2.0×', value: 2, note: '飞快' },
 ];
+
+const SPEED_VALUES = SPEED_OPTIONS.map(function (s) {
+  return s.value;
+});
 
 const STORAGE_MODE = 'tetris_last_mode';
 const STORAGE_SPEED = 'tetris_last_speed';
@@ -62,7 +67,7 @@ Page({
       const savedMode = wx.getStorageSync(STORAGE_MODE);
       const savedSpeed = wx.getStorageSync(STORAGE_SPEED);
       if (isMode(savedMode)) mode = savedMode;
-      if (savedSpeed === 1 || savedSpeed === 1.2 || savedSpeed === 1.5) speed = savedSpeed;
+      if (SPEED_VALUES.indexOf(Number(savedSpeed)) >= 0) speed = Number(savedSpeed);
     } catch (err) {
       mode = 'classic';
       speed = 1;
