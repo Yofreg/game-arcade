@@ -1,0 +1,69 @@
+<view class="page {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">‹ 游戏中心</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">SNAKE · 24 × 24</text>
+      <text class="title">贪吃蛇</text>
+
+      <view class="best-card">
+        <view class="best-left">
+          <text class="best-label">当前模式最高分</text>
+          <text class="best-value">{{best}}</text>
+        </view>
+        <view class="best-right">
+          <text class="best-tag">{{modeName}}</text>
+          <text class="best-tag">{{speedText}}×</text>
+        </view>
+      </view>
+
+      <view class="spacer"></view>
+
+      <button class="start-btn" bindtap="startGame">开始游戏</button>
+      <text class="start-hint">每吃一颗食物 +10 分</text>
+    </view>
+
+    <view class="col-right">
+      <text class="section-label">游戏模式</text>
+      <view class="modes">
+        <view
+          wx:for="{{modes}}"
+          wx:key="key"
+          class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <view class="mode-head">
+            <text class="mode-name">{{item.name}}</text>
+            <text class="mode-badge">{{item.badge}}</text>
+          </view>
+          <text class="mode-desc">{{item.desc}}</text>
+        </view>
+      </view>
+
+      <text class="section-label">移动速度</text>
+      <view class="speed-row">
+        <view
+          wx:for="{{speedOptions}}"
+          wx:key="value"
+          class="speed-chip {{speed === item.value ? 'speed-chip-on' : ''}}"
+          data-speed="{{item.value}}"
+          bindtap="pickSpeed"
+        >
+          <text class="speed-num">{{item.label}}</text>
+          <text class="speed-note">{{item.note}}</text>
+        </view>
+      </view>
+      <text class="hint">默认 1 秒走一格，当前 {{moveText}} ms / 格</text>
+    </view>
+  </view>
+
+  <view class="footer">
+    <text class="footer-line">方向键或滑动屏幕控制 · 不能 180° 掉头 · {{modeHint}}</text>
+  </view>
+</view>

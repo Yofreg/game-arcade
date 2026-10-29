@@ -1,5 +1,5 @@
 {
-  "description": "俄罗斯方块小程序（24×15，经典模式 / 娱乐模式）",
+  "description": "小游戏厅：俄罗斯方块（24×15）+ 贪吃蛇（24×24）",
   "packOptions": {
     "ignore": [
       {

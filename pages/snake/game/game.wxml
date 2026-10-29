@@ -1,0 +1,113 @@
+<view class="game">
+  <!-- 右上角要给小程序胶囊让位，顶栏右侧只排指标 -->
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
+
+    <view class="tags">
+      <text class="tag tag-cyan">{{modeName}}</text>
+      <text class="tag">{{speedText}}×</text>
+      <text class="tag" wx:if="{{!narrow}}">间隔 {{intervalText}}ms</text>
+    </view>
+
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">分数</text>
+        <text class="m-v">{{score}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">长度</text>
+        <text class="m-v">{{length}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">用时</text>
+        <text class="m-v">{{timeText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <!-- 左侧：暂停在最上方，最高分居中；右上角胶囊占了位置，按钮不放右边 -->
+    <view class="side side-left">
+      <view class="pause-btn" hover-class="key-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+      <view class="side-tip">
+        <text class="side-tip-line">每颗食物</text>
+        <text class="side-tip-v">+10</text>
+        <text class="side-tip-line">不能掉头</text>
+      </view>
+      <view class="best-mini">
+        <text class="best-mini-k">最高分</text>
+        <text class="best-mini-v">{{best}}</text>
+      </view>
+    </view>
+
+    <view class="stage" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
+      <canvas type="2d" id="board" class="board" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
+    </view>
+
+    <!-- 右侧：方向键十字 -->
+    <view class="side side-right">
+      <view class="dpad">
+        <view class="dpad-row">
+          <view class="dkey dkey-void"></view>
+          <view class="dkey" hover-class="key-hover" data-dir="up" bindtouchstart="onDir">↑</view>
+          <view class="dkey dkey-void"></view>
+        </view>
+        <view class="dpad-row">
+          <view class="dkey" hover-class="key-hover" data-dir="left" bindtouchstart="onDir">←</view>
+          <view class="dkey dkey-mid">◆</view>
+          <view class="dkey" hover-class="key-hover" data-dir="right" bindtouchstart="onDir">→</view>
+        </view>
+        <view class="dpad-row">
+          <view class="dkey dkey-void"></view>
+          <view class="dkey" hover-class="key-hover" data-dir="down" bindtouchstart="onDir">↓</view>
+          <view class="dkey dkey-void"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 暂停 -->
+<view class="overlay" wx:if="{{paused && !over}}">
+  <view class="dialog">
+    <text class="dialog-title">已暂停</text>
+    <text class="dialog-sub">{{modeName}} · {{speedText}}× · 当前 {{score}} 分 · 长度 {{length}}</text>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="resumeGame">继续游戏</view>
+      <view class="dlg-btn" bindtap="restartGame">重新开始</view>
+      <view class="dlg-btn dlg-ghost" bindtap="goBack">返回主页</view>
+    </view>
+  </view>
+</view>
+
+<!-- 游戏结束 -->
+<view class="overlay" wx:if="{{over}}">
+  <view class="dialog">
+    <view class="dlg-head">
+      <text class="dialog-title">{{reasonText}}</text>
+      <text class="new-best" wx:if="{{isNewBest}}">新纪录</text>
+    </view>
+    <view class="result">
+      <view class="result-item">
+        <text class="result-v">{{finalScore}}</text>
+        <text class="result-k">本局得分</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{finalLength}}</text>
+        <text class="result-k">最终长度</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{finalTime}}</text>
+        <text class="result-k">坚持时长</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{best}}</text>
+        <text class="result-k">本模式最高</text>
+      </view>
+    </view>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="restartGame">再来一局</view>
+      <view class="dlg-btn dlg-ghost" bindtap="goBack">返回主页</view>
+    </view>
+  </view>
+</view>

@@ -1,5 +1,5 @@
-const Rank = require('../../utils/rank.js');
-const Safe = require('../../utils/safe.js');
+const Rank = require('../../../utils/rank.js');
+const Safe = require('../../../utils/safe.js');
 
 // 排行榜：先选模式（tab），再按倍速筛选，两者可任意组合
 const MODE_ORDER = ['classic', 'casual', 'crazy', 'funny'];
@@ -162,7 +162,7 @@ Page({
   goBack() {
     wx.navigateBack({
       fail() {
-        wx.redirectTo({ url: '/pages/index/index' });
+        wx.redirectTo({ url: '/pages/tetris/index/index' });
       },
     });
   },
@@ -170,7 +170,7 @@ Page({
   onShareAppMessage() {
     return {
       title: '俄罗斯方块 24×15，四个模式各有各的榜',
-      path: '/pages/index/index',
+      path: '/pages/tetris/index/index',
     };
   },
 });

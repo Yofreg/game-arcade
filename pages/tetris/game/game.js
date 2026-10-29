@@ -1,6 +1,6 @@
-const T = require('../../utils/tetris.js');
-const Rank = require('../../utils/rank.js');
-const Safe = require('../../utils/safe.js');
+const T = require('../../../utils/tetris.js');
+const Rank = require('../../../utils/rank.js');
+const Safe = require('../../../utils/safe.js');
 
 const MODE_NAMES = {
   classic: '经典模式',
@@ -364,7 +364,7 @@ Page({
     this.stopRepeat();
     wx.navigateBack({
       fail() {
-        wx.redirectTo({ url: '/pages/index/index' });
+        wx.redirectTo({ url: '/pages/tetris/index/index' });
       },
     });
   },
@@ -675,7 +675,7 @@ Page({
 
   goRank() {
     wx.navigateTo({
-      url: '/pages/rank/rank?mode=' + this.mode,
+      url: '/pages/tetris/rank/rank?mode=' + this.mode,
     });
   },
 
@@ -686,7 +686,7 @@ Page({
   onShareAppMessage() {
     return {
       title: '我在俄罗斯方块里消了 ' + this.lines + ' 行，来试试',
-      path: '/pages/index/index',
+      path: '/pages/tetris/index/index',
     };
   },
 

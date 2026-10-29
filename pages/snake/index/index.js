@@ -1,32 +1,29 @@
+const S = require('../../../utils/snake.js');
+const Safe = require('../../../utils/safe.js');
+
 const MODES = [
   {
     key: 'classic',
-    name: '经典模式',
-    badge: '四格',
-    desc: '标准 7 种四格方块，随机顺序落下。',
+    name: S.MODE_NAMES.classic,
+    badge: '撞墙即死',
+    desc: '24 × 24 棋盘，初始长度 3，撞墙或咬到自己就结束。',
   },
   {
     key: 'casual',
-    name: '娱乐模式',
-    badge: '3~5 格',
-    desc: '3~4 格随机异形，5 格限长条 / 十字 / L / T。',
+    name: S.MODE_NAMES.casual,
+    badge: '15 根柱子',
+    desc: '棋盘里随机撒 15 根柱子，撞上柱子也算结束。',
   },
   {
-    key: 'crazy',
-    name: '疯狂模式',
-    badge: '随机变形',
-    desc: '形状同娱乐模式，但 ⟳ 不旋转，直接换个新形状。',
-  },
-  {
-    key: 'funny',
-    name: '搞笑模式',
-    badge: '反着来',
-    desc: '形状同娱乐模式，但方块从底部往上爬，← → 反着走。',
+    key: 'happy',
+    name: S.MODE_NAMES.happy,
+    badge: '穿墙',
+    desc: '四周没有墙，从一边出去会从另一边钻回来。',
   },
 ];
 
 const SPEED_OPTIONS = [
-  { label: '1.0×', value: 1, note: '正常 1 秒' },
+  { label: '1.0×', value: 1, note: '1 秒一格' },
   { label: '1.2×', value: 1.2, note: '稍快' },
   { label: '1.5×', value: 1.5, note: '较快' },
   { label: '2.0×', value: 2, note: '飞快' },
@@ -36,11 +33,11 @@ const SPEED_VALUES = SPEED_OPTIONS.map(function (s) {
   return s.value;
 });
 
-const STORAGE_MODE = 'tetris_last_mode';
-const STORAGE_SPEED = 'tetris_last_speed';
+const STORAGE_MODE = 'snake_last_mode';
+const STORAGE_SPEED = 'snake_last_speed';
 
 function bestKey(mode, speed) {
-  return 'tetris_best_v2_' + mode + '_' + speed;
+  return 'snake_best_v1_' + mode + '_' + speed;
 }
 
 function isMode(mode) {
@@ -55,9 +52,13 @@ Page({
     speedOptions: SPEED_OPTIONS,
     mode: 'classic',
     modeName: '经典模式',
+    modeHint: S.MODE_HINTS.classic,
     speed: 1,
     speedText: '1.0',
+    moveText: '1000',
     best: 0,
+    capRight: 100,
+    narrow: false,
   },
 
   onLoad() {
@@ -65,14 +66,15 @@ Page({
     let speed = 1;
     try {
       const savedMode = wx.getStorageSync(STORAGE_MODE);
-      const savedSpeed = wx.getStorageSync(STORAGE_SPEED);
+      const savedSpeed = Number(wx.getStorageSync(STORAGE_SPEED));
       if (isMode(savedMode)) mode = savedMode;
-      if (SPEED_VALUES.indexOf(Number(savedSpeed)) >= 0) speed = Number(savedSpeed);
+      if (SPEED_VALUES.indexOf(savedSpeed) >= 0) speed = savedSpeed;
     } catch (err) {
       mode = 'classic';
       speed = 1;
     }
-    this.setData({ mode: mode, speed: speed });
+    const cap = Safe.capsule();
+    this.setData({ mode: mode, speed: speed, capRight: cap.padRight, narrow: cap.width < 620 });
     this.refreshBest(mode, speed);
   },
 
@@ -87,7 +89,9 @@ Page({
     this.setData({
       best: best,
       modeName: target ? target.name : '经典模式',
+      modeHint: S.MODE_HINTS[mode] || '',
       speedText: Number(speed).toFixed(1),
+      moveText: String(S.interval(speed)),
     });
   },
 
@@ -115,24 +119,24 @@ Page({
     this.refreshBest(this.data.mode, speed);
   },
 
-  goRank() {
+  startGame() {
     wx.navigateTo({
-      url: '/pages/rank/rank?mode=' + this.data.mode,
+      url: '/pages/snake/game/game?mode=' + this.data.mode + '&speed=' + this.data.speed,
     });
   },
 
-  startGame() {
-    const mode = this.data.mode;
-    const speed = this.data.speed;
-    wx.navigateTo({
-      url: '/pages/game/game?mode=' + mode + '&speed=' + speed,
+  goHome() {
+    wx.navigateBack({
+      fail() {
+        wx.redirectTo({ url: '/pages/home/home' });
+      },
     });
   },
 
   onShareAppMessage() {
     return {
-      title: '俄罗斯方块 24×15，来比比谁消得多',
-      path: '/pages/index/index',
+      title: '贪吃蛇 24 × 24，来比比谁吃得长',
+      path: '/pages/snake/index/index',
     };
   },
 });

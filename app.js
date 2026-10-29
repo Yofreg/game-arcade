@@ -7,6 +7,6 @@ App({
   },
 
   globalData: {
-    appName: '俄罗斯方块',
+    appName: '游戏厅',
   },
 });

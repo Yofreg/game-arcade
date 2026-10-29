@@ -1,0 +1,356 @@
+.game {
+  box-sizing: border-box;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  padding: 6px 12px;
+  padding-top: calc(6px + env(safe-area-inset-top));
+  padding-left: calc(12px + env(safe-area-inset-left));
+  padding-right: calc(12px + env(safe-area-inset-right));
+  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  background: radial-gradient(120% 120% at 50% 0%, #141a33 0%, #0b0d18 60%, #08090f 100%);
+  overflow: hidden;
+}
+
+/* 顶部信息条 */
+.topbar {
+  display: flex;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: 36px;
+  align-items: center;
+}
+
+.ico {
+  display: flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  border: 1px solid rgba(120, 140, 200, 0.2);
+  border-radius: 10px;
+  background: rgba(24, 29, 52, 0.8);
+  color: #cfd7f5;
+  font-size: 22px;
+  justify-content: center;
+  line-height: 1;
+}
+
+.ico-hover {
+  background: rgba(34, 211, 238, 0.18);
+  border-color: rgba(34, 211, 238, 0.6);
+}
+
+.tags {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  margin-left: 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tag {
+  flex: 0 0 auto;
+  margin-right: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(120, 140, 200, 0.14);
+  color: #a9b4d6;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tag-cyan {
+  background: rgba(74, 222, 128, 0.14);
+  color: #86efac;
+}
+
+.metrics {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+.metric {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  margin-left: 14px;
+}
+
+.m-k {
+  color: #6e7899;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.m-v {
+  color: #eef2ff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* 主体：左信息 - 棋盘 - 右方向键 */
+.main {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-height: 0;
+  padding-top: 4px;
+}
+
+.side {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.side-left {
+  width: 96px;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.side-right {
+  width: 164px;
+  align-items: center;
+  justify-content: center;
+}
+
+.pause-btn {
+  padding: 6px 0;
+  border: 1px solid rgba(120, 140, 200, 0.2);
+  border-radius: 11px;
+  background: rgba(24, 29, 52, 0.8);
+  color: #cfd7f5;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+.best-mini {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 7px 4px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 11px;
+  background: rgba(18, 22, 40, 0.72);
+}
+
+/* 左侧中间的小提示，顺手把纵向空间撑匀 */
+.side-tip {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+
+.side-tip-line {
+  color: #5f6a8c;
+  font-size: 9px;
+  letter-spacing: 1px;
+  line-height: 1.6;
+}
+
+.side-tip-v {
+  color: #86efac;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.best-mini-k {
+  color: #6e7899;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.best-mini-v {
+  margin-top: 2px;
+  color: #4ade80;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* 方向键十字 */
+.dpad {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dpad-row {
+  display: flex;
+  gap: 4px;
+}
+
+.dkey {
+  display: flex;
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(32, 39, 68, 0.95) 0%, rgba(20, 25, 44, 0.95) 100%);
+  color: #dbe3ff;
+  font-size: 24px;
+  justify-content: center;
+  line-height: 1;
+}
+
+.dkey-void {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* 十字中心：纯装饰，提示这是方向键 */
+.dkey-mid {
+  border-color: rgba(74, 222, 128, 0.22);
+  background: rgba(74, 222, 128, 0.08);
+  color: rgba(74, 222, 128, 0.5);
+  font-size: 14px;
+}
+
+.key-hover {
+  opacity: 0.66;
+  transform: scale(0.97);
+}
+
+.stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.board {
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: #0a0d19;
+  box-shadow: 0 0 30px rgba(74, 222, 128, 0.14);
+}
+
+/* 弹窗 */
+.overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  background: rgba(6, 8, 16, 0.8);
+  justify-content: center;
+  z-index: 99;
+}
+
+.dialog {
+  display: flex;
+  width: 70%;
+  max-width: 560px;
+  min-width: 340px;
+  box-sizing: border-box;
+  align-items: center;
+  flex-direction: column;
+  padding: 20px 26px 18px;
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  border-radius: 18px;
+  background: linear-gradient(160deg, #161b30 0%, #0d1120 100%);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
+.dlg-head {
+  display: flex;
+  align-items: center;
+}
+
+.dialog-title {
+  color: #f4f7ff;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.new-best {
+  margin-left: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.16);
+  color: #86efac;
+  font-size: 10px;
+}
+
+.dialog-sub {
+  margin-top: 8px;
+  color: #93a0c4;
+  font-size: 12px;
+}
+
+.result {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  margin: 14px 0 4px;
+  justify-content: space-between;
+}
+
+.result-item {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  flex-direction: column;
+}
+
+.result-v {
+  color: #4ade80;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.result-k {
+  margin-top: 3px;
+  color: #6e7899;
+  font-size: 10px;
+}
+
+.dialog-actions {
+  display: flex;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.dlg-btn {
+  flex: 1;
+  height: 38px;
+  margin-left: 10px;
+  border: 1px solid rgba(120, 140, 200, 0.2);
+  border-radius: 19px;
+  color: #cfd7f5;
+  font-size: 13px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.dlg-btn:first-child {
+  margin-left: 0;
+}
+
+.dlg-primary {
+  border: none;
+  background: linear-gradient(100deg, #4ade80 0%, #22d3ee 100%);
+  color: #06120b;
+  font-weight: 700;
+  line-height: 38px;
+}
+
+.dlg-ghost {
+  border-color: transparent;
+  color: #7f8aad;
+}

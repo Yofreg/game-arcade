@@ -36,6 +36,28 @@
   background: rgba(168, 85, 247, 0.22);
 }
 
+/* 返回游戏中心 */
+.topline {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.back {
+  padding: 3px 10px 3px 6px;
+  border-radius: 999px;
+  background: rgba(120, 140, 200, 0.14);
+  color: #a9b4d6;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.back-hover {
+  opacity: 0.6;
+}
+
 .row {
   position: relative;
   display: flex;
@@ -289,4 +311,80 @@
 .footer-line {
   color: #5f6a8c;
   font-size: 10px;
+}
+
+/* 窄屏（< 620px 宽，典型 568×320）：整体压紧，保证一屏不滚动 */
+.page-narrow {
+  padding: 8px 16px;
+}
+
+.page-narrow .title {
+  margin-top: 2px;
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+
+.page-narrow .best-card {
+  margin-top: 6px;
+  padding: 6px 10px;
+}
+
+.page-narrow .best-value {
+  font-size: 18px;
+}
+
+.page-narrow .start-btn {
+  height: 36px;
+  font-size: 14px;
+}
+
+.page-narrow .rank-entry {
+  height: 24px;
+}
+
+.page-narrow .rank-entry-text {
+  font-size: 12px;
+}
+
+.page-narrow .section-label {
+  margin-bottom: 4px;
+}
+
+.page-narrow .modes + .section-label {
+  margin-top: 6px;
+}
+
+.page-narrow .mode-card {
+  padding: 5px 10px;
+}
+
+.page-narrow .mode-name {
+  font-size: 12.5px;
+}
+
+.page-narrow .mode-desc {
+  margin-top: 2px;
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+.page-narrow .speed-chip {
+  padding: 4px 0;
+}
+
+.page-narrow .speed-num {
+  font-size: 13px;
+}
+
+.page-narrow .speed-note {
+  font-size: 8px;
+}
+
+.page-narrow .hint {
+  margin-top: 4px;
+  font-size: 9px;
+}
+
+.page-narrow .footer-line {
+  font-size: 9px;
 }

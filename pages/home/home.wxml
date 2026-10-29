@@ -1,0 +1,57 @@
+<view class="page">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <!-- 右上角要给小程序胶囊让位 -->
+  <view class="head" style="padding-right:{{capRight}}px;">
+    <view class="head-left">
+      <text class="eyebrow">MINI GAME HUB</text>
+      <text class="title">游戏厅</text>
+    </view>
+    <text class="head-sub" wx:if="{{!narrow}}">两个小游戏 · 各自存档，互不影响</text>
+  </view>
+
+  <view class="cards">
+    <view
+      wx:for="{{games}}"
+      wx:key="key"
+      class="card card-{{item.key}}"
+      hover-class="card-hover"
+      data-url="{{item.path}}"
+      bindtap="openGame"
+    >
+      <view class="card-top">
+        <view class="preview" style="width:{{item.pvW}}px;height:{{item.pvH}}px;">
+          <view
+            wx:for="{{item.blocks}}"
+            wx:for-item="b"
+            wx:key="i"
+            class="pv-block {{b.cls}}"
+            style="left:{{b.left}}px;top:{{b.top}}px;"
+          ></view>
+        </view>
+
+        <view class="card-info">
+          <view class="card-head">
+            <text class="card-name">{{item.name}}</text>
+            <text class="card-badge">{{item.badge}}</text>
+          </view>
+          <text class="card-desc">{{item.desc}}</text>
+        </view>
+      </view>
+
+      <view class="card-body">
+        <view class="chip" wx:for="{{item.chips}}" wx:for-item="chip" wx:key="*this">{{chip}}</view>
+      </view>
+
+      <view class="card-foot">
+        <text class="card-tag">{{item.tag}}</text>
+        <text class="card-go">进入 ›</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="footer">
+    <text class="footer-line">先选游戏，再挑模式与速度开始</text>
+  </view>
+</view>

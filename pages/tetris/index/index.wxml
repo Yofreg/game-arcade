@@ -1,6 +1,10 @@
-<view class="page">
+<view class="page {{narrow ? 'page-narrow' : ''}}">
   <view class="orb orb-a"></view>
   <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">‹ 游戏中心</view>
+  </view>
 
   <view class="row">
     <view class="col-left">
