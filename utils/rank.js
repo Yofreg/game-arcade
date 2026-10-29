@@ -20,6 +20,7 @@ const MODE_NAMES = {
   classic: '经典模式',
   casual: '娱乐模式',
   crazy: '疯狂模式',
+  funny: '搞笑模式',
 };
 
 function modeOf(mode) {

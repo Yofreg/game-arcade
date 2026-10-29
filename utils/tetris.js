@@ -187,7 +187,7 @@ function randomCasualShape() {
 }
 
 function makePiece(mode) {
-  if (mode === 'casual' || mode === 'crazy') {
+  if (mode === 'casual' || mode === 'crazy' || mode === 'funny') {
     // 3~5 格，均匀分布；5 格只取上面几类
     const matrix = randomCasualShape();
     return {
@@ -232,14 +232,19 @@ function reshapePiece(board, matrix, ox, oy, attempts) {
   return null;
 }
 
-function collide(board, matrix, ox, oy) {
+// rise = true 时用于「搞笑模式」：方块从底部往上爬，顶部边界也当成墙。
+function collide(board, matrix, ox, oy, rise) {
   for (let y = 0; y < matrix.length; y++) {
     for (let x = 0; x < matrix[y].length; x++) {
       if (!matrix[y][x]) continue;
       const bx = ox + x;
       const by = oy + y;
       if (bx < 0 || bx >= COLS || by >= ROWS) return true;
-      if (by < 0) continue;
+      if (by < 0) {
+        // 普通模式允许方块从顶部探头进入；上落模式顶部是实墙
+        if (rise) return true;
+        continue;
+      }
       if (board[by][bx]) return true;
     }
   }
@@ -268,7 +273,8 @@ function lockPiece(board, matrix, ox, oy, color) {
   return overflow;
 }
 
-function clearLines(board) {
+// 消行；rise = true 时新空行补在底部（上落模式的重力方向是反的）
+function clearLines(board, rise) {
   const kept = [];
   for (let y = 0; y < board.length; y++) {
     let full = true;
@@ -281,7 +287,10 @@ function clearLines(board) {
     if (!full) kept.push(board[y]);
   }
   const cleared = board.length - kept.length;
-  while (kept.length < ROWS) kept.unshift(new Array(COLS).fill(null));
+  while (kept.length < ROWS) {
+    if (rise) kept.push(new Array(COLS).fill(null));
+    else kept.unshift(new Array(COLS).fill(null));
+  }
   return { board: kept, cleared: cleared };
 }
 
@@ -291,9 +300,23 @@ function dropDistance(board, matrix, ox, oy) {
   return d;
 }
 
+// 上落模式：还能往上爬几格
+function riseDistance(board, matrix, ox, oy) {
+  let d = 0;
+  while (!collide(board, matrix, ox, oy - d - 1, true)) d++;
+  return d;
+}
+
 function spawnX(matrix) {
   const size = shapeSize(matrix);
   return Math.floor((COLS - size.w) / 2);
+}
+
+// 出生行：普通模式从顶部第 0 行出，上落模式贴着底部出
+function spawnY(matrix, rise) {
+  if (!rise) return 0;
+  const size = shapeSize(matrix);
+  return Math.max(0, ROWS - size.h);
 }
 
 module.exports = {
@@ -320,5 +343,7 @@ module.exports = {
   lockPiece: lockPiece,
   clearLines: clearLines,
   dropDistance: dropDistance,
+  riseDistance: riseDistance,
   spawnX: spawnX,
+  spawnY: spawnY,
 };

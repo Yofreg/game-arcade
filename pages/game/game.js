@@ -5,6 +5,7 @@ const MODE_NAMES = {
   classic: '经典模式',
   casual: '娱乐模式',
   crazy: '疯狂模式',
+  funny: '搞笑模式',
 };
 
 const ROWS = T.ROWS;
@@ -67,6 +68,9 @@ Page({
     mode: 'classic',
     modeName: '经典模式',
     rotateCap: '',
+    flipHint: '',
+    dropGlyph: '⇓',
+    dropCap: '',
     speed: 1,
     speedText: '1.0',
     score: 0,
@@ -103,6 +107,8 @@ Page({
 
     this.mode = mode;
     this.speed = speed;
+    // 搞笑模式：形状同娱乐模式，但从下往上爬，左右键反向
+    this.rise = mode === 'funny';
     this.bag = [];
     this.board = T.newBoard();
     this.cellSize = 14;
@@ -141,6 +147,9 @@ Page({
       speed: speed,
       speedText: speed.toFixed(1),
       rotateCap: mode === 'crazy' ? '换形' : '',
+      flipHint: this.rise ? '底部出生 · 向上爬 · 左右反向' : '',
+      dropGlyph: this.rise ? '⇑' : '⇓',
+      dropCap: this.rise ? '直达顶部' : '',
     });
   },
 
@@ -239,20 +248,25 @@ Page({
   },
 
   genPiece() {
-    if (this.mode === 'casual' || this.mode === 'crazy') return T.makePiece(this.mode);
+    if (this.mode === 'casual' || this.mode === 'crazy' || this.mode === 'funny') return T.makePiece(this.mode);
     if (!this.bag || this.bag.length === 0) this.bag = T.createBag();
     return this.bag.shift();
+  },
+
+  // 统一走这个判断，上落模式顶部也算墙
+  hits(matrix, x, y) {
+    return T.collide(this.board, matrix, x, y, this.rise);
   },
 
   spawn() {
     this.piece = this.next || this.genPiece();
     this.next = this.genPiece();
     this.px = T.spawnX(this.piece.matrix);
-    this.py = 0;
+    this.py = T.spawnY(this.piece.matrix, this.rise);
     this.acc = 0;
     this.updateNextPreview(this.next);
     this.needDraw = true;
-    if (T.collide(this.board, this.piece.matrix, this.px, this.py)) {
+    if (this.hits(this.piece.matrix, this.px, this.py)) {
       this.gameOver();
     }
   },
@@ -260,8 +274,9 @@ Page({
   tick() {
     if (!this.piece || this.over) return;
     this.needDraw = true;
-    if (!T.collide(this.board, this.piece.matrix, this.px, this.py + 1)) {
-      this.py += 1;
+    const ny = this.rise ? this.py - 1 : this.py + 1;
+    if (!this.hits(this.piece.matrix, this.px, ny)) {
+      this.py = ny;
     } else {
       this.lockPiece();
     }
@@ -269,7 +284,7 @@ Page({
 
   lockPiece() {
     const overflow = T.lockPiece(this.board, this.piece.matrix, this.px, this.py, this.piece.color);
-    const result = T.clearLines(this.board);
+    const result = T.clearLines(this.board, this.rise);
     this.board = result.board;
     if (result.cleared > 0) {
       this.lines += result.cleared;
@@ -496,7 +511,7 @@ Page({
 
   move(dx) {
     if (!this.canAct()) return;
-    if (!T.collide(this.board, this.piece.matrix, this.px + dx, this.py)) {
+    if (!this.hits(this.piece.matrix, this.px + dx, this.py)) {
       this.px += dx;
       this.needDraw = true;
     }
@@ -505,11 +520,14 @@ Page({
   rotate(dir) {
     if (!this.canAct()) return;
     const rotated = dir < 0 ? T.rotateCCW(this.piece.matrix) : T.rotateCW(this.piece.matrix);
-    const kicks = [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1]];
+    // 上落模式撞的是顶墙，踢墙时优先往下让位
+    const kicks = this.rise
+      ? [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, 1], [-1, 1], [1, 1]]
+      : [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1], [-1, -1], [1, -1]];
     for (let i = 0; i < kicks.length; i++) {
       const nx = this.px + kicks[i][0];
       const ny = this.py + kicks[i][1];
-      if (!T.collide(this.board, rotated, nx, ny)) {
+      if (!this.hits(rotated, nx, ny)) {
         this.piece.matrix = rotated;
         this.px = nx;
         this.py = ny;
@@ -544,8 +562,9 @@ Page({
 
   softDrop() {
     if (!this.canAct()) return;
-    if (!T.collide(this.board, this.piece.matrix, this.px, this.py + 1)) {
-      this.py += 1;
+    const ny = this.rise ? this.py - 1 : this.py + 1;
+    if (!this.hits(this.piece.matrix, this.px, ny)) {
+      this.py = ny;
       this.acc = 0;
       this.needDraw = true;
     } else {
@@ -554,22 +573,32 @@ Page({
     }
   },
 
+  // ⇓ / ⇑：一步冲到尽头再锁定
   hardDrop() {
     if (!this.canAct()) return;
-    const d = T.dropDistance(this.board, this.piece.matrix, this.px, this.py);
-    this.py += d;
+    if (this.rise) {
+      this.py -= T.riseDistance(this.board, this.piece.matrix, this.px, this.py);
+    } else {
+      this.py += T.dropDistance(this.board, this.piece.matrix, this.px, this.py);
+    }
     this.lockPiece();
     this.updateHud();
+  },
+
+  // 搞笑模式把左右输入反过来（只翻输入，物理方向不变）
+  inputDx(dir) {
+    return this.rise ? -dir : dir;
   },
 
   // 长按左右持续移动
   pressMove(event) {
     const dir = Number(event.currentTarget.dataset.dir) === -1 ? -1 : 1;
-    this.move(dir);
+    const dx = this.inputDx(dir);
+    this.move(dx);
     this.stopRepeat();
     this.repeatDelay = setTimeout(() => {
       this.repeatTimer = setInterval(() => {
-        this.move(dir);
+        this.move(dx);
       }, 90);
     }, 320);
   },
@@ -590,11 +619,11 @@ Page({
   },
 
   onLeft() {
-    this.move(-1);
+    this.move(this.inputDx(-1));
   },
 
   onRight() {
-    this.move(1);
+    this.move(this.inputDx(1));
   },
 
   onRotate() {
@@ -723,12 +752,15 @@ Page({
 
     if (this.piece) {
       const m = this.piece.matrix;
-      const ghost = T.dropDistance(this.board, m, this.px, this.py);
+      const ghost = this.rise
+        ? T.riseDistance(this.board, m, this.px, this.py)
+        : T.dropDistance(this.board, m, this.px, this.py);
       if (ghost > 0) {
+        const baseY = this.rise ? this.py - ghost : this.py + ghost;
         for (let y = 0; y < m.length; y++) {
           for (let x = 0; x < m[y].length; x++) {
             if (!m[y][x]) continue;
-            drawGhost(ctx, (this.px + x) * cell, (this.py + y + ghost) * cell, cell, this.piece.color);
+            drawGhost(ctx, (this.px + x) * cell, (baseY + y) * cell, cell, this.piece.color);
           }
         }
       }

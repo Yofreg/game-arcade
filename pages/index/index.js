@@ -3,19 +3,25 @@ const MODES = [
     key: 'classic',
     name: '经典模式',
     badge: '四格',
-    desc: '标准 7 种四格方块，随机顺序落下，考验堆叠节奏。',
+    desc: '标准 7 种四格方块，随机顺序落下。',
   },
   {
     key: 'casual',
     name: '娱乐模式',
     badge: '3~5 格',
-    desc: '3~4 格随机异形，5 格为长条 / 十字 / L / T 四种。',
+    desc: '3~4 格随机异形，5 格限长条 / 十字 / L / T。',
   },
   {
     key: 'crazy',
     name: '疯狂模式',
     badge: '随机变形',
-    desc: '方块同娱乐模式，但 ⟳ 不旋转，而是直接换个新形状。',
+    desc: '形状同娱乐模式，但 ⟳ 不旋转，直接换个新形状。',
+  },
+  {
+    key: 'funny',
+    name: '搞笑模式',
+    badge: '反着来',
+    desc: '形状同娱乐模式，但方块从底部往上爬，← → 反着走。',
   },
 ];
 
@@ -30,6 +36,12 @@ const STORAGE_SPEED = 'tetris_last_speed';
 
 function bestKey(mode, speed) {
   return 'tetris_best_v2_' + mode + '_' + speed;
+}
+
+function isMode(mode) {
+  return !!MODES.filter(function (m) {
+    return m.key === mode;
+  }).length;
 }
 
 Page({
@@ -49,7 +61,7 @@ Page({
     try {
       const savedMode = wx.getStorageSync(STORAGE_MODE);
       const savedSpeed = wx.getStorageSync(STORAGE_SPEED);
-      if (savedMode === 'classic' || savedMode === 'casual' || savedMode === 'crazy') mode = savedMode;
+      if (isMode(savedMode)) mode = savedMode;
       if (savedSpeed === 1 || savedSpeed === 1.2 || savedSpeed === 1.5) speed = savedSpeed;
     } catch (err) {
       mode = 'classic';

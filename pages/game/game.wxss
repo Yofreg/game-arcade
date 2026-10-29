@@ -66,6 +66,12 @@
   color: #67e8f9;
 }
 
+/* 搞笑模式的规则提示 */
+.tag-warn {
+  background: rgba(251, 146, 60, 0.16);
+  color: #fdba74;
+}
+
 .metrics {
   display: flex;
   align-items: center;

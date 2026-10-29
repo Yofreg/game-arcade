@@ -26,11 +26,13 @@
   border: 1px solid rgba(120, 140, 200, 0.14);
 }
 
+/* 四个模式 tab，横向要更紧凑 */
 .tab {
-  padding: 7px 18px;
+  padding: 7px 12px;
   border-radius: 9px;
   color: #8b95b8;
-  font-size: 13px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .tab-on {

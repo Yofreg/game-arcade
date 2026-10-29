@@ -6,6 +6,7 @@
       <text class="tag tag-cyan">{{modeName}}</text>
       <text class="tag">{{speedText}}×</text>
       <text class="tag">阶段 {{stageFactor}}×</text>
+      <text class="tag tag-warn" wx:if="{{flipHint}}">{{flipHint}}</text>
     </view>
 
     <view class="metrics">
@@ -73,7 +74,10 @@
           <text class="key-glyph">⟳</text>
           <text class="key-cap" wx:if="{{rotateCap}}">{{rotateCap}}</text>
         </view>
-        <view class="key key-accent" hover-class="key-hover" bindtouchstart="onDrop">⇓</view>
+        <view class="key key-accent" hover-class="key-hover" bindtouchstart="onDrop">
+          <text class="key-glyph">{{dropGlyph}}</text>
+          <text class="key-cap" wx:if="{{dropCap}}">{{dropCap}}</text>
+        </view>
       </view>
     </view>
   </view>
