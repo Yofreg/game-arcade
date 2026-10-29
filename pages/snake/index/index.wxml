@@ -4,6 +4,7 @@
 
   <view class="topline" style="padding-right:{{capRight}}px;">
     <view class="back" hover-class="back-hover" bindtap="goHome">‹ 游戏中心</view>
+    <view class="link-btn" hover-class="back-hover" bindtap="goStats">通关统计 ›</view>
   </view>
 
   <view class="row">

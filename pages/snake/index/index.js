@@ -84,6 +84,11 @@ Page({
     this.refreshBest(mode, speed);
   },
 
+  // 从游戏页返回时最高分可能变了，重新读一次
+  onShow() {
+    if (this.loaded) this.refreshBest(this.data.mode, this.data.speed);
+  },
+
   refreshBest(mode, speed) {
     let best = 0;
     try {
@@ -99,6 +104,7 @@ Page({
       speedText: Number(speed).toFixed(1),
       moveText: String(S.interval(speed)),
     });
+    this.loaded = true;
   },
 
   pickMode(event) {
@@ -137,6 +143,10 @@ Page({
         wx.redirectTo({ url: '/pages/home/home' });
       },
     });
+  },
+
+  goStats() {
+    wx.navigateTo({ url: '/pages/snake/stats/stats' });
   },
 
   onShareAppMessage() {

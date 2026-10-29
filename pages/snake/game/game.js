@@ -1,4 +1,5 @@
 const S = require('../../../utils/snake.js');
+const Stats = require('../../../utils/snakeStats.js');
 const Safe = require('../../../utils/safe.js');
 
 const SIZE = S.SIZE;
@@ -6,7 +7,7 @@ const DEATH_TEXT = {
   wall: '撞到墙了',
   self: '咬到自己了',
   pillar: '撞上柱子了',
-  win: '棋盘填满了，你赢了',
+  win: '通关！蛇长 ' + S.WIN_LENGTH,
 };
 
 const SWIPE_MIN = 18; // 滑动多少像素才算一次转向
@@ -58,6 +59,8 @@ Page({
     finalTime: '00:00',
     reasonText: '',
     isNewBest: false,
+    won: false,
+    winLength: S.WIN_LENGTH,
     paused: false,
     over: false,
     canvasReady: false,
@@ -208,6 +211,7 @@ Page({
       timeText: '00:00',
       reasonText: '',
       isNewBest: false,
+      won: false,
       finalScore: 0,
       finalLength: this.state.snake.length,
       finalTime: '00:00',
@@ -268,10 +272,17 @@ Page({
     if (this.over) return;
     this.over = true;
     this.needDraw = true;
+    const won = reason === 'win';
+    // 通关先记本机（统计页立即可见），再异步补一条云端记录供全服统计，失败静默
+    if (won) {
+      Stats.addWin(this.mode, this.speed);
+      Stats.syncWin(this.mode, this.speed);
+    }
     const bestInfo = this.saveBest();
     this.setData({
       over: true,
       paused: false,
+      won: won,
       score: this.score,
       length: this.state.snake.length,
       timeText: formatTime(this.elapsed),

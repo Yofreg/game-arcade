@@ -5,7 +5,8 @@
     "pages/tetris/game/game",
     "pages/tetris/rank/rank",
     "pages/snake/index/index",
-    "pages/snake/game/game"
+    "pages/snake/game/game",
+    "pages/snake/stats/stats"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",

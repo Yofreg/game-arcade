@@ -10,7 +10,7 @@
     },
     {
       "path": "app.json",
-      "sha256": "f78d6624b8848115e3dbe4c5bfb17102b2d6ece3bee9b11f009f005c53f64333"
+      "sha256": "18a1b73f0568e6aabb00ef9f5c28f5b4672fbb93de897e0975a6c7c0465d9541"
     },
     {
       "path": "app.wxss",
@@ -18,7 +18,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "191cd446aab795117b369d5c97969a0928150a1f03a902c8156e8ddb9ee0a7fb"
+      "sha256": "917edd726d0c65d119150c1246d8012cc4bf4f1042560b24567e81591d18879f"
     },
     {
       "path": "pages/home/home.json",
@@ -34,7 +34,7 @@
     },
     {
       "path": "pages/snake/game/game.js",
-      "sha256": "ce652d516231d782772058f8a49f1101ac4cd3405a791b090951b9a2f3d556a9"
+      "sha256": "69a3a548f11f58956d5dad2c7a28ec1f1240e38fdad0409fb9860f2efacfebd1"
     },
     {
       "path": "pages/snake/game/game.json",
@@ -42,15 +42,15 @@
     },
     {
       "path": "pages/snake/game/game.wxml",
-      "sha256": "633c68ae8257f7349d73392a692fb2e8dabb43533b7738c220813473280562c2"
+      "sha256": "e400682749d11e7426ca7dc2c3cb66e7b17fc8b8dcc48203dd1c7afae701776c"
     },
     {
       "path": "pages/snake/game/game.wxss",
-      "sha256": "eefb287784a00ce400a79a15039b32f7b9af557a4cddeb06389dd99590cf09e5"
+      "sha256": "c8c510c763d00588de9be90b1ddc3b3f9b42a5a6f2ca5c0e147125049ddac349"
     },
     {
       "path": "pages/snake/index/index.js",
-      "sha256": "339429d2cf2879dd75d4a4957f53a1cbd5a3026d1036ba79b388551b8a1a042e"
+      "sha256": "ead0e12d4716dc39bd54cbc1719366b0e0da0e2b6aa4894becbafc2f5564838d"
     },
     {
       "path": "pages/snake/index/index.json",
@@ -58,11 +58,27 @@
     },
     {
       "path": "pages/snake/index/index.wxml",
-      "sha256": "7e8b759031361bc41ad399dbac2ed5eea2b33ca232b3e17cc07efd1f01d8a92e"
+      "sha256": "0ede84124359f2b85787709fb01fdfd5f9f6098fc38647e00c90d6f488c8d14b"
     },
     {
       "path": "pages/snake/index/index.wxss",
-      "sha256": "1abd2d21203d069a3d7f7a34cd3bc8700ba7d2ddb3043d7288ac12dd408a88ee"
+      "sha256": "eb9e4225a51bc39de046691f027c1148ac185b607e6b5cdf2bcea933128cb772"
+    },
+    {
+      "path": "pages/snake/stats/stats.js",
+      "sha256": "0d7ca64b06f65543a97915e04a1ad9e16299fd5ecb836f784b042405a22784cd"
+    },
+    {
+      "path": "pages/snake/stats/stats.json",
+      "sha256": "6047e7e8776fc908bcb3f32084c223163997c18e95d45fa26120401dd05d0cf7"
+    },
+    {
+      "path": "pages/snake/stats/stats.wxml",
+      "sha256": "e91937af593fd82502d6f33bb494c000dfdd226567811c6ec5b746d308db99dd"
+    },
+    {
+      "path": "pages/snake/stats/stats.wxss",
+      "sha256": "f94f67555ca89d531d3a680d1f679813d99d993f52013553ef37d1f1bd8fa868"
     },
     {
       "path": "pages/tetris/game/game.js",
@@ -113,18 +129,6 @@
       "sha256": "8feaafa473e2a680013fb58f2d1bcff97e054c9d11d74864a5b3db6d328e9686"
     },
     {
-      "path": "project.config.json",
-      "sha256": "930ccea4e276215fec2b847da3805a3e627a9ed095accd6d4eddb75300a4399b"
-    },
-    {
-      "path": "project.private.config.json",
-      "sha256": "10bc404a561ee7a22b034950b14fbd393f3efbe2470fdbca58dc3a440840839c"
-    },
-    {
-      "path": "sitemap.json",
-      "sha256": "0169ecb389d970f553fcbc4093aa588aeaa36d1f2e325e7e752c2c5aa22b18e6"
-    },
-    {
       "path": "utils/rank.js",
       "sha256": "8783206aa5ade9b1a157508b829560b2283a187f8882c969767a6ab8f83a2c81"
     },
@@ -134,7 +138,11 @@
     },
     {
       "path": "utils/snake.js",
-      "sha256": "d773e734a183c48a7f7a51378e2ef46f6d5e7550745e1779af571010592e0e30"
+      "sha256": "7d9d14ac7b9a02df678585bd3315b7a5ed8676888a585ec84f03638b6509e642"
+    },
+    {
+      "path": "utils/snakeStats.js",
+      "sha256": "79669bb5cf369457a1097639d1fa7be1a395056f877f7756eaac4d23e14d86f3"
     },
     {
       "path": "utils/tetris.js",

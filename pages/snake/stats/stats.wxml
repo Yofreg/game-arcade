@@ -1,0 +1,56 @@
+<view class="page {{narrow ? 'page-narrow' : ''}}">
+  <!-- 右上角给胶囊让位 -->
+  <view class="head" style="padding-right:{{capRight}}px;">
+    <view class="head-left">
+      <text class="title">通关统计</text>
+      <text class="sub">蛇长到 {{winLength}} 即通关 · 模式 × 倍率分别累计</text>
+    </view>
+    <view class="head-right">
+      <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="refresh">{{loading ? '···' : '刷新'}}</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
+    </view>
+  </view>
+
+  <view class="summary">
+    <view class="sum-item">
+      <text class="sum-v">{{grandText}}</text>
+      <text class="sum-k">{{totalLabel}}</text>
+    </view>
+    <view class="sum-item">
+      <text class="sum-v">{{doneCells}}<text class="sum-sub">/{{cellTotal}}</text></text>
+      <text class="sum-k">已通关组合</text>
+    </view>
+    <view class="sum-item sum-wide">
+      <text class="sum-v2">{{lastText}}</text>
+      <text class="sum-k">最近一次通关</text>
+    </view>
+  </view>
+
+  <view class="board">
+    <view class="tr tr-head">
+      <text class="c-mode">模式</text>
+      <text class="c-cell" wx:for="{{speeds}}" wx:key="value">{{item.label}}</text>
+      <text class="c-total">合计</text>
+    </view>
+
+    <view class="tr {{row.bestRow ? 'tr-best' : ''}}" wx:for="{{rows}}" wx:key="mode">
+      <text class="c-mode mode-name">{{row.name}}</text>
+      <view class="c-cell" wx:for="{{row.cells}}" wx:for-item="c" wx:key="value">
+        <text class="cell-num {{c.top ? 'cell-top' : ''}} {{c.on ? '' : 'cell-none'}}">{{c.text}}</text>
+      </view>
+      <text class="c-total {{row.on ? 'total-on' : 'total-none'}}">{{row.totalText}}</text>
+    </view>
+
+    <view class="tr tr-foot">
+      <text class="c-mode">合计</text>
+      <text class="c-cell foot-num" wx:for="{{colTexts}}" wx:key="k">{{item.text}}</text>
+      <text class="c-total {{hasData ? 'total-on' : 'total-none'}}">{{grandText}}</text>
+    </view>
+  </view>
+
+  <view class="foot">
+    <text class="foot-text">{{footText}}</text>
+    <view class="mini-btn reset-btn" hover-class="mini-btn-hover" bindtap="resetStats">清空本机</view>
+  </view>
+</view>

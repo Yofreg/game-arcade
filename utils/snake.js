@@ -3,6 +3,7 @@ const SIZE = 24; // 24 × 24 棋盘
 const PILLAR_COUNT = 15; // 娱乐模式的柱子数量
 const FOOD_SCORE = 10; // 每颗食物 10 分
 const INIT_LENGTH = 3; // 初始长度
+const WIN_LENGTH = 240; // 蛇长到 240 即通关（棋盘 576 格，不要求填满）
 
 // 疯狂模式：每吃 12 颗提速 0.1×，最高 2.0×；1/4 概率刷出异常种子（掉头）
 const CRAZY_EVERY = 12;
@@ -263,7 +264,8 @@ function step(state, dir, rng) {
   });
 
   if (eat) {
-    const food = placeFood(next, rng);
+    // 长度到 240 直接通关，不用把整个棋盘填满
+    const food = nextSnake.length >= WIN_LENGTH ? null : placeFood(next, rng);
     if (!food) {
       return { state: cloneState(next, { food: null, won: true }), event: 'win', reversed: reversed };
     }
@@ -272,6 +274,11 @@ function step(state, dir, rng) {
     return { state: next, event: 'eat', reversed: reversed };
   }
   return { state: next, event: 'move' };
+}
+
+// 长度是否已达成通关
+function isWinLength(len) {
+  return (Number(len) || 0) >= WIN_LENGTH;
 }
 
 // 每走一格需要多少毫秒：1.0× → 1000ms，2.0× → 500ms；factor 是阶段加速倍率
@@ -292,6 +299,7 @@ module.exports = {
   PILLAR_COUNT: PILLAR_COUNT,
   FOOD_SCORE: FOOD_SCORE,
   INIT_LENGTH: INIT_LENGTH,
+  WIN_LENGTH: WIN_LENGTH,
   CRAZY_EVERY: CRAZY_EVERY,
   CRAZY_STEP: CRAZY_STEP,
   CRAZY_MAX_FACTOR: CRAZY_MAX_FACTOR,
@@ -315,6 +323,7 @@ module.exports = {
   step: step,
   interval: interval,
   isOpposite: isOpposite,
+  isWinLength: isWinLength,
   dirFromDelta: dirFromDelta,
   countOccupied: countOccupied,
 };

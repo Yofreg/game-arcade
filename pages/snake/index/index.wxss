@@ -43,6 +43,7 @@
   flex: 0 0 auto;
   align-items: center;
   box-sizing: border-box;
+  justify-content: space-between;
 }
 
 .back {
@@ -50,6 +51,17 @@
   border-radius: 999px;
   background: rgba(120, 140, 200, 0.14);
   color: #a9b4d6;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+/* 通关统计入口：放在返回键同一条线上，不占主体高度 */
+.link-btn {
+  padding: 3px 10px 3px 12px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 999px;
+  background: rgba(34, 211, 238, 0.12);
+  color: #67e8f9;
   font-size: 11px;
   letter-spacing: 1px;
 }

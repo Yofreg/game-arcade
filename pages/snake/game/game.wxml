@@ -16,7 +16,7 @@
         <text class="m-v">{{score}}</text>
       </view>
       <view class="metric">
-        <text class="m-k">长度</text>
+        <text class="m-k">长度/{{winLength}}</text>
         <text class="m-v">{{length}}</text>
       </view>
       <view class="metric">
@@ -87,6 +87,7 @@
   <view class="dialog">
     <view class="dlg-head">
       <text class="dialog-title">{{reasonText}}</text>
+      <text class="win-badge" wx:if="{{won}}">已计入通关统计</text>
       <text class="new-best" wx:if="{{isNewBest}}">新纪录</text>
     </view>
     <view class="result">
