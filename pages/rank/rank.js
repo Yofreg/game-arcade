@@ -1,8 +1,15 @@
 const Rank = require('../../utils/rank.js');
 const Safe = require('../../utils/safe.js');
 
-// 排行榜：一次只看一个模式，顶部 tab 切换
+// 排行榜：先选模式（tab），再按倍速筛选，两者可任意组合
 const MODE_ORDER = ['classic', 'casual', 'crazy', 'funny'];
+const SPEED_FILTERS = [
+  { value: 0, label: '全部' },
+  { value: 1, label: '1.0×' },
+  { value: 1.2, label: '1.2×' },
+  { value: 1.5, label: '1.5×' },
+  { value: 2, label: '2.0×' },
+];
 
 function sourceLabel(source) {
   if (source === 'cloud') return '云端排行 · 全部玩家';
@@ -15,6 +22,9 @@ Page({
     tabs: [],
     tab: 'classic',
     tabName: '经典模式',
+    speeds: SPEED_FILTERS,
+    speed: 0,
+    speedName: '全部倍速',
     rows: [],
     top: 0,
     count: 0,
@@ -39,7 +49,7 @@ Page({
       }
     }
 
-    // 每个模式的结果单独缓存，切回来不用重新请求
+    // 模式 + 倍速的组合结果单独缓存，来回切不用重新请求
     this.cache = {};
 
     const tabs = MODE_ORDER.map(function (mode) {
@@ -52,14 +62,15 @@ Page({
       tabName: Rank.modeName(focus),
       capRight: Safe.capsule().padRight,
     });
-    this.load(focus, false);
+    this.fetch(focus, this.data.speed, false);
   },
 
-  // 只请求当前 tab 的模式，其他模式切过去再请求
-  load(mode, force) {
-    const cached = this.cache[mode];
+  // 只请求「当前模式 + 当前倍速」这一份
+  fetch(mode, speed, force) {
+    const key = mode + '|' + speed;
+    const cached = this.cache[key];
     if (cached && !force) {
-      this.apply(mode, cached);
+      this.apply(mode, speed, cached);
       return;
     }
 
@@ -71,25 +82,23 @@ Page({
       sourceText: sourceLabel(''),
     });
 
-    Rank.fetchRows(mode).then(
+    Rank.fetchRows(mode, speed).then(
       function (res) {
-        const data = {
-          rows: res.rows || [],
-          source: res.source || '',
-        };
-        self.cache[mode] = data;
-        if (self.data.tab === mode) self.apply(mode, data);
+        const data = { rows: res.rows || [], source: res.source || '' };
+        self.cache[key] = data;
+        self.apply(mode, speed, data);
       },
       function () {
         const data = { rows: [], source: 'local', failed: true };
-        self.cache[mode] = data;
-        if (self.data.tab === mode) self.apply(mode, data);
+        self.cache[key] = data;
+        self.apply(mode, speed, data);
       }
     );
   },
 
-  apply(mode, data) {
-    if (this.data.tab !== mode) return;
+  apply(mode, speed, data) {
+    // 异步回来时条件可能已经变了，丢掉过期结果
+    if (this.data.tab !== mode || this.data.speed !== speed) return;
     const rows = (data.rows || []).map(function (item) {
       return {
         id: item.id,
@@ -123,13 +132,31 @@ Page({
       loading: true,
       failed: false,
     });
-    this.load(mode, false);
+    this.fetch(mode, this.data.speed, false);
+  },
+
+  switchSpeed(event) {
+    const speed = Number(event.currentTarget.dataset.speed) || 0;
+    if (speed === this.data.speed) return;
+    const found = SPEED_FILTERS.filter(function (s) {
+      return s.value === speed;
+    })[0];
+    this.setData({
+      speed: speed,
+      speedName: found ? found.label : '全部倍速',
+      rows: [],
+      top: 0,
+      count: 0,
+      loading: true,
+      failed: false,
+    });
+    this.fetch(this.data.tab, speed, false);
   },
 
   refresh() {
     if (this.data.loading) return;
     this.cache = {};
-    this.load(this.data.tab, true);
+    this.fetch(this.data.tab, this.data.speed, true);
   },
 
   goBack() {

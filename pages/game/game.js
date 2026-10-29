@@ -12,6 +12,7 @@ const MODE_NAMES = {
 const ROWS = T.ROWS;
 const COLS = T.COLS;
 const STAGE_MS = 3 * 60 * 1000; // 每 3 分钟提升一档
+const MIN_INTERVAL = 120; // 下落间隔下限（毫秒），再快就不可控了
 const NEXT_UNIT = 12;
 // 与首页可选速度保持一致
 const SPEED_VALUES = [1, 1.2, 1.5, 2];
@@ -475,7 +476,7 @@ Page({
 
   interval() {
     const factor = this.speed * Math.pow(1.1, this.tier());
-    return Math.max(80, 1000 / factor);
+    return Math.max(MIN_INTERVAL, 1000 / factor);
   },
 
   updateHud() {

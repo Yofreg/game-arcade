@@ -97,12 +97,15 @@ function normalizeDoc(doc) {
   };
 }
 
-function fetchCloud(mode, limit) {
+function fetchCloud(mode, limit, speed) {
   const db = wx.cloud.database();
   const _ = db.command;
+  const where = { mode: modeOf(mode), score: _.gt(0) };
+  const sp = Number(speed) || 0;
+  if (sp > 0) where.speed = sp;
   const query = db
     .collection(COLLECTION)
-    .where({ mode: modeOf(mode), score: _.gt(0) })
+    .where(where)
     .orderBy('score', 'desc')
     .orderBy('timeMs', 'asc')
     .limit(limit || CLOUD_LIMIT);
@@ -210,18 +213,29 @@ function addRecord(mode, record) {
   });
 }
 
+// 倍速筛选：0 表示不筛选
+function filterSpeed(list, speed) {
+  const sp = Number(speed) || 0;
+  if (!sp) return list;
+  return list.filter(function (item) {
+    return Number(item.speed) === sp;
+  });
+}
+
 // 拉取榜单 → Promise<{ rows, source }>
-function fetchRows(mode) {
+// speed 传 0 / 不传表示全部倍速
+function fetchRows(mode, speed) {
+  const sp = Number(speed) || 0;
   return initCloud().then(function (ok) {
     if (!ok) {
-      return { rows: toRows(readLocal(mode), 'local'), source: 'local' };
+      return { rows: toRows(filterSpeed(readLocal(mode), sp), 'local'), source: 'local' };
     }
-    return fetchCloud(mode, CLOUD_LIMIT).then(
+    return fetchCloud(mode, CLOUD_LIMIT, sp).then(
       function (list) {
         return { rows: toRows(list, 'cloud'), source: 'cloud' };
       },
       function () {
-        return { rows: toRows(readLocal(mode), 'local'), source: 'local' };
+        return { rows: toRows(filterSpeed(readLocal(mode), sp), 'local'), source: 'local' };
       }
     );
   });
@@ -267,6 +281,7 @@ module.exports = {
   initCloud: initCloud,
   addRecord: addRecord,
   fetchRows: fetchRows,
+  filterSpeed: filterSpeed,
   readLocal: readLocal,
   compare: compare,
   formatDuration: formatDuration,

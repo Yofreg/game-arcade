@@ -16,7 +16,7 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   box-sizing: border-box;
 }
 
@@ -90,7 +90,7 @@
   flex: 0 0 auto;
   align-items: center;
   box-sizing: border-box;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .tab {
@@ -122,6 +122,32 @@
   margin-left: 2px;
 }
 
+/* 倍速筛选：和上方模式组合生效 */
+.speeds {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.sp {
+  margin-right: 6px;
+  padding: 3px 11px;
+  border: 1px solid rgba(120, 140, 200, 0.16);
+  border-radius: 999px;
+  background: rgba(20, 25, 45, 0.7);
+  color: #8b95b8;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.sp-on {
+  border-color: rgba(168, 85, 247, 0.65);
+  background: rgba(168, 85, 247, 0.2);
+  color: #d8b4fe;
+  font-weight: 600;
+}
+
 /* 榜单主体 */
 .board {
   display: flex;
@@ -132,6 +158,7 @@
   border: 1px solid rgba(120, 140, 200, 0.14);
   border-radius: 12px;
   background: rgba(18, 22, 40, 0.66);
+  overflow: hidden;
 }
 
 .board-head {
@@ -181,7 +208,7 @@
 /* scroll-view 必须给显式高度，否则最后一行会贴住底部 */
 .list {
   flex: 1 1 auto;
-  height: calc(100vh - 170px);
+  height: calc(100vh - 202px);
   min-height: 0;
   padding-bottom: 4px;
   overflow: hidden;

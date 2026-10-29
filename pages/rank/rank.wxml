@@ -22,12 +22,23 @@
     <view class="mini-btn back-btn" hover-class="mini-btn-hover" bindtap="goBack">返回首页</view>
   </view>
 
+  <!-- 倍速筛选：与上方模式组合生效 -->
+  <view class="speeds">
+    <view
+      class="sp {{speed === item.value ? 'sp-on' : ''}}"
+      wx:for="{{speeds}}"
+      wx:key="value"
+      data-speed="{{item.value}}"
+      bindtap="switchSpeed"
+    >{{item.label}}</view>
+  </view>
+
   <view class="board">
     <view class="board-head">
       <text class="board-name">{{tabName}}</text>
       <text class="board-top" wx:if="{{top > 0}}">最高 {{top}}</text>
       <text class="board-top board-top-none" wx:else>暂无最高分</text>
-      <text class="board-count" wx:if="{{!loading}}">共 {{count}} 条</text>
+      <text class="board-count" wx:if="{{!loading}}">{{speedName}} · 共 {{count}} 条</text>
     </view>
 
     <view class="th">
@@ -56,8 +67,8 @@
       </view>
 
       <view class="empty" wx:if="{{!loading && count === 0}}">
-        <text class="empty-title">{{failed ? '读取失败' : '暂无成绩'}}</text>
-        <text class="empty-desc">{{failed ? '点刷新重试' : '玩一局 ' + tabName + ' 并确认保存'}}</text>
+        <text class="empty-title">{{failed ? '读取失败' : (speed > 0 ? '该倍速暂无成绩' : '暂无成绩')}}</text>
+        <text class="empty-desc">{{failed ? '点刷新重试' : (speed > 0 ? '换个倍速看看，或切到「全部」' : '玩一局 ' + tabName + ' 并确认保存')}}</text>
       </view>
     </scroll-view>
   </view>
