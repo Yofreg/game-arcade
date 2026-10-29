@@ -1,0 +1,44 @@
+<view class="page">
+  <view class="head">
+    <view class="tabs">
+      <view class="tab {{tab === 'classic' ? 'tab-on' : ''}}" data-mode="classic" bindtap="switchTab">经典模式</view>
+      <view class="tab {{tab === 'casual' ? 'tab-on' : ''}}" data-mode="casual" bindtap="switchTab">娱乐模式</view>
+    </view>
+    <view class="head-right">
+      <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>
+      <view class="refresh-btn" hover-class="refresh-btn-hover" bindtap="refresh">{{loading ? '加载中' : '刷新'}}</view>
+    </view>
+  </view>
+
+  <view class="th">
+    <text class="c-rank">名次</text>
+    <text class="c-score">分数</text>
+    <text class="c-time">游戏时间</text>
+    <text class="c-speed">速度</text>
+    <text class="c-date">记录时间</text>
+  </view>
+
+  <scroll-view class="list" scroll-y>
+    <view class="tr {{item.rank <= 3 ? 'tr-top tr-top-' + item.rank : ''}}" wx:for="{{rows}}" wx:key="id">
+      <text class="c-rank rank-no">{{item.rank}}</text>
+      <text class="c-score">{{item.score}}</text>
+      <text class="c-time">{{item.timeText}}</text>
+      <text class="c-speed">{{item.speedText}}×</text>
+      <text class="c-date">{{item.dateText}}</text>
+    </view>
+
+    <view class="empty" wx:if="{{loading && rows.length === 0}}">
+      <text class="empty-title">正在读取排行榜…</text>
+    </view>
+
+    <view class="empty" wx:if="{{!loading && rows.length === 0}}">
+      <text class="empty-title">{{tabName}}还没有成绩</text>
+      <text class="empty-desc">{{errorText || '玩一局并确认保存，成绩就会出现在这里'}}</text>
+    </view>
+  </scroll-view>
+
+  <view class="foot">
+    <text class="foot-text">同分时用时短的排前面 · 每个模式保留前 {{source === 'cloud' ? 50 : 20}} 条</text>
+    <view class="back-btn" hover-class="back-btn-hover" bindtap="goBack">返回首页</view>
+  </view>
+</view>

@@ -1,0 +1,18 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/game/game",
+    "pages/rank/rank"
+  ],
+  "window": {
+    "navigationBarTitleText": "俄罗斯方块",
+    "navigationBarBackgroundColor": "#0b0d18",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0b0d18",
+    "backgroundTextStyle": "dark",
+    "pageOrientation": "landscape"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}
