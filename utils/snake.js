@@ -26,7 +26,7 @@ const MODE_HINTS = {
   classic: '撞到墙或自己就结束',
   casual: '棋盘里有 15 根柱子，碰到就结束',
   happy: '从一边穿出去，从另一边进来',
-  crazy: '12 颗加速一档，吃异常种子会掉头',
+  crazy: '12 颗加速一档，吃紫种会整条掉头',
 };
 
 const DIRS = {
@@ -243,14 +243,14 @@ function step(state, dir, rng) {
   const keep = eat ? state.snake.length : state.snake.length - 1;
   for (let i = 0; i < keep; i++) snake.push(state.snake[i]);
 
-  // 异常种子：整条蛇掉头 —— 头变尾、尾变头，并朝反方向继续走
-  // 掉头后头部落在原尾格，前方是原尾刚离开的空格，所以不会立刻撞自己
+  // 异常种子：整条蛇掉头 —— 头变尾、尾变头，新的车头从原尾位置出发往回走
   let nextSnake = snake;
   let nextDir = wanted;
   let reversed = false;
   if (eat && state.foodKind === FOOD_ABNORMAL) {
-    nextSnake = snake.slice().reverse();
-    nextDir = OPPOSITE[wanted] || wanted;
+    const rev = snake.slice().reverse();
+    nextSnake = rev;
+    nextDir = pickReverseDir(state, rev, OPPOSITE[wanted] || wanted);
     reversed = true;
   }
 
@@ -294,6 +294,50 @@ function dirFromDelta(dx, dy) {
   return dy > 0 ? 'down' : 'up';
 }
 
+// 掉头后该往哪走：新头是原来的尾，它唯一的出路是「背离身体第二节」的方向，
+// 也就是尾巴这一节原先前进方向的反向。
+// 不能简单取「原头方向的反向」—— 蛇身是弯的时候，新头会贴着第二节的侧边走，
+// 看起来像头从身体中间岔出去，而不是整条蛇调了个头。
+function reverseHeading(snake) {
+  const head = snake[0];
+  const neck = snake[1];
+  if (!head || !neck) return '';
+  const along = dirFromDelta(neck.x - head.x, neck.y - head.y); // 新头 → 第二节
+  if (!along) return '';
+  return OPPOSITE[along] || '';
+}
+
+// 上面那个方向要是被墙、柱子或者自己挡住，就换一个能走的，别让掉头直接送死
+function pickReverseDir(state, snake, fallback) {
+  const want = reverseHeading(snake) || fallback;
+  const head = snake[0];
+  if (!head) return want;
+  const blocked = {};
+  // 身体最后一节是刚吃下的种子，下一步会给头让位，不算障碍
+  for (let i = 1; i < snake.length - 1; i++) {
+    blocked[key(snake[i].x, snake[i].y)] = 1;
+  }
+  const avoid = OPPOSITE[want]; // 朝着第二节走等于自杀
+  const order = [want, 'up', 'down', 'left', 'right'];
+  for (let i = 0; i < order.length; i++) {
+    const d = order[i];
+    const v = DIRS[d];
+    if (!v || d === avoid) continue;
+    let nx = head.x + v.x;
+    let ny = head.y + v.y;
+    if (state.mode === 'happy') {
+      nx = (nx + SIZE) % SIZE;
+      ny = (ny + SIZE) % SIZE;
+    } else if (nx < 0 || nx >= SIZE || ny < 0 || ny >= SIZE) {
+      continue;
+    }
+    if (state.board[ny][nx]) continue;
+    if (blocked[key(nx, ny)]) continue;
+    return d;
+  }
+  return want;
+}
+
 module.exports = {
   SIZE: SIZE,
   PILLAR_COUNT: PILLAR_COUNT,
@@ -325,5 +369,7 @@ module.exports = {
   isOpposite: isOpposite,
   isWinLength: isWinLength,
   dirFromDelta: dirFromDelta,
+  reverseHeading: reverseHeading,
+  pickReverseDir: pickReverseDir,
   countOccupied: countOccupied,
 };

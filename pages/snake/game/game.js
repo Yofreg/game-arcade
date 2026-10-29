@@ -12,6 +12,19 @@ const DEATH_TEXT = {
 
 const SWIPE_MIN = 18; // 滑动多少像素才算一次转向
 
+// 蛇身配色：固定 hex 调色板。
+// 不用 hsl() 拼字符串 —— 小程序 canvas 对 hsl 的支持不稳，一旦 fillStyle 赋值
+// 被忽略，就会沿用上一次的颜色，整条蛇会跟着食物/文字的颜色一起变掉。
+const SNAKE_HEAD = '#8ff7bb';
+const SNAKE_BODY = ['#63e79e', '#56dc95', '#4bcf8b', '#41c181', '#39b378', '#31a46e', '#2a9665'];
+
+// ratio 0（紧挨着头）→ 1（尾巴），最暗那档也保证在深色棋盘上看得清
+function bodyColor(ratio) {
+  const r = ratio < 0 ? 0 : ratio > 1 ? 1 : ratio;
+  const idx = Math.min(SNAKE_BODY.length - 1, Math.floor(r * SNAKE_BODY.length));
+  return SNAKE_BODY[idx];
+}
+
 function pad2(n) {
   return n < 10 ? '0' + n : '' + n;
 }
@@ -519,14 +532,14 @@ Page({
       }
     }
 
-    // 蛇：头亮、身体越往尾越暗
+    // 蛇：头单独高亮，身体由亮到暗过渡
     const body = state.snake;
     const total = Math.max(1, body.length - 1);
     for (let i = body.length - 1; i >= 0; i--) {
       const seg = body[i];
       const pad = i === 0 ? Math.max(0.5, cell * 0.05) : Math.max(1, cell * 0.1);
       const ratio = i / total;
-      ctx.fillStyle = i === 0 ? '#7ef2a8' : 'hsl(152, 58%, ' + (46 - ratio * 16).toFixed(1) + '%)';
+      ctx.fillStyle = i === 0 ? SNAKE_HEAD : bodyColor(ratio);
       roundRect(
         ctx,
         seg.x * cell + pad,
@@ -563,23 +576,31 @@ Page({
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, w - 2, h - 2);
 
-    // 掉头提示：吃到异常种子后中央闪 0.7 秒，垫一层深色胶囊保证看得清
+    // 掉头提示：边框闪紫 + 顶部一条小标签。
+    // 原来是在棋盘正中央压一块深色胶囊，颜色和棋盘底色几乎一模一样，
+    // 闪的那 0.7 秒里正好把蛇身盖掉一块，看起来就像蛇变成了背景色。
     if (this.flipFlash > 0) {
       const alpha = Math.min(1, this.flipFlash / 300);
-      const fs = Math.max(14, Math.round(cell * 1.4));
       ctx.save();
+      ctx.strokeStyle = 'rgba(196,132,252,' + (0.7 * alpha).toFixed(2) + ')';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+
+      const fs = Math.max(11, Math.round(cell * 0.78));
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = 'bold ' + fs + 'px sans-serif';
-      const label = '掉头！';
+      const label = '掉头';
       const tw = ctx.measureText(label).width;
-      const bw = tw + fs * 1.4;
-      const bh = fs * 1.9;
-      ctx.fillStyle = 'rgba(8,10,22,' + (0.74 * alpha).toFixed(2) + ')';
-      roundRect(ctx, w / 2 - bw / 2, h / 2 - bh / 2, bw, bh, bh / 2);
+      const bw = tw + fs * 1.5;
+      const bh = fs * 1.7;
+      const bx = w / 2;
+      const by = bh / 2 + Math.max(2, cell * 0.2);
+      ctx.fillStyle = 'rgba(139,92,246,' + (0.9 * alpha).toFixed(2) + ')';
+      roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, bh / 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(216,180,254,' + alpha.toFixed(2) + ')';
-      ctx.fillText(label, w / 2, h / 2);
+      ctx.fillStyle = 'rgba(250,245,255,' + alpha.toFixed(2) + ')';
+      ctx.fillText(label, bx, by);
       ctx.restore();
     }
   },
