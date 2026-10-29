@@ -183,10 +183,10 @@
   letter-spacing: 2px;
 }
 
-/* 三个模式竖排 */
+/* 四个模式：2 × 2 排布，375px 高度下也放得开 */
 .modes {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -196,6 +196,7 @@
 
 .mode-card {
   box-sizing: border-box;
+  width: calc(50% - 3px);
   padding: 7px 11px;
   border: 1px solid rgba(120, 140, 200, 0.18);
   border-radius: 11px;
@@ -332,6 +333,7 @@
 }
 
 .page-narrow .mode-card {
+  width: calc(50% - 2px);
   padding: 4px 10px;
 }
 

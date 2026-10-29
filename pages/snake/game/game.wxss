@@ -66,6 +66,12 @@
   color: #86efac;
 }
 
+/* 疯狂模式的加速档位 */
+.tag-warn {
+  background: rgba(192, 132, 252, 0.18);
+  color: #d8b4fe;
+}
+
 .metrics {
   display: flex;
   flex: 0 0 auto;
@@ -162,6 +168,12 @@
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
+}
+
+/* 疯狂模式：还差几颗升档 */
+.side-tip-next {
+  margin-top: 1px;
+  color: #c084fc;
 }
 
 .best-mini-k {

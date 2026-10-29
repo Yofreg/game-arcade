@@ -40,6 +40,10 @@ Page({
     mode: 'classic',
     modeName: '经典模式',
     modeHint: '',
+    crazy: false,
+    factorText: '1.0',
+    eaten: 0,
+    nextText: '还差 12 颗',
     speed: 1,
     speedText: '1.0',
     intervalText: '1000',
@@ -86,6 +90,7 @@ Page({
     this.boardH = 0;
     this.canvas = null;
     this.ctx = null;
+    this.flipFlash = 0; // 掉头提示的剩余显示时长（ms）
 
     let dpr = 2;
     try {
@@ -108,9 +113,12 @@ Page({
       mode: mode,
       modeName: S.MODE_NAMES[mode],
       modeHint: S.MODE_HINTS[mode] || '',
+      crazy: mode === 'crazy',
+      factorText: '1.0',
+      eaten: 0,
       speed: speed,
       speedText: speed.toFixed(1),
-      intervalText: String(S.interval(speed)),
+      intervalText: String(S.interval(speed, 1)),
       best: best,
       capRight: cap.padRight,
       narrow: cap.width < 620,
@@ -191,6 +199,7 @@ Page({
     this.over = false;
     this.paused = false;
     this.needDraw = true;
+    this.flipFlash = 0;
     this.setData({
       over: false,
       paused: false,
@@ -202,7 +211,20 @@ Page({
       finalScore: 0,
       finalLength: this.state.snake.length,
       finalTime: '00:00',
+      eaten: 0,
+      factorText: '1.0',
+      nextText: '还差 ' + S.CRAZY_EVERY + ' 颗',
+      intervalText: String(S.interval(this.speed, 1)),
     });
+  },
+
+  // 当前实际每格耗时：基础倍速 × 疯狂模式阶段倍率
+  factor() {
+    return S.speedFactor(this.mode, this.state ? this.state.eaten : 0);
+  },
+
+  stepInterval() {
+    return S.interval(this.speed, this.factor());
   },
 
   stepOnce() {
@@ -217,14 +239,24 @@ Page({
     this.score = this.state.score;
 
     if (res.event === 'eat') {
-      this.updateHud();
-      if (wx.vibrateShort) {
+      if (res.reversed) {
+        // 吃到异常种子：头尾互换，给一次强震动 + 棋盘中央闪一下“掉头”
+        this.flipFlash = 700;
+        if (wx.vibrateShort) {
+          try {
+            wx.vibrateShort({ type: 'heavy' });
+          } catch (err) {
+            /* 忽略 */
+          }
+        }
+      } else if (wx.vibrateShort) {
         try {
           wx.vibrateShort({ type: 'light' });
         } catch (err) {
           /* 忽略 */
         }
       }
+      this.updateHud();
       return;
     }
     if (res.event === 'wall' || res.event === 'self' || res.event === 'pillar' || res.event === 'win') {
@@ -272,11 +304,17 @@ Page({
   },
 
   updateHud() {
+    const eaten = this.state ? this.state.eaten : 0;
+    const factor = S.speedFactor(this.mode, eaten);
+    const left = S.toNextStage(eaten);
     this.setData({
       score: this.score,
       length: this.state ? this.state.snake.length : 0,
       timeText: formatTime(this.elapsed),
-      intervalText: String(S.interval(this.speed)),
+      intervalText: String(S.interval(this.speed, factor)),
+      eaten: eaten,
+      factorText: factor.toFixed(1),
+      nextText: left === 0 ? '已满速' : '还差 ' + left + ' 颗',
     });
   },
 
@@ -368,13 +406,20 @@ Page({
     if (!this.paused && !this.over && this.state && this.state.alive) {
       this.elapsed += dt;
       this.acc += dt;
-      const gap = S.interval(this.speed);
+      // 疯狂模式每吃 12 颗会缩一次间隔，所以每步都要重算 gap
       let guard = 0;
-      while (this.acc >= gap && guard < 8) {
+      while (guard < 8) {
+        const gap = this.stepInterval();
+        if (this.acc < gap) break;
         this.acc -= gap;
         this.stepOnce();
         guard++;
         if (this.over) break;
+      }
+      if (this.acc > 2000) this.acc = 0; // 防止长时间挂起后一次性补太多步
+      if (this.flipFlash > 0) {
+        this.flipFlash -= dt;
+        this.needDraw = true;
       }
       this.hudAcc += dt;
       if (this.hudAcc >= 200) {
@@ -435,23 +480,32 @@ Page({
       }
     }
 
-    // 食物
+    // 食物：正常种子红色，异常种子紫色（中间一圈白环，好区分）
     if (state.food) {
       const cx = (state.food.x + 0.5) * cell;
       const cy = (state.food.y + 0.5) * cell;
       const r = Math.max(2.5, cell * 0.34);
+      const bad = state.foodKind === 'abnormal';
       ctx.beginPath();
-      ctx.fillStyle = 'rgba(251,113,133,0.22)';
+      ctx.fillStyle = bad ? 'rgba(192,132,252,0.26)' : 'rgba(251,113,133,0.22)';
       ctx.arc(cx, cy, r * 1.9, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.fillStyle = '#fb7185';
+      ctx.fillStyle = bad ? '#c084fc' : '#fb7185';
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.beginPath();
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.arc(cx - r * 0.3, cy - r * 0.35, r * 0.32, 0, Math.PI * 2);
-      ctx.fill();
+      if (bad) {
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = Math.max(1, cell * 0.09);
+        ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.arc(cx - r * 0.3, cy - r * 0.35, r * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // 蛇：头亮、身体越往尾越暗
@@ -497,6 +551,26 @@ Page({
     ctx.strokeStyle = 'rgba(120,150,255,0.18)';
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, w - 2, h - 2);
+
+    // 掉头提示：吃到异常种子后中央闪 0.7 秒，垫一层深色胶囊保证看得清
+    if (this.flipFlash > 0) {
+      const alpha = Math.min(1, this.flipFlash / 300);
+      const fs = Math.max(14, Math.round(cell * 1.4));
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold ' + fs + 'px sans-serif';
+      const label = '掉头！';
+      const tw = ctx.measureText(label).width;
+      const bw = tw + fs * 1.4;
+      const bh = fs * 1.9;
+      ctx.fillStyle = 'rgba(8,10,22,' + (0.74 * alpha).toFixed(2) + ')';
+      roundRect(ctx, w / 2 - bw / 2, h / 2 - bh / 2, bw, bh, bh / 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(216,180,254,' + alpha.toFixed(2) + ')';
+      ctx.fillText(label, w / 2, h / 2);
+      ctx.restore();
+    }
   },
 
   onHide() {

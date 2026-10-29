@@ -6,19 +6,25 @@ const MODES = [
     key: 'classic',
     name: S.MODE_NAMES.classic,
     badge: '撞墙即死',
-    desc: '24 × 24 棋盘，初始长度 3，撞墙或咬到自己就结束。',
+    desc: '初始长度 3，撞墙或咬自己结束。',
   },
   {
     key: 'casual',
     name: S.MODE_NAMES.casual,
     badge: '15 根柱子',
-    desc: '棋盘里随机撒 15 根柱子，撞上柱子也算结束。',
+    desc: '撒 15 根柱子，碰到就结束。',
   },
   {
     key: 'happy',
     name: S.MODE_NAMES.happy,
     badge: '穿墙',
-    desc: '四周没有墙，从一边出去会从另一边钻回来。',
+    desc: '从一边出去，另一边进来。',
+  },
+  {
+    key: 'crazy',
+    name: S.MODE_NAMES.crazy,
+    badge: '加速掉头',
+    desc: '12 颗升 0.1×，紫种掉头。',
   },
 ];
 

@@ -4,18 +4,28 @@ const PILLAR_COUNT = 15; // 娱乐模式的柱子数量
 const FOOD_SCORE = 10; // 每颗食物 10 分
 const INIT_LENGTH = 3; // 初始长度
 
+// 疯狂模式：每吃 12 颗提速 0.1×，最高 2.0×；1/4 概率刷出异常种子（掉头）
+const CRAZY_EVERY = 12;
+const CRAZY_STEP = 0.1;
+const CRAZY_MAX_FACTOR = 2;
+const ABNORMAL_CHANCE = 0.25; // 正常 : 异常 = 3 : 1
+const FOOD_NORMAL = 'normal';
+const FOOD_ABNORMAL = 'abnormal';
+
 const MODE_NAMES = {
   classic: '经典模式',
   casual: '娱乐模式',
   happy: '快乐模式',
+  crazy: '疯狂模式',
 };
 
-const MODE_ORDER = ['classic', 'casual', 'happy'];
+const MODE_ORDER = ['classic', 'casual', 'happy', 'crazy'];
 
 const MODE_HINTS = {
   classic: '撞到墙或自己就结束',
   casual: '棋盘里有 15 根柱子，碰到就结束',
   happy: '从一边穿出去，从另一边进来',
+  crazy: '12 颗加速一档，吃异常种子会掉头',
 };
 
 const DIRS = {
@@ -23,6 +33,13 @@ const DIRS = {
   down: { x: 0, y: 1 },
   left: { x: -1, y: 0 },
   right: { x: 1, y: 0 },
+};
+
+const OPPOSITE = {
+  up: 'down',
+  down: 'up',
+  left: 'right',
+  right: 'left',
 };
 
 const SPEED_VALUES = [1, 1.2, 1.5, 2];
@@ -111,6 +128,35 @@ function countOccupied(state) {
   return Object.keys(occupiedMap(state)).length;
 }
 
+// 刷种子时决定种类：只有疯狂模式会出异常种子，正常 : 异常 = 3 : 1
+function rollFoodKind(mode, rng) {
+  if (mode !== 'crazy') return FOOD_NORMAL;
+  const r = typeof rng === 'function' ? rng : Math.random;
+  return r() < ABNORMAL_CHANCE ? FOOD_ABNORMAL : FOOD_NORMAL;
+}
+
+// 速率倍率：疯狂模式每吃 CRAZY_EVERY 颗 +0.1×，封顶 2.0×；其他模式恒为 1
+function speedFactor(mode, eaten) {
+  if (mode !== 'crazy') return 1;
+  const n = Math.max(0, Number(eaten) || 0);
+  const stage = Math.floor(n / CRAZY_EVERY);
+  const raw = 1 + stage * CRAZY_STEP;
+  // 0.1 是二进制不精确值，1 + 3 * 0.1 = 1.3000000000000003，收一下
+  return Math.min(CRAZY_MAX_FACTOR, Math.round(raw * 10) / 10);
+}
+
+// 已经升了几档（0 起步），用于界面显示
+function stageOf(eaten) {
+  return Math.floor(Math.max(0, Number(eaten) || 0) / CRAZY_EVERY);
+}
+
+// 还差几颗升档；已封顶返回 0
+function toNextStage(eaten) {
+  const n = Math.max(0, Number(eaten) || 0);
+  if (speedFactor('crazy', n) >= CRAZY_MAX_FACTOR) return 0;
+  return CRAZY_EVERY - (n % CRAZY_EVERY);
+}
+
 function createState(mode, rng) {
   const m = MODE_NAMES[mode] ? mode : 'classic';
   const cy = Math.floor(SIZE / 2);
@@ -127,6 +173,8 @@ function createState(mode, rng) {
     snake: snake,
     dir: 'right',
     food: null,
+    foodKind: FOOD_NORMAL,
+    eaten: 0,
     score: 0,
     steps: 0,
     alive: true,
@@ -134,6 +182,7 @@ function createState(mode, rng) {
   };
   if (m === 'casual') addPillars(state, PILLAR_COUNT, rng);
   state.food = placeFood(state, rng);
+  state.foodKind = rollFoodKind(m, rng);
   return state;
 }
 
@@ -145,6 +194,8 @@ function cloneState(state, patch) {
     snake: state.snake,
     dir: state.dir,
     food: state.food,
+    foodKind: state.foodKind,
+    eaten: state.eaten,
     score: state.score,
     steps: state.steps,
     alive: state.alive,
@@ -191,29 +242,43 @@ function step(state, dir, rng) {
   const keep = eat ? state.snake.length : state.snake.length - 1;
   for (let i = 0; i < keep; i++) snake.push(state.snake[i]);
 
+  // 异常种子：整条蛇掉头 —— 头变尾、尾变头，并朝反方向继续走
+  // 掉头后头部落在原尾格，前方是原尾刚离开的空格，所以不会立刻撞自己
+  let nextSnake = snake;
+  let nextDir = wanted;
+  let reversed = false;
+  if (eat && state.foodKind === FOOD_ABNORMAL) {
+    nextSnake = snake.slice().reverse();
+    nextDir = OPPOSITE[wanted] || wanted;
+    reversed = true;
+  }
+
   const next = cloneState(state, {
-    snake: snake,
-    dir: wanted,
+    snake: nextSnake,
+    dir: nextDir,
     score: state.score + (eat ? FOOD_SCORE : 0),
     steps: state.steps + 1,
+    eaten: (Number(state.eaten) || 0) + (eat ? 1 : 0),
     alive: true,
   });
 
   if (eat) {
     const food = placeFood(next, rng);
     if (!food) {
-      return { state: cloneState(next, { food: null, won: true }), event: 'win' };
+      return { state: cloneState(next, { food: null, won: true }), event: 'win', reversed: reversed };
     }
     next.food = food;
-    return { state: next, event: 'eat' };
+    next.foodKind = rollFoodKind(next.mode, rng);
+    return { state: next, event: 'eat', reversed: reversed };
   }
   return { state: next, event: 'move' };
 }
 
-// 每走一格需要多少毫秒：1.0× → 1000ms，2.0× → 500ms
-function interval(speed) {
+// 每走一格需要多少毫秒：1.0× → 1000ms，2.0× → 500ms；factor 是阶段加速倍率
+function interval(speed, factor) {
   const s = Number(speed) || 1;
-  return Math.max(60, Math.round(1000 / s));
+  const f = Number(factor) || 1;
+  return Math.max(60, Math.round(1000 / (s * f)));
 }
 
 function dirFromDelta(dx, dy) {
@@ -227,14 +292,25 @@ module.exports = {
   PILLAR_COUNT: PILLAR_COUNT,
   FOOD_SCORE: FOOD_SCORE,
   INIT_LENGTH: INIT_LENGTH,
+  CRAZY_EVERY: CRAZY_EVERY,
+  CRAZY_STEP: CRAZY_STEP,
+  CRAZY_MAX_FACTOR: CRAZY_MAX_FACTOR,
+  ABNORMAL_CHANCE: ABNORMAL_CHANCE,
+  FOOD_NORMAL: FOOD_NORMAL,
+  FOOD_ABNORMAL: FOOD_ABNORMAL,
   MODE_NAMES: MODE_NAMES,
   MODE_ORDER: MODE_ORDER,
   MODE_HINTS: MODE_HINTS,
   SPEED_VALUES: SPEED_VALUES,
   DIRS: DIRS,
+  OPPOSITE: OPPOSITE,
   newBoard: newBoard,
   addPillars: addPillars,
   placeFood: placeFood,
+  rollFoodKind: rollFoodKind,
+  speedFactor: speedFactor,
+  stageOf: stageOf,
+  toNextStage: toNextStage,
   createState: createState,
   step: step,
   interval: interval,

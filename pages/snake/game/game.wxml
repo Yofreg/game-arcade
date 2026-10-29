@@ -6,6 +6,7 @@
     <view class="tags">
       <text class="tag tag-cyan">{{modeName}}</text>
       <text class="tag">{{speedText}}×</text>
+      <text class="tag tag-warn" wx:if="{{crazy}}">加速 ×{{factorText}}</text>
       <text class="tag" wx:if="{{!narrow}}">间隔 {{intervalText}}ms</text>
     </view>
 
@@ -30,9 +31,10 @@
     <view class="side side-left">
       <view class="pause-btn" hover-class="key-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
       <view class="side-tip">
-        <text class="side-tip-line">每颗食物</text>
+        <text class="side-tip-line">每颗种子</text>
         <text class="side-tip-v">+10</text>
-        <text class="side-tip-line">不能掉头</text>
+        <text class="side-tip-line">{{crazy ? '紫种掉头' : '不能掉头'}}</text>
+        <text class="side-tip-line side-tip-next" wx:if="{{crazy}}">{{nextText}}</text>
       </view>
       <view class="best-mini">
         <text class="best-mini-k">最高分</text>
