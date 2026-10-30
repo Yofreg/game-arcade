@@ -11,8 +11,6 @@ const MODE_NAMES = {
 
 const ROWS = T.ROWS;
 const COLS = T.COLS;
-const STAGE_MS = 3 * 60 * 1000; // 每 3 分钟提升一档
-const MIN_INTERVAL = 120; // 下落间隔下限（毫秒），再快就不可控了
 const NEXT_UNIT = 12;
 // 与首页可选速度保持一致
 const SPEED_VALUES = [1, 1.2, 1.5, 2];
@@ -74,7 +72,7 @@ Page({
     rotateCap: '',
     flipHint: '',
     dropGlyph: '⇓',
-    dropCap: '',
+    dropCap: '长按加速',
     capRight: 100,
     narrow: false,
     speed: 1,
@@ -128,6 +126,7 @@ Page({
     this.lastTs = 0;
     this.paused = false;
     this.over = false;
+    this.boost = false;
     this.running = false;
     this.needDraw = true;
     this.piece = null;
@@ -156,7 +155,6 @@ Page({
       rotateCap: mode === 'crazy' ? '换形' : '',
       flipHint: this.rise ? '↑ 上爬 · 反向' : '',
       dropGlyph: this.rise ? '⇑' : '⇓',
-      dropCap: this.rise ? '直达顶部' : '',
       // 右上角胶囊避让；窄屏再收起次要标签
       capRight: cap.padRight,
       narrow: cap.width < 620,
@@ -236,6 +234,7 @@ Page({
     this.lastTs = 0;
     this.over = false;
     this.paused = false;
+    this.boost = false;
     this.piece = null;
     this.next = this.genPiece();
     this.spawn();
@@ -315,6 +314,7 @@ Page({
     this.piece = null;
     this.needDraw = true;
     this.stopRepeat();
+    this.stopBoost();
     const bestInfo = this.saveBest();
     // 成绩不自动入库，等玩家在弹窗里确认后再写排行榜
     this.setData({
@@ -349,6 +349,7 @@ Page({
   // 顶部返回键 / 暂停弹窗的返回首页都走这里
   requestExit() {
     this.stopRepeat();
+    this.stopBoost();
     if (this.over || !this.hasProgress()) {
       this.leavePage();
       return;
@@ -469,14 +470,15 @@ Page({
   },
 
   // ---------- 速度计算 ----------
+  // 时间倍率是「相加」的（1.0 → 1.1 → 1.2 …），所选倍速再乘上去；
+  // 长按下落键时在此基础上再把速度翻一倍。
 
   tier() {
-    return Math.floor(this.elapsed / STAGE_MS);
+    return T.stageTier(this.elapsed);
   },
 
   interval() {
-    const factor = this.speed * Math.pow(1.1, this.tier());
-    return Math.max(MIN_INTERVAL, 1000 / factor);
+    return T.dropInterval(this.tier(), this.speed, this.boost);
   },
 
   updateHud() {
@@ -484,7 +486,7 @@ Page({
       score: this.score,
       lines: this.lines,
       timeText: formatTime(this.elapsed),
-      stageFactor: Math.pow(1.1, this.tier()).toFixed(2),
+      stageFactor: T.stageFactor(this.tier()).toFixed(2),
       intervalText: String(Math.round(this.interval())),
     });
   },
@@ -583,16 +585,20 @@ Page({
     }
   },
 
-  // ⇓ / ⇑：一步冲到尽头再锁定
-  hardDrop() {
+  // ⇓ / ⇑：按住不放 = 常态 2 倍速下落，松手立刻回到正常节奏
+  pressDrop() {
     if (!this.canAct()) return;
-    if (this.rise) {
-      this.py -= T.riseDistance(this.board, this.piece.matrix, this.px, this.py);
-    } else {
-      this.py += T.dropDistance(this.board, this.piece.matrix, this.px, this.py);
-    }
-    this.lockPiece();
-    this.updateHud();
+    this.boost = true;
+    // 按下先落一格，单击一下也有反馈（不再是「一点击直接到底」）
+    this.softDrop();
+  },
+
+  releaseDrop() {
+    this.boost = false;
+  },
+
+  stopBoost() {
+    this.boost = false;
   },
 
   // 搞笑模式把左右输入反过来（只翻输入，物理方向不变）
@@ -644,17 +650,10 @@ Page({
     this.rotate(1);
   },
 
-  onDown() {
-    this.softDrop();
-  },
-
-  onDrop() {
-    this.hardDrop();
-  },
-
   togglePause() {
     if (this.over) return;
     this.stopRepeat();
+    this.stopBoost();
     this.paused = !this.paused;
     this.lastTs = 0;
     this.needDraw = true;
@@ -664,6 +663,7 @@ Page({
   resumeGame() {
     if (this.over) return;
     this.paused = false;
+    this.stopBoost();
     this.lastTs = 0;
     this.needDraw = true;
     this.setData({ paused: false });
@@ -789,6 +789,7 @@ Page({
 
   onHide() {
     this.stopRepeat();
+    this.stopBoost();
     if (!this.over && !this.paused) {
       this.paused = true;
       this.lastTs = 0;

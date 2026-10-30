@@ -62,11 +62,11 @@
           <text class="speed-note">{{item.note}}</text>
         </view>
       </view>
-      <text class="hint">每过 3 分钟，实际速度在所选基础上再 ×1.1</text>
+      <text class="hint">每过 3 分钟时间倍率 +0.1（1.0→1.1→1.2…），再乘以所选倍速</text>
     </view>
   </view>
 
   <view class="footer">
-    <text class="footer-line">← → 移动 · ⟳ 旋转（疯狂＝换形）· ⇓ 落底（搞笑模式为 ⇑ 到顶且左右反向）· 消 1/2/3/4/5 行 = 1/3/6/10/15 分</text>
+    <text class="footer-line">← → 移动 · ⟳ 旋转（疯狂＝换形）· 按住 ⇓ 加速下落（搞笑模式为 ⇑ 上爬且左右反向）· 消 1/2/3/4/5 行 = 1/3/6/10/15 分</text>
   </view>
 </view>

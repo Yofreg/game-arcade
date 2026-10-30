@@ -39,6 +39,53 @@ function lineScore(cleared) {
   return (cleared * (cleared + 1)) / 2;
 }
 
+// ---------- 速度模型 ----------
+// 时间倍率是「相加」的：0-3 分钟 1.0、3-6 分钟 1.1、6-9 分钟 1.2 ……
+// 玩家选的倍速再乘上去：所选 1.2× 时，0-3 分钟 1.0*1.2、3-6 分钟 1.1*1.2。
+// 长按下落键 = 在当前间隔上再快一倍（间隔减半），松手立刻恢复。
+
+const STAGE_MS = 3 * 60 * 1000; // 每 3 分钟提升一档
+const STAGE_STEP = 0.1; // 每档时间倍率 +0.1（相加，不是相乘）
+const MIN_INTERVAL = 120; // 常态下落间隔下限（毫秒），再快就不可控了
+const BOOST_RATIO = 2; // 长按加速：速度 ×2（间隔 ÷2）
+const MIN_BOOST_INTERVAL = 60; // 加速态的下限，别快成幻灯
+
+// 浮点数收口：1 + 0.1*3 会算出 1.3000000000000003
+function roundTo(value, digits) {
+  const p = Math.pow(10, digits);
+  return Math.round(value * p) / p;
+}
+
+// 已经过了几个 3 分钟
+function stageTier(elapsed) {
+  const ms = Number(elapsed);
+  if (!(ms > 0)) return 0;
+  return Math.floor(ms / STAGE_MS);
+}
+
+// 时间倍率：1.0 → 1.1 → 1.2 ……（线性相加）
+function stageFactor(tier) {
+  const t = Math.max(0, Math.floor(Number(tier) || 0));
+  return roundTo(1 + STAGE_STEP * t, 2);
+}
+
+// 实际倍率 = 时间倍率 × 所选倍速
+function speedFactor(tier, speed) {
+  const s = Number(speed) > 0 ? Number(speed) : 1;
+  return roundTo(stageFactor(tier) * s, 4);
+}
+
+// 下落一格需要多少毫秒；boost 为长按加速态
+function dropInterval(tier, speed, boost) {
+  let factor = speedFactor(tier, speed);
+  let floor = MIN_INTERVAL;
+  if (boost) {
+    factor = factor * BOOST_RATIO;
+    floor = MIN_BOOST_INTERVAL;
+  }
+  return Math.max(floor, 1000 / factor);
+}
+
 function newBoard() {
   const board = [];
   for (let y = 0; y < ROWS; y++) {
@@ -325,6 +372,15 @@ module.exports = {
   COLORS: COLORS,
   LINE_SCORE: LINE_SCORE,
   lineScore: lineScore,
+  STAGE_MS: STAGE_MS,
+  STAGE_STEP: STAGE_STEP,
+  MIN_INTERVAL: MIN_INTERVAL,
+  BOOST_RATIO: BOOST_RATIO,
+  MIN_BOOST_INTERVAL: MIN_BOOST_INTERVAL,
+  stageTier: stageTier,
+  stageFactor: stageFactor,
+  speedFactor: speedFactor,
+  dropInterval: dropInterval,
   newBoard: newBoard,
   cloneBoard: cloneBoard,
   rotateCW: rotateCW,
