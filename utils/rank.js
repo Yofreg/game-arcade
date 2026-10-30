@@ -1,20 +1,18 @@
-// 排行榜：优先走微信云开发数据库，云不可用时自动降级为“本机存储”。
+// 排行榜业务层。
 //
-// 接入云开发只需要两步（不改代码）：
-//   1) 开发者工具里开通「云开发」并创建环境，把环境 ID 填到下面的 CLOUD_ENV；
-//   2) 云开发控制台 → 数据库 → 新建集合 tetris_rank，
-//      权限选「所有用户可读，仅创建者可读写」（否则只能读到自己那条）。
-// CLOUD_ENV 留空表示使用默认环境；没有云开发环境时自动用本机存储，游戏不受影响。
+// 只关心「成绩怎么排、云端拿不到时怎么用本机兜底」，
+// 云开发的初始化 / 超时 / 集合访问全部交给 utils/cloud.js，
+// 这里不再出现 wx.cloud、环境 ID 之类的东西。
+//
+// 云端集合 tetris_rank 需要在云开发控制台新建，
+// 权限选「所有用户可读，仅创建者可读写」（否则只能读到自己那条）。
 
-const CLOUD_ENV = 'cloud1-d9gq462g21340e229';
+const Cloud = require('./cloud.js');
+
 const COLLECTION = 'tetris_rank';
 const CLOUD_LIMIT = 50;
 const LOCAL_LIMIT = 20;
 const LOCAL_PREFIX = 'tetris_rank_v2_';
-const TIMEOUT_MS = 8000;
-
-let cloudState = 'idle'; // idle | ready | off
-let cloudPromise = null;
 
 const MODE_NAMES = {
   classic: '经典模式',
@@ -31,62 +29,6 @@ function modeName(mode) {
   return MODE_NAMES[modeOf(mode)];
 }
 
-function withTimeout(promise, ms) {
-  return new Promise(function (resolve, reject) {
-    let done = false;
-    const timer = setTimeout(function () {
-      if (!done) {
-        done = true;
-        reject(new Error('timeout'));
-      }
-    }, ms);
-    promise.then(
-      function (value) {
-        if (!done) {
-          done = true;
-          clearTimeout(timer);
-          resolve(value);
-        }
-      },
-      function (err) {
-        if (!done) {
-          done = true;
-          clearTimeout(timer);
-          reject(err);
-        }
-      }
-    );
-  });
-}
-
-// ---------- 云开发 ----------
-
-function initCloud() {
-  if (cloudState === 'ready') return Promise.resolve(true);
-  if (cloudState === 'off') return Promise.resolve(false);
-  if (cloudPromise) return cloudPromise;
-
-  cloudPromise = new Promise(function (resolve) {
-    const cloud = typeof wx !== 'undefined' && wx ? wx.cloud : null;
-    if (!cloud || typeof cloud.init !== 'function') {
-      cloudState = 'off';
-      resolve(false);
-      return;
-    }
-    try {
-      const options = { traceUser: true };
-      if (CLOUD_ENV) options.env = CLOUD_ENV;
-      cloud.init(options);
-      cloudState = 'ready';
-      resolve(true);
-    } catch (err) {
-      cloudState = 'off';
-      resolve(false);
-    }
-  });
-  return cloudPromise;
-}
-
 function normalizeDoc(doc) {
   return {
     id: doc._id || '',
@@ -97,34 +39,36 @@ function normalizeDoc(doc) {
   };
 }
 
+// ---------- 云端 ----------
+
+// 拉某模式（可按倍率过滤）的榜单 → Promise<list|null>，null 表示云端不可用
 function fetchCloud(mode, limit, speed) {
-  const db = wx.cloud.database();
-  const _ = db.command;
-  const where = { mode: modeOf(mode), score: _.gt(0) };
+  const where = { mode: modeOf(mode), score: Cloud.gt(0) };
   const sp = Number(speed) || 0;
   if (sp > 0) where.speed = sp;
-  const query = db
-    .collection(COLLECTION)
-    .where(where)
-    .orderBy('score', 'desc')
-    .orderBy('timeMs', 'asc')
-    .limit(limit || CLOUD_LIMIT);
-  return withTimeout(query.get(), TIMEOUT_MS).then(function (res) {
-    const list = (res && res.data) || [];
-    return list.map(normalizeDoc);
+  return Cloud.fetch(COLLECTION, {
+    where: where,
+    orderBy: [
+      { field: 'score', dir: 'desc' },
+      { field: 'timeMs', dir: 'asc' },
+    ],
+    limit: limit || CLOUD_LIMIT,
+  }).then(function (res) {
+    return res.ok ? res.list.map(normalizeDoc) : null;
   });
 }
 
+// 写一条成绩 → Promise<id|null>，null 表示写入失败
 function addCloud(mode, entry) {
-  const db = wx.cloud.database();
-  const data = {
+  return Cloud.add(COLLECTION, {
     mode: modeOf(mode),
     score: entry.score,
     timeMs: entry.timeMs,
     speed: entry.speed,
     at: entry.at,
-  };
-  return withTimeout(db.collection(COLLECTION).add({ data: data }), TIMEOUT_MS);
+  }).then(function (res) {
+    return res.ok ? res.id : null;
+  });
 }
 
 // ---------- 本机存储（降级用） ----------
@@ -186,29 +130,22 @@ function addRecord(mode, record) {
     return Promise.resolve({ rank: 0, source: 'none' });
   }
 
-  return initCloud().then(function (ok) {
-    if (!ok) {
+  return addCloud(mode, entry).then(function (id) {
+    if (!id) {
       const local = addLocal(mode, entry);
       return { rank: local.rank, source: 'local' };
     }
-    return addCloud(mode, entry).then(function (res) {
-      return fetchCloud(mode, CLOUD_LIMIT)
-        .then(function (list) {
-          let rank = 0;
-          for (let i = 0; i < list.length; i++) {
-            if (list[i].id === res._id) {
-              rank = i + 1;
-              break;
-            }
-          }
-          return { rank: rank, source: 'cloud' };
-        })
-        .catch(function () {
-          return { rank: 0, source: 'cloud' };
-        });
-    }).catch(function () {
-      const local = addLocal(mode, entry);
-      return { rank: local.rank, source: 'local' };
+    // 刚写的这条在新榜单里排第几
+    return fetchCloud(mode, CLOUD_LIMIT).then(function (list) {
+      if (!list) return { rank: 0, source: 'cloud' };
+      let rank = 0;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          rank = i + 1;
+          break;
+        }
+      }
+      return { rank: rank, source: 'cloud' };
     });
   });
 }
@@ -226,18 +163,11 @@ function filterSpeed(list, speed) {
 // speed 传 0 / 不传表示全部倍速
 function fetchRows(mode, speed) {
   const sp = Number(speed) || 0;
-  return initCloud().then(function (ok) {
-    if (!ok) {
+  return fetchCloud(mode, CLOUD_LIMIT, sp).then(function (list) {
+    if (!list) {
       return { rows: toRows(filterSpeed(readLocal(mode), sp), 'local'), source: 'local' };
     }
-    return fetchCloud(mode, CLOUD_LIMIT, sp).then(
-      function (list) {
-        return { rows: toRows(list, 'cloud'), source: 'cloud' };
-      },
-      function () {
-        return { rows: toRows(filterSpeed(readLocal(mode), sp), 'local'), source: 'local' };
-      }
-    );
+    return { rows: toRows(list, 'cloud'), source: 'cloud' };
   });
 }
 
@@ -274,11 +204,9 @@ function sourceText(source) {
 }
 
 module.exports = {
-  CLOUD_ENV: CLOUD_ENV,
   COLLECTION: COLLECTION,
   LOCAL_LIMIT: LOCAL_LIMIT,
   CLOUD_LIMIT: CLOUD_LIMIT,
-  initCloud: initCloud,
   addRecord: addRecord,
   fetchRows: fetchRows,
   filterSpeed: filterSpeed,

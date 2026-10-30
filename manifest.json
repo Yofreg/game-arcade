@@ -6,7 +6,7 @@
   "files": [
     {
       "path": "app.js",
-      "sha256": "b4a61619df8232b550db5ce3f8a0f08e4e7a626a88a8b8caea362728b21ee984"
+      "sha256": "efe2bcc2ff6405f1fc4c6b82b9f6fdbcf0df983131801616a775ee204a5bd050"
     },
     {
       "path": "app.json",
@@ -129,8 +129,12 @@
       "sha256": "8feaafa473e2a680013fb58f2d1bcff97e054c9d11d74864a5b3db6d328e9686"
     },
     {
+      "path": "utils/cloud.js",
+      "sha256": "597a411a5e9114d9608168ac726fb1730a38c049612c7ddf2a1d4ad7edb62ec6"
+    },
+    {
       "path": "utils/rank.js",
-      "sha256": "8783206aa5ade9b1a157508b829560b2283a187f8882c969767a6ab8f83a2c81"
+      "sha256": "d4748f658fba053339b1fbe7106f7f33426ec91e49ec219142d7b90b4526d6d8"
     },
     {
       "path": "utils/safe.js",
@@ -142,7 +146,7 @@
     },
     {
       "path": "utils/snakeStats.js",
-      "sha256": "79669bb5cf369457a1097639d1fa7be1a395056f877f7756eaac4d23e14d86f3"
+      "sha256": "6e3a7e969a0cda1bbacd396b0d37a7c2ffc7feec80a7d8e023031276c2187af4"
     },
     {
       "path": "utils/tetris.js",

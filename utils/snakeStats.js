@@ -5,50 +5,24 @@
 //   云端 —— 集合 `snake_wins`，每通关一次写一条 { mode, speed, at }，
 //           再用聚合按「模式 × 倍率」分组，得到全服各格局数与总局数。
 //
-// 接云开发（与排行榜共用同一个环境，只需在控制台做两步，不改代码）：
-//   1) 开发者工具里开通云开发并创建环境（rank.js 的 CLOUD_ENV 已在用）；
+// 云端访问统一走 utils/cloud.js（与排行榜共用同一个环境与初始化），
+// 本文件只负责「统计怎么算」和「云端不可用时怎么降级」，不碰 wx.cloud。
+//
+// 接云开发（只需在控制台做两步，不改代码）：
+//   1) 开发者工具里开通云开发并创建环境（环境 ID 在 cloud.js）；
 //   2) 云开发控制台 → 数据库 → 新建集合 snake_wins，
 //      权限选「所有用户可读，仅创建者可读写」，
 //      选「仅创建者可读写」时只能统计到自己那条，全服数字会偏小。
 // 没有云环境时全部自动降级本机，游戏与统计页都不受影响。
 
 const S = require('./snake.js');
-const Rank = require('./rank.js');
+const Cloud = require('./cloud.js');
 
 const KEY = 'snake_wins_v1';
 const COLLECTION = 'snake_wins';
-const TIMEOUT_MS = 8000;
 
 function cellKey(mode, speed) {
   return String(mode) + '|' + String(Number(speed) || 1);
-}
-
-function withTimeout(promise, ms) {
-  return new Promise(function (resolve, reject) {
-    let done = false;
-    const timer = setTimeout(function () {
-      if (!done) {
-        done = true;
-        reject(new Error('timeout'));
-      }
-    }, ms);
-    promise.then(
-      function (value) {
-        if (!done) {
-          done = true;
-          clearTimeout(timer);
-          resolve(value);
-        }
-      },
-      function (err) {
-        if (!done) {
-          done = true;
-          clearTimeout(timer);
-          reject(err);
-        }
-      }
-    );
-  });
 }
 
 // ---------- 本机 ----------
@@ -120,73 +94,45 @@ function clear() {
 
 // ---------- 云端 ----------
 
-function initCloud() {
-  return Rank.initCloud();
-}
-
-function database() {
-  return wx.cloud.database();
-}
-
 // 写一条全服通关记录 → Promise<boolean>，任何失败都静默返回 false
 function syncWin(mode, speed) {
-  return initCloud()
-    .then(function (ok) {
-      if (!ok) return false;
-      const data = { mode: String(mode), speed: Number(speed) || 1, at: Date.now() };
-      return withTimeout(database().collection(COLLECTION).add({ data: data }), TIMEOUT_MS).then(
-        function () {
-          return true;
-        },
-        function () {
-          return false;
-        }
-      );
-    })
-    .catch(function () {
-      return false;
-    });
+  const data = { mode: String(mode), speed: Number(speed) || 1, at: Date.now() };
+  return Cloud.add(COLLECTION, data).then(function (res) {
+    return res.ok;
+  });
 }
 
 // 全服统计 → Promise<{ cells, total, last } | null>，null 表示云端不可用
 function fetchGlobal() {
-  return initCloud()
-    .then(function (ok) {
-      if (!ok) return null;
-      const db = database();
-      const $ = db.command.aggregate;
-      // 一次聚合拿到全部「模式 × 倍率」分组，比 16 次 count 省事
-      const groupQuery = db
-        .collection(COLLECTION)
-        .aggregate()
-        .group({ _id: { mode: '$mode', speed: '$speed' }, n: $.sum(1) })
-        .limit(200)
-        .end();
-      const lastQuery = db.collection(COLLECTION).orderBy('at', 'desc').limit(1).get();
+  // 一次聚合拿到全部「模式 × 倍率」分组，比 16 次 count 省事；
+  // 同时取最新一条作为「最近一次通关」
+  const grouped = Cloud.group(COLLECTION, { fields: ['mode', 'speed'], limit: 200 });
+  const latest = Cloud.fetch(COLLECTION, { orderBy: [{ field: 'at', dir: 'desc' }], limit: 1 });
 
-      return Promise.all([withTimeout(groupQuery, TIMEOUT_MS), withTimeout(lastQuery, TIMEOUT_MS)]).then(function (res) {
-        const groups = (res[0] && res[0].list) || [];
-        const cells = {};
-        let total = 0;
-        groups.forEach(function (g) {
-          const id = (g && g._id) || {};
-          if (!S.MODE_NAMES[id.mode]) return; // 只统计当前 4 个模式
-          const speed = Number(id.speed);
-          if (S.SPEED_VALUES.indexOf(speed) < 0) return; // 只统计 4 档倍率
-          const n = Math.floor(Number(g.n) || 0);
-          if (n <= 0) return;
-          const k = cellKey(id.mode, speed);
-          cells[k] = (cells[k] || 0) + n;
-          total += n;
-        });
-
-        const docs = (res[1] && res[1].data) || [];
-        const d = docs[0];
-        const lastSpeed = d ? Number(d.speed) : 0;
-        const lastOk = d && S.MODE_NAMES[d.mode] && S.SPEED_VALUES.indexOf(lastSpeed) >= 0;
-        const last = lastOk ? { mode: d.mode, speed: lastSpeed || 1, at: Number(d.at) || 0 } : null;
-        return { cells: cells, total: total, last: last };
+  return Promise.all([grouped, latest])
+    .then(function (res) {
+      if (!res[0] || !res[0].ok) return null; // 连分组都拿不到，交给调用方降级本机
+      const cells = {};
+      let total = 0;
+      res[0].list.forEach(function (g) {
+        const id = g && g.key ? g.key : {};
+        if (!S.MODE_NAMES[id.mode]) return; // 只统计当前 4 个模式
+        const speed = Number(id.speed);
+        if (S.SPEED_VALUES.indexOf(speed) < 0) return; // 只统计 4 档倍率
+        const n = Math.floor(Number(g.n) || 0);
+        if (n <= 0) return;
+        const k = cellKey(id.mode, speed);
+        cells[k] = (cells[k] || 0) + n;
+        total += n;
       });
+
+      // 最近一条单独取，失败了不影响上面的统计
+      const docs = res[1] && res[1].ok ? res[1].list : [];
+      const d = docs[0];
+      const lastSpeed = d ? Number(d.speed) : 0;
+      const lastOk = d && S.MODE_NAMES[d.mode] && S.SPEED_VALUES.indexOf(lastSpeed) >= 0;
+      const last = lastOk ? { mode: d.mode, speed: lastSpeed || 1, at: Number(d.at) || 0 } : null;
+      return { cells: cells, total: total, last: last };
     })
     .catch(function () {
       return null;
@@ -204,7 +150,6 @@ module.exports = {
   totalOf: totalOf,
   snapshot: snapshot,
   clear: clear,
-  initCloud: initCloud,
   syncWin: syncWin,
   fetchGlobal: fetchGlobal,
 };
