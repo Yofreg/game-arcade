@@ -46,9 +46,9 @@ function lineScore(cleared) {
 
 const STAGE_MS = 3 * 60 * 1000; // 每 3 分钟提升一档
 const STAGE_STEP = 0.1; // 每档时间倍率 +0.1（相加，不是相乘）
-const MIN_INTERVAL = 120; // 常态下落间隔下限（毫秒），再快就不可控了
+const MIN_INTERVAL = 120; // 下落间隔下限（毫秒），常态和长按加速都不低于它
 const BOOST_RATIO = 2; // 长按加速：速度 ×2（间隔 ÷2）
-const MIN_BOOST_INTERVAL = 60; // 加速态的下限，别快成幻灯
+const MIN_BOOST_INTERVAL = MIN_INTERVAL; // 长按同样托在 120ms，越快越跟手，再快就只剩瞬移了
 
 // 浮点数收口：1 + 0.1*3 会算出 1.3000000000000003
 function roundTo(value, digits) {
@@ -76,12 +76,13 @@ function speedFactor(tier, speed) {
 }
 
 // 下落一格需要多少毫秒；boost 为长按加速态
+// 加速只是「在当前间隔上减半」，撞到下限（120ms）就不再叠加 ——
+// 长局后期本来就接近极限，此时按住不放不会再有额外收益
 function dropInterval(tier, speed, boost) {
   let factor = speedFactor(tier, speed);
-  let floor = MIN_INTERVAL;
+  const floor = MIN_INTERVAL;
   if (boost) {
     factor = factor * BOOST_RATIO;
-    floor = MIN_BOOST_INTERVAL;
   }
   return Math.max(floor, 1000 / factor);
 }

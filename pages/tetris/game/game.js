@@ -586,6 +586,7 @@ Page({
   },
 
   // ⇓ / ⇑：按住不放 = 常态 2 倍速下落，松手立刻回到正常节奏
+  // 已贴到 120ms 下限时加速不再叠加（按了也不会更快）
   pressDrop() {
     if (!this.canAct()) return;
     this.boost = true;

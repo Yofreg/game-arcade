@@ -82,7 +82,7 @@
     },
     {
       "path": "pages/tetris/game/game.js",
-      "sha256": "7b2ec04b65e1902c1c0cb53f4497d3aefc5d0d858fdeccad05e4f9adfed894c2"
+      "sha256": "ac58139478130e1c298e3799670903484a360d325a6d938b79aed6900989529c"
     },
     {
       "path": "pages/tetris/game/game.json",
@@ -150,7 +150,7 @@
     },
     {
       "path": "utils/tetris.js",
-      "sha256": "064f2ceb15c11a005c1b95c0ce0de88801265198d23271b3fd8d3e943fc6e577"
+      "sha256": "e5ef29154d8ec310af068907bab8e5d4671cd0fe316735a5d9b1d1ede6e70ed6"
     }
   ]
 }
