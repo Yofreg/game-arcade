@@ -24,7 +24,8 @@ function formatTime(ms) {
   return pad2(Math.floor(total / 60)) + ':' + pad2(total % 60);
 }
 
-// 宝石画成圆，和俄罗斯方块的方块形态区分开
+// 单颗宝石画成圆（和俄罗斯方块的方块形态区分开）；落地的一组成一粒胶囊，
+// 见下面的 drawCapsule
 const RAINBOW_STOPS = ['#f87171', '#fb923c', '#facc15', '#34d399', '#22d3ee', '#60a5fa', '#a855f7'];
 
 function drawGem(ctx, x, y, size, value) {
@@ -69,21 +70,6 @@ function drawGem(ctx, x, y, size, value) {
   ctx.stroke();
 }
 
-function drawGhostGem(ctx, x, y, size, value) {
-  const cx = x + size / 2;
-  const cy = y + size / 2;
-  const r = Math.max(2, size * 0.42);
-  ctx.save();
-  ctx.globalAlpha = 0.34;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  // 彩虹的虚影没有单一颜色，用白圈提示「万能不能落这里」
-  ctx.strokeStyle = C.isRainbow(value) ? '#ffffff' : C.gemColor(value);
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-}
-
 // 圆角矩形路径（Canvas 2D 的 roundRect 不是所有基础库都有，手画）
 function roundRectPath(ctx, x, y, w, h, r) {
   const rr = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -98,6 +84,144 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.lineTo(x, y + rr);
   ctx.arcTo(x, y, x + rr, y, rr);
   ctx.closePath();
+}
+
+// ---------- 胶囊：一组两颗画成一粒 ----------
+//
+// 两颗一组的宝石不再是两个独立的圆，而是一粒胶囊：外轮廓是一个长圆角矩形，
+// 左右（上下）各一半是各自颜色，中间一条接缝，再沿长轴打一条柔光。
+// 这样一眼就能看出「它们是一组」，落地后一侧被托住、另一侧悬着时也不会看着奇怪。
+
+const CAPSULE_PAD = 0.08;
+
+// 一颗（半粒）的填充色；彩虹走七色渐变，拿不到渐变对象就退回兜底色
+function gemFill(ctx, x, y, w, h, value) {
+  if (C.isRainbow(value) && typeof ctx.createLinearGradient === 'function') {
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    if (grad && typeof grad.addColorStop === 'function') {
+      for (let i = 0; i < RAINBOW_STOPS.length; i++) {
+        grad.addColorStop(i / (RAINBOW_STOPS.length - 1), RAINBOW_STOPS[i]);
+      }
+      return grad;
+    }
+  }
+  return C.gemColor(value);
+}
+
+// 沿长轴的柔光：靠里亮、靠外透
+function glossFill(ctx, x, y, w, h, vertical) {
+  const solid = 'rgba(255,255,255,0.28)';
+  if (typeof ctx.createLinearGradient !== 'function') return solid;
+  const g = vertical
+    ? ctx.createLinearGradient(x, y, x + w, y)
+    : ctx.createLinearGradient(x, y, x, y + h);
+  if (!g || typeof g.addColorStop !== 'function') return solid;
+  g.addColorStop(0, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.55, 'rgba(255,255,255,0.20)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  return g;
+}
+
+// 两颗的几何：只有横着或竖着相邻才算一组，其余返回 null
+function capsuleGeom(cells, size) {
+  if (!cells || cells.length !== 2) return null;
+  const a = cells[0];
+  const b = cells[1];
+  const vertical = a.x === b.x && Math.abs(a.y - b.y) === 1;
+  const horizontal = a.y === b.y && Math.abs(a.x - b.x) === 1;
+  if (!vertical && !horizontal) return null;
+
+  // first = 上 / 左那颗，second = 下 / 右那颗
+  const first = (vertical ? a.y < b.y : a.x < b.x) ? a : b;
+  const second = first === a ? b : a;
+
+  const pad = Math.max(1, size * CAPSULE_PAD);
+  const x0 = Math.min(a.x, b.x);
+  const y0 = Math.min(a.y, b.y);
+  const bw = (horizontal ? size * 2 : size) - pad * 2;
+  const bh = (vertical ? size * 2 : size) - pad * 2;
+
+  return {
+    vertical: vertical,
+    first: first,
+    second: second,
+    x: x0 * size + pad,
+    y: y0 * size + pad,
+    w: bw,
+    h: bh,
+    r: Math.min(bw, bh) / 2,
+  };
+}
+
+function drawCapsule(ctx, cells, size) {
+  const g = capsuleGeom(cells, size);
+  if (!g) return;
+  const rainbow = C.isRainbow(g.first.color) || C.isRainbow(g.second.color);
+
+  roundRectPath(ctx, g.x, g.y, g.w, g.h, g.r);
+  ctx.save();
+  ctx.clip();
+
+  // 先整粒铺前半颗的颜色，再把后半颗盖上去
+  ctx.fillStyle = gemFill(ctx, g.x, g.y, g.w, g.h, g.first.color);
+  ctx.fillRect(g.x, g.y, g.w, g.h);
+  if (g.vertical) {
+    ctx.fillStyle = gemFill(ctx, g.x, g.y + g.h / 2, g.w, g.h / 2, g.second.color);
+    ctx.fillRect(g.x, g.y + g.h / 2, g.w, g.h / 2 + 1);
+  } else {
+    ctx.fillStyle = gemFill(ctx, g.x + g.w / 2, g.y, g.w / 2, g.h, g.second.color);
+    ctx.fillRect(g.x + g.w / 2, g.y, g.w / 2 + 1, g.h);
+  }
+
+  // 接缝：同色的两颗也能看出是两颗
+  ctx.beginPath();
+  if (g.vertical) {
+    ctx.moveTo(g.x + 1, g.y + g.h / 2);
+    ctx.lineTo(g.x + g.w - 1, g.y + g.h / 2);
+  } else {
+    ctx.moveTo(g.x + g.w / 2, g.y + 1);
+    ctx.lineTo(g.x + g.w / 2, g.y + g.h - 1);
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // 高光：一条贴在左上侧的长条，比原来每颗一个小圆点更像胶囊
+  let hx, hy, hw, hh;
+  if (g.vertical) {
+    hw = Math.max(2, g.w * 0.3);
+    hh = Math.max(4, g.h * 0.84);
+    hx = g.x + g.w * 0.13;
+    hy = g.y + g.h * 0.08;
+  } else {
+    hw = Math.max(4, g.w * 0.88);
+    hh = Math.max(2, g.h * 0.3);
+    hx = g.x + g.w * 0.06;
+    hy = g.y + g.h * 0.13;
+  }
+  roundRectPath(ctx, hx, hy, hw, hh, Math.min(hw, hh) / 2);
+  ctx.fillStyle = glossFill(ctx, hx, hy, hw, hh, g.vertical);
+  ctx.fill();
+  ctx.restore();
+
+  // 外壳描边：彩虹用亮边，和普通宝石区分开
+  roundRectPath(ctx, g.x, g.y, g.w, g.h, g.r);
+  ctx.strokeStyle = rainbow ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.34)';
+  ctx.lineWidth = rainbow ? 1.5 : 1;
+  ctx.stroke();
+}
+
+// 落点虚影：同样是胶囊轮廓，只是淡
+function drawGhostCapsule(ctx, cells, size) {
+  const g = capsuleGeom(cells, size);
+  if (!g) return;
+  ctx.save();
+  ctx.globalAlpha = 0.45;
+  roundRectPath(ctx, g.x, g.y, g.w, g.h, g.r);
+  ctx.strokeStyle = gemFill(ctx, g.x, g.y, g.w, g.h, g.first.color);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
 }
 
 // 疯狂模式的石块：灰色岩块 + 顶部亮面 + 两颗石斑，一眼看出「不是宝石」
@@ -783,8 +907,17 @@ Page({
       const row = this.board[y];
       for (let x = 0; x < COLS; x++) {
         if (!row[x]) continue;
-        if (row[x] === C.WALL) drawWall(ctx, x * cell, y * cell, cell);
-        else drawGem(ctx, x * cell, y * cell, cell, row[x]);
+        if (row[x] === C.WALL) {
+          drawWall(ctx, x * cell, y * cell, cell);
+          continue;
+        }
+        // 落地后还绑在一起的两颗，画成一粒胶囊；另一颗在这里一并画掉
+        const grp = C.linkGroup(this.board, x, y);
+        if (grp) {
+          if (grp[0].x === x && grp[0].y === y) drawCapsule(ctx, grp, cell);
+          continue;
+        }
+        drawGem(ctx, x * cell, y * cell, cell, row[x]);
       }
     }
 
@@ -792,15 +925,9 @@ Page({
       // 落点虚影
       const dist = C.dropDistance(this.board, this.piece, this.px, this.py);
       if (dist > 0) {
-        const ghost = C.cellsOf(this.piece, this.px, this.py + dist);
-        for (let i = 0; i < ghost.length; i++) {
-          drawGhostGem(ctx, ghost[i].x * cell, ghost[i].y * cell, cell, ghost[i].color);
-        }
+        drawGhostCapsule(ctx, C.cellsOf(this.piece, this.px, this.py + dist), cell);
       }
-      const cells = C.cellsOf(this.piece, this.px, this.py);
-      for (let i = 0; i < cells.length; i++) {
-        drawGem(ctx, cells[i].x * cell, cells[i].y * cell, cell, cells[i].color);
-      }
+      drawCapsule(ctx, C.cellsOf(this.piece, this.px, this.py), cell);
     }
 
     ctx.strokeStyle = 'rgba(168,140,255,0.20)';

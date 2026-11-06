@@ -70,6 +70,8 @@
             class="next-cell {{item.rainbow ? 'next-rainbow' : ''}}"
             style="{{item.rainbow ? '' : 'background:' + item.color + ';'}}"
           ></view>
+          <view class="next-seam"></view>
+          <view class="next-gloss"></view>
         </view>
       </view>
       <view class="dock-row">

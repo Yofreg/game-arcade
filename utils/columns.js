@@ -7,7 +7,9 @@
 //   · ⟳ 旋转：竖 ⇄ 横，同时交换两颗的上下/左右顺序（4 个朝向循环）
 //   · ← → 左右移动，按住 ⇓ 加速下落（间隔 ÷3，下限同俄罗斯方块）
 //   · 横向或竖向连续 ≥3 颗同色即消除，消除后逐列下落补位，可连锁
-//   · 一组里被消掉一颗，另一颗会继续往下掉（补位是逐格算的）
+//   · 落地后两颗仍然「绑」在一起（画面上是一粒胶囊）：
+//     一侧被别的宝石托住时，另一侧不会自己往下溜，整组停住
+//   · 只有组里被消掉一颗，剩下那颗才解除绑定、单独继续下落
 //   · 疯狂模式在底部 10 行随机撒 10 块石头：挡路、不可消、不会被重力推走
 //   · 计分：一次消 n 颗 = n-2 分（3 颗 1 分、4 颗 2 分…），
 //     因上一次消除后宝石下坠才凑出的消除，每一段再加 1 分
@@ -91,14 +93,124 @@ function newBoard() {
 }
 
 function cloneBoard(board) {
-  return board.map(function (row) {
+  const copy = board.map(function (row) {
     return row.slice();
   });
+  // 绑定关系也要跟着复制，否则副本里的一组会被拆成两颗
+  const L = LINKS.get(board);
+  if (L && L.ids) {
+    const M = linksOf(copy);
+    M.ids = L.ids.map(function (row) {
+      return row.slice();
+    });
+    M.seq = L.seq;
+    Object.keys(L.pairs).forEach(function (id) {
+      M.pairs[id] = L.pairs[id].map(function (c) {
+        return { x: c.x, y: c.y };
+      });
+    });
+  }
+  return copy;
 }
 
 function inBounds(x, y) {
   return x >= 0 && x < COLS && y >= 0 && y < ROWS;
 }
+
+// ---------- 一组的绑定（胶囊） ----------
+//
+// 一颗宝石落地后不是「自由落体」，而是和它那一组的搭档绑在一起：
+// 只要搭档还托着 / 挡着，它就不会自己单独往下溜。
+//
+// 绑定关系放在 WeakMap 里，棋盘本身依旧是纯数字的二维数组，
+// 这样测试里手工摆盘、序列化都不会被这张附加表干扰。
+const LINKS = new WeakMap();
+
+function linksOf(board) {
+  let L = LINKS.get(board);
+  if (!L) {
+    L = { ids: null, pairs: {}, seq: 0 };
+    LINKS.set(board, L);
+  }
+  if (!L.ids) {
+    L.ids = [];
+    for (let y = 0; y < ROWS; y++) L.ids.push(new Array(COLS).fill(0));
+  }
+  return L;
+}
+
+// 把两颗绑成一组（数值 0 表示单颗）
+function linkPair(board, c1, c2) {
+  if (!inBounds(c1.x, c1.y) || !inBounds(c2.x, c2.y)) return 0;
+  const L = linksOf(board);
+  const id = ++L.seq;
+  L.ids[c1.y][c1.x] = id;
+  L.ids[c2.y][c2.x] = id;
+  L.pairs[id] = [
+    { x: c1.x, y: c1.y },
+    { x: c2.x, y: c2.y },
+  ];
+  return id;
+}
+
+// (x, y) 被消掉 / 空了：自己和搭档都恢复成单颗
+function unlinkCell(board, x, y) {
+  const L = LINKS.get(board);
+  if (!L || !L.ids || !inBounds(x, y)) return;
+  const id = L.ids[y][x];
+  if (!id) return;
+  const pair = L.pairs[id];
+  if (pair) {
+    for (let i = 0; i < pair.length; i++) {
+      const c = pair[i];
+      if (inBounds(c.x, c.y)) L.ids[c.y][c.x] = 0;
+    }
+    delete L.pairs[id];
+  }
+  L.ids[y][x] = 0;
+}
+
+// 取出 (x, y) 所在的组：没有绑定就是单颗
+// ids 和盘面不一致时（比如测试里直接改了格子）当作单颗处理，顺手把脏数据清掉
+function groupAt(board, L, x, y) {
+  const alone = [{ x: x, y: y }];
+  if (!L || !L.ids) return { id: 0, cells: alone };
+  const id = L.ids[y][x];
+  if (!id) return { id: 0, cells: alone };
+  const pair = L.pairs[id];
+  if (!pair || pair.length !== 2) {
+    L.ids[y][x] = 0;
+    return { id: 0, cells: alone };
+  }
+  const cells = [];
+  for (let i = 0; i < pair.length; i++) {
+    const c = pair[i];
+    if (!inBounds(c.x, c.y) || !board[c.y][c.x] || board[c.y][c.x] === WALL) {
+      unlinkCell(board, x, y);
+      return { id: 0, cells: alone };
+    }
+    cells.push({ x: c.x, y: c.y });
+  }
+  cells.sort(function (p, q) {
+    return p.y - q.y || p.x - q.x;
+  });
+  return { id: id, cells: cells };
+}
+
+// 对外：这颗宝石和谁绑在一起（没绑定返回 null），渲染时据此画胶囊
+// 只有横竖紧挨着的两颗才算「一粒」，脏数据宁可退回两颗单独的圆
+function linkGroup(board, x, y) {
+  const L = LINKS.get(board);
+  if (!L || !L.ids || !inBounds(x, y)) return null;
+  const g = groupAt(board, L, x, y);
+  if (!g.id || g.cells.length !== 2) return null;
+  const p = g.cells[0];
+  const q = g.cells[1];
+  const adjacent =
+    (p.y === q.y && Math.abs(p.x - q.x) === 1) || (p.x === q.x && Math.abs(p.y - q.y) === 1);
+  return adjacent ? g.cells : null;
+}
+
 
 // ---------- 一组两颗 ----------
 
@@ -218,9 +330,11 @@ function dropDistance(board, piece, px, py) {
 }
 
 // 写进棋盘；返回是否顶出屏幕（游戏结束）
+// 两颗都落进棋盘时把它们绑成一组：之后一侧被托住，另一侧也不许单独下落
 function lockPiece(board, piece, px, py) {
   const cells = cellsOf(piece, px, py);
   let overflow = false;
+  const placed = [];
   for (let i = 0; i < cells.length; i++) {
     const x = cells[i].x;
     const y = cells[i].y;
@@ -229,7 +343,9 @@ function lockPiece(board, piece, px, py) {
       continue;
     }
     board[y][x] = cells[i].color;
+    placed.push({ x: x, y: y });
   }
+  if (placed.length === 2) linkPair(board, placed[0], placed[1]);
   return { overflow: overflow };
 }
 
@@ -237,29 +353,86 @@ function lockPiece(board, piece, px, py) {
 
 // 逐列下落：每列的非空宝石压到底部。返回是否发生过移动。
 //
-// 石块是固定障碍：遇到石块时，把这一列「石块上方」的宝石压到石块顶上，
-// 石块下面的空间就永久空着（宝石本来也进不去）。所以不能简单地把整列压到底，
-// 否则石块会跟着滚到最底下，随机分布就白做了。
-function gravity(board) {
-  let moved = false;
-  for (let x = 0; x < COLS; x++) {
-    let write = ROWS - 1;
-    for (let y = ROWS - 1; y >= 0; y--) {
-      const v = board[y][x];
-      if (!v) continue;
-      if (v === WALL) {
-        // 石块不动，之后只往它上方堆
-        write = y - 1;
-        continue;
+// 两个约束：
+//   1. 石块（疯狂模式）是固定障碍：宝石只能堆到它顶上，它下面的空间永久空着。
+//      所以不能简单地把整列压到底，否则石块会跟着滚下去。
+//   2. 一组两颗是刚体：只要组里有一颗下面被挡住，整组都不动（另一颗宁可悬着），
+//      只有组里那颗被消掉、解除绑定后，剩下的才单独继续往下掉。
+//
+// 做法是「反复整体下移一格」直到稳定：每一轮从下往上扫，
+// 能整体下移的单位就下移一格并标记，直到一整轮都没有东西能动。
+function canFall(board, cells) {
+  for (let i = 0; i < cells.length; i++) {
+    const c = cells[i];
+    const ny = c.y + 1;
+    if (ny >= ROWS) return false;
+    if (!board[ny][c.x]) continue;
+    // 下方正好是同组的另一颗（竖向一组）不算挡路
+    let mine = false;
+    for (let j = 0; j < cells.length; j++) {
+      if (cells[j].x === c.x && cells[j].y === ny) {
+        mine = true;
+        break;
       }
-      if (write !== y) {
-        board[write][x] = v;
-        board[y][x] = EMPTY;
-        moved = true;
-      }
-      write--;
     }
+    if (!mine) return false;
   }
+  return true;
+}
+
+function gravity(board) {
+  const L = linksOf(board);
+  let moved = false;
+  // 最坏情况最上面那颗要落 ROWS-1 格，每一轮只走一格
+  const maxPass = ROWS + 2;
+
+  for (let pass = 0; pass < maxPass; pass++) {
+    let any = false;
+    const seen = new Uint8Array(ROWS * COLS);
+
+    for (let y = ROWS - 1; y >= 0; y--) {
+      for (let x = 0; x < COLS; x++) {
+        const v = board[y][x];
+        if (!v || v === WALL) continue;
+        if (seen[y * COLS + x]) continue;
+
+        const g = groupAt(board, L, x, y);
+        for (let i = 0; i < g.cells.length; i++) {
+          seen[g.cells[i].y * COLS + g.cells[i].x] = 1;
+        }
+        if (!canFall(board, g.cells)) continue;
+
+        // 整组下移一格：先取值、再清空、最后写入，竖向一组也不会自己覆盖自己
+        const vals = [];
+        for (let i = 0; i < g.cells.length; i++) vals.push(board[g.cells[i].y][g.cells[i].x]);
+        for (let i = 0; i < g.cells.length; i++) board[g.cells[i].y][g.cells[i].x] = EMPTY;
+        for (let i = 0; i < g.cells.length; i++) {
+          board[g.cells[i].y + 1][g.cells[i].x] = vals[i];
+        }
+
+        if (g.id) {
+          // 绑定表按坐标索引，跟着挪
+          const old = [];
+          for (let i = 0; i < g.cells.length; i++) {
+            old.push({ x: g.cells[i].x, y: g.cells[i].y });
+            L.ids[g.cells[i].y][g.cells[i].x] = 0;
+          }
+          for (let i = 0; i < g.cells.length; i++) {
+            g.cells[i].y += 1;
+            L.ids[g.cells[i].y][g.cells[i].x] = g.id;
+          }
+          L.pairs[g.id] = g.cells.map(function (c) {
+            return { x: c.x, y: c.y };
+          });
+        }
+        any = true;
+      }
+    }
+
+    if (!any) break;
+    moved = true;
+  }
+
   return moved;
 }
 
@@ -343,6 +516,8 @@ function clearCells(board, cells) {
     if (!board[y][x]) continue;
     // 双保险：石块不可被消（findRuns 本来就不会把它算进连线）
     if (board[y][x] === WALL) continue;
+    // 消掉一颗 = 这一组散伙，剩下的那颗可以单独下落了
+    unlinkCell(board, x, y);
     board[y][x] = EMPTY;
     n++;
   }
@@ -529,6 +704,9 @@ module.exports = {
   collide: collide,
   dropDistance: dropDistance,
   lockPiece: lockPiece,
+  linkPair: linkPair,
+  linkGroup: linkGroup,
+  unlinkCell: unlinkCell,
   gravity: gravity,
   findRuns: findRuns,
   clearCells: clearCells,
