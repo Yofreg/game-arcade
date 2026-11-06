@@ -18,7 +18,7 @@
     },
     {
       "path": "pages/columns/game/game.js",
-      "sha256": "2693dfc4c804db2747047770036c1b1e0bebff901e9014852abe425abe7f9426"
+      "sha256": "b1a3bf408f7d5a2bbbf5fdd8bb96f16a3e375f78dbaba2d5cd4f320cb7a03b2b"
     },
     {
       "path": "pages/columns/game/game.json",
@@ -178,7 +178,7 @@
     },
     {
       "path": "pages/tetris/game/game.js",
-      "sha256": "ac58139478130e1c298e3799670903484a360d325a6d938b79aed6900989529c"
+      "sha256": "d24ef32b37901364f009a85847ddbbd8db7a4f2aec0e1443b2078bc2934934e8"
     },
     {
       "path": "pages/tetris/game/game.json",
@@ -230,7 +230,7 @@
     },
     {
       "path": "utils/columns.js",
-      "sha256": "7e0c7cffaa67ffd50002e5ba0679e048fd65c7e97d078a5a56627ee66dfcf7c8"
+      "sha256": "27c37d4d6ca784c16ba2917f200660323d880724404e19e95c7470da3839dbe0"
     },
     {
       "path": "utils/columnsRank.js",
@@ -262,7 +262,7 @@
     },
     {
       "path": "utils/tetris.js",
-      "sha256": "e5ef29154d8ec310af068907bab8e5d4671cd0fe316735a5d9b1d1ede6e70ed6"
+      "sha256": "4651e970e34fe50db85b2bdc40067d8207bc892c9399a505a973a7e0c1e21246"
     }
   ]
 }

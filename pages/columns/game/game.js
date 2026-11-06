@@ -569,7 +569,7 @@ Page({
     }
   },
 
-  // ⇓：按住不放 = 常态 2 倍速下落，松手立刻回到正常节奏
+  // ⇓：按住不放 = 常态 3 倍速下落，松手立刻回到正常节奏
   pressDrop() {
     if (!this.canAct()) return;
     this.boost = true;
