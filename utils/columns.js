@@ -1,0 +1,394 @@
+// 宝石方块（类俄罗斯）核心逻辑：24 行 × 16 列
+//
+// 规则：
+//   · 每次下落一组「两颗上下相连」的宝石，颜色从 红橙黄绿青蓝紫 里随机
+//   · ⟳ 旋转：竖 ⇄ 横，同时交换两颗的上下/左右顺序（4 个朝向循环）
+//   · ← → 左右移动，按住 ⇓ 加速下落（间隔减半，下限同俄罗斯方块）
+//   · 横向或竖向连续 ≥3 颗同色即消除，消除后逐列下落补位，可连锁
+//   · 一组里被消掉一颗，另一颗会继续往下掉（补位是逐格算的）
+//   · 下落速度曲线、计分表都直接复用 utils/tetris.js，保证两个游戏手感一致
+//
+// 纯函数模块，不依赖小程序 API，便于测试。
+
+const T = require('./tetris.js');
+
+const ROWS = 24;
+const COLS = 16;
+const EMPTY = 0;
+
+// 七种宝石：红 橙 黄 绿 青 蓝 紫
+const GEMS = [
+  { key: 'red', name: '红', color: '#f87171' },
+  { key: 'orange', name: '橙', color: '#fb923c' },
+  { key: 'yellow', name: '黄', color: '#facc15' },
+  { key: 'green', name: '绿', color: '#34d399' },
+  { key: 'cyan', name: '青', color: '#22d3ee' },
+  { key: 'blue', name: '蓝', color: '#60a5fa' },
+  { key: 'purple', name: '紫', color: '#a855f7' },
+];
+
+const GEM_COUNT = GEMS.length;
+const MIN_MATCH = 3;
+
+// 娱乐模式：棋盘下方 16 行 × 16 列里预先撒 15 颗宝石
+const FILL_COUNT = 15;
+const FILL_ROWS = 16;
+
+function gemColor(value) {
+  const i = Number(value) - 1;
+  return i >= 0 && i < GEM_COUNT ? GEMS[i].color : 'transparent';
+}
+
+function gemName(value) {
+  const i = Number(value) - 1;
+  return i >= 0 && i < GEM_COUNT ? GEMS[i].name : '';
+}
+
+// ---------- 棋盘 ----------
+
+function newBoard() {
+  const board = [];
+  for (let y = 0; y < ROWS; y++) board.push(new Array(COLS).fill(EMPTY));
+  return board;
+}
+
+function cloneBoard(board) {
+  return board.map(function (row) {
+    return row.slice();
+  });
+}
+
+function inBounds(x, y) {
+  return x >= 0 && x < COLS && y >= 0 && y < ROWS;
+}
+
+// ---------- 一组两颗 ----------
+
+// 一颗宝石的整数颜色值：1..7
+function randomGem(rng) {
+  const r = typeof rng === 'function' ? rng : Math.random;
+  return 1 + Math.floor(r() * GEM_COUNT);
+}
+
+function randomPair(rng) {
+  return { a: randomGem(rng), b: randomGem(rng), orient: 0 };
+}
+
+// 朝向：0 竖（a 上 b 下）、1 横（a 左 b 右）、2 竖（b 上 a 下）、3 横（b 左 a 右）
+function cellsOf(piece, px, py) {
+  const o = ((piece.orient % 4) + 4) % 4;
+  if (o === 0) {
+    return [
+      { x: px, y: py, color: piece.a },
+      { x: px, y: py + 1, color: piece.b },
+    ];
+  }
+  if (o === 1) {
+    return [
+      { x: px, y: py, color: piece.a },
+      { x: px + 1, y: py, color: piece.b },
+    ];
+  }
+  if (o === 2) {
+    return [
+      { x: px, y: py, color: piece.b },
+      { x: px, y: py + 1, color: piece.a },
+    ];
+  }
+  return [
+    { x: px, y: py, color: piece.b },
+    { x: px + 1, y: py, color: piece.a },
+  ];
+}
+
+function pieceWidth(piece) {
+  const o = ((piece.orient % 4) + 4) % 4;
+  return o === 1 || o === 3 ? 2 : 1;
+}
+
+function pieceHeight(piece) {
+  return pieceWidth(piece) === 2 ? 1 : 2;
+}
+
+// 出生位置：横向居中，贴顶
+function spawnX(piece) {
+  return Math.floor((COLS - pieceWidth(piece)) / 2);
+}
+
+function spawnY() {
+  return 0;
+}
+
+// 旋转：4 个朝向循环（竖 a上b下 → 横 a左b右 → 竖 b上a下 → 横 b左a右）
+function rotatePiece(piece) {
+  return { a: piece.a, b: piece.b, orient: (((piece.orient % 4) + 4) % 4 + 1) % 4 };
+}
+
+// 撞墙时挪一挪的位置候选（先原地，再左右让位，最后往上抬一点）
+const KICKS = [
+  [0, 0],
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [-1, -1],
+];
+
+// 是否与墙 / 已有宝石相撞；顶部（y < 0）不算墙，允许露出半截
+function collide(board, piece, px, py) {
+  const cells = cellsOf(piece, px, py);
+  for (let i = 0; i < cells.length; i++) {
+    const x = cells[i].x;
+    const y = cells[i].y;
+    if (x < 0 || x >= COLS || y >= ROWS) return true;
+    if (y < 0) continue;
+    if (board[y][x]) return true;
+  }
+  return false;
+}
+
+// 落到底还有几格
+function dropDistance(board, piece, px, py) {
+  let d = 0;
+  while (!collide(board, piece, px, py + d + 1)) d++;
+  return d;
+}
+
+// 写进棋盘；返回是否顶出屏幕（游戏结束）
+function lockPiece(board, piece, px, py) {
+  const cells = cellsOf(piece, px, py);
+  let overflow = false;
+  for (let i = 0; i < cells.length; i++) {
+    const x = cells[i].x;
+    const y = cells[i].y;
+    if (!inBounds(x, y)) {
+      overflow = true;
+      continue;
+    }
+    board[y][x] = cells[i].color;
+  }
+  return { overflow: overflow };
+}
+
+// ---------- 消除 / 补位 ----------
+
+// 逐列下落：每列的非空宝石压到底部。返回是否发生过移动。
+function gravity(board) {
+  let moved = false;
+  for (let x = 0; x < COLS; x++) {
+    let write = ROWS - 1;
+    for (let y = ROWS - 1; y >= 0; y--) {
+      const v = board[y][x];
+      if (!v) continue;
+      if (write !== y) {
+        board[write][x] = v;
+        board[y][x] = EMPTY;
+        moved = true;
+      }
+      write--;
+    }
+  }
+  return moved;
+}
+
+// 找出所有「横向或竖向 ≥3 连」的宝石（同一颗只算一次）
+function findRuns(board) {
+  const mark = {};
+  let count = 0;
+
+  function tag(x, y) {
+    const k = y * COLS + x;
+    if (mark[k]) return;
+    mark[k] = 1;
+    count++;
+  }
+
+  // 横向
+  for (let y = 0; y < ROWS; y++) {
+    let x = 0;
+    while (x < COLS) {
+      const v = board[y][x];
+      if (!v) {
+        x++;
+        continue;
+      }
+      let end = x + 1;
+      while (end < COLS && board[y][end] === v) end++;
+      if (end - x >= MIN_MATCH) {
+        for (let i = x; i < end; i++) tag(i, y);
+      }
+      x = end;
+    }
+  }
+
+  // 纵向
+  for (let x = 0; x < COLS; x++) {
+    let y = 0;
+    while (y < ROWS) {
+      const v = board[y][x];
+      if (!v) {
+        y++;
+        continue;
+      }
+      let end = y + 1;
+      while (end < ROWS && board[end][x] === v) end++;
+      if (end - y >= MIN_MATCH) {
+        for (let i = y; i < end; i++) tag(x, i);
+      }
+      y = end;
+    }
+  }
+
+  const cells = [];
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (mark[y * COLS + x]) cells.push({ x: x, y: y });
+    }
+  }
+  return { cells: cells, count: count };
+}
+
+function clearCells(board, cells) {
+  let n = 0;
+  for (let i = 0; i < cells.length; i++) {
+    const x = cells[i].x;
+    const y = cells[i].y;
+    if (!inBounds(x, y)) continue;
+    if (!board[y][x]) continue;
+    board[y][x] = EMPTY;
+    n++;
+  }
+  return n;
+}
+
+// 一次消除得多少分：沿用俄罗斯方块的三角数表
+// 消 3/4/5/6/7 颗 = 6/10/15/21/28 分，再多按 n(n+1)/2
+function scoreFor(gems) {
+  return T.lineScore(gems);
+}
+
+// 落子之后的全过程：先补位，再反复「消除 → 补位」直到没有可消的（连锁）
+// 就地修改 board，返回这一手的结果
+function resolve(board) {
+  const steps = [];
+  let chain = 0;
+  let gems = 0;
+  let score = 0;
+
+  gravity(board);
+  for (;;) {
+    const runs = findRuns(board);
+    if (!runs.count) break;
+    chain++;
+    const cleared = clearCells(board, runs.cells);
+    const gained = scoreFor(cleared);
+    gems += cleared;
+    score += gained;
+    steps.push({ chain: chain, gems: cleared, score: gained });
+    gravity(board);
+    if (chain > 64) break; // 安全阀，正常棋局不会到这里
+  }
+
+  return { chain: chain, gems: gems, score: score, steps: steps };
+}
+
+// ---------- 娱乐模式的初始盘面 ----------
+
+// 在 (x, y) 放 color 会不会立刻形成 3 连
+function makesMatch(board, x, y, color) {
+  // 横向：左右各数一段
+  let run = 1;
+  for (let i = x - 1; i >= 0 && board[y][i] === color; i--) run++;
+  for (let i = x + 1; i < COLS && board[y][i] === color; i++) run++;
+  if (run >= MIN_MATCH) return true;
+
+  // 纵向
+  run = 1;
+  for (let i = y - 1; i >= 0 && board[i][x] === color; i--) run++;
+  for (let i = y + 1; i < ROWS && board[i][x] === color; i++) run++;
+  return run >= MIN_MATCH;
+}
+
+// 在指定格子放一颗「不会马上三连」的随机宝石，挑不出来返回 0
+function pickQuiet(board, x, y, rng) {
+  const r = typeof rng === 'function' ? rng : Math.random;
+  const start = Math.floor(r() * GEM_COUNT);
+  for (let i = 0; i < GEM_COUNT; i++) {
+    const color = 1 + ((start + i) % GEM_COUNT);
+    if (!makesMatch(board, x, y, color)) return color;
+  }
+  return 0;
+}
+
+// 娱乐模式：棋盘下方 16×16 的范围里预先落 15 颗宝石
+// 做法是随机挑一列「从空中丢下去」——自然堆成高低不平的一堆，
+// 且每颗都有支撑、开局不会立刻消除。
+function fillFunBoard(board, rng, count) {
+  const r = typeof rng === 'function' ? rng : Math.random;
+  const want = Math.max(0, Math.floor(count == null ? FILL_COUNT : count));
+  const topRow = ROWS - FILL_ROWS;
+  let placed = 0;
+  let guard = 0;
+
+  while (placed < want && guard < want * 60) {
+    guard++;
+    const x = Math.floor(r() * COLS);
+    if (x < 0 || x >= COLS) continue;
+    // 从底往上找这一列第一个空格
+    let y = ROWS - 1;
+    while (y >= 0 && board[y][x]) y--;
+    if (y < topRow) continue; // 超出下方 16 行的范围就换一列
+    const color = pickQuiet(board, x, y, r);
+    if (!color) continue;
+    board[y][x] = color;
+    placed++;
+  }
+  return placed;
+}
+
+module.exports = {
+  ROWS: ROWS,
+  COLS: COLS,
+  EMPTY: EMPTY,
+  GEMS: GEMS,
+  GEM_COUNT: GEM_COUNT,
+  MIN_MATCH: MIN_MATCH,
+  FILL_COUNT: FILL_COUNT,
+  FILL_ROWS: FILL_ROWS,
+  // 速度曲线与计分表复用俄罗斯方块，避免两套数值各写一遍
+  STAGE_MS: T.STAGE_MS,
+  STAGE_STEP: T.STAGE_STEP,
+  MIN_INTERVAL: T.MIN_INTERVAL,
+  BOOST_RATIO: T.BOOST_RATIO,
+  MIN_BOOST_INTERVAL: T.MIN_BOOST_INTERVAL,
+  LINE_SCORE: T.LINE_SCORE,
+  stageTier: T.stageTier,
+  stageFactor: T.stageFactor,
+  speedFactor: T.speedFactor,
+  dropInterval: T.dropInterval,
+  lineScore: T.lineScore,
+  gemColor: gemColor,
+  gemName: gemName,
+  newBoard: newBoard,
+  cloneBoard: cloneBoard,
+  inBounds: inBounds,
+  randomGem: randomGem,
+  randomPair: randomPair,
+  cellsOf: cellsOf,
+  pieceWidth: pieceWidth,
+  pieceHeight: pieceHeight,
+  spawnX: spawnX,
+  spawnY: spawnY,
+  rotatePiece: rotatePiece,
+  KICKS: KICKS,
+  collide: collide,
+  dropDistance: dropDistance,
+  lockPiece: lockPiece,
+  gravity: gravity,
+  findRuns: findRuns,
+  clearCells: clearCells,
+  scoreFor: scoreFor,
+  resolve: resolve,
+  makesMatch: makesMatch,
+  pickQuiet: pickQuiet,
+  fillFunBoard: fillFunBoard,
+};

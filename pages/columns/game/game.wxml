@@ -1,0 +1,157 @@
+<view class="game">
+  <!-- 右上角要给小程序胶囊让位，顶栏右侧只排指标 -->
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
+
+    <view class="tags">
+      <text class="tag tag-violet">{{modeName}}</text>
+      <text class="tag">{{speedText}}×</text>
+      <text class="tag" wx:if="{{!narrow}}">阶段 {{stageFactor}}×</text>
+      <text class="tag tag-warn" wx:if="{{modeHint && !narrow}}">{{modeHint}}</text>
+      <text class="tag tag-combo" wx:if="{{comboText}}">{{comboText}}</text>
+    </view>
+
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">分数</text>
+        <text class="m-v">{{score}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">消除</text>
+        <text class="m-v">{{gems}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">用时</text>
+        <text class="m-v">{{timeText}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">间隔</text>
+        <text class="m-v">{{intervalText}}<text class="m-unit">ms</text></text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <!-- 左侧：暂停在左上，← → 并排居中 -->
+    <view class="dock dock-left">
+      <view class="pause-btn" hover-class="key-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+      <view class="dock-row">
+        <view
+          class="key"
+          hover-class="key-hover"
+          data-dir="-1"
+          bindtouchstart="pressMove"
+          bindtouchend="releaseMove"
+          bindtouchcancel="releaseMove"
+        >←</view>
+        <view
+          class="key"
+          hover-class="key-hover"
+          data-dir="1"
+          bindtouchstart="pressMove"
+          bindtouchend="releaseMove"
+          bindtouchcancel="releaseMove"
+        >→</view>
+      </view>
+    </view>
+
+    <view class="stage">
+      <canvas type="2d" id="board" class="board" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
+    </view>
+
+    <!-- 右侧：下一个 + ⟳ ⇓ -->
+    <view class="dock dock-right">
+      <view class="next-wrap">
+        <text class="next-label">下一个</text>
+        <view class="next-box" style="width:{{nextW}}px;height:{{nextH}}px;">
+          <view
+            wx:for="{{nextCells}}"
+            wx:key="i"
+            class="next-cell"
+            style="background:{{item.color}};"
+          ></view>
+        </view>
+      </view>
+      <view class="dock-row">
+        <view class="key" hover-class="key-hover" bindtouchstart="onRotate">
+          <text class="key-glyph">⟳</text>
+          <text class="key-cap">旋转</text>
+        </view>
+        <view
+          class="key key-accent"
+          hover-class="key-hover"
+          bindtouchstart="pressDrop"
+          bindtouchend="releaseDrop"
+          bindtouchcancel="releaseDrop"
+        >
+          <text class="key-glyph">⇓</text>
+          <text class="key-cap">按住加速</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 暂停 -->
+<view class="overlay" wx:if="{{paused && !over && !exitOpen}}">
+  <view class="dialog">
+    <text class="dialog-title">已暂停</text>
+    <text class="dialog-sub">当前 {{score}} 分 · 已消 {{gems}} 颗 · 用时 {{timeText}}</text>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="resumeGame">继续游戏</view>
+      <view class="dlg-btn" bindtap="restartGame">重新开始</view>
+      <view class="dlg-btn dlg-ghost" bindtap="requestExit">返回首页</view>
+    </view>
+  </view>
+</view>
+
+<!-- 未结束退出：先问要不要存记录 -->
+<view class="overlay" wx:if="{{exitOpen && !over}}">
+  <view class="dialog">
+    <text class="dialog-title">本局还没结束</text>
+    <text class="dialog-sub">当前 {{score}} 分 · 已消 {{gems}} 颗 · 用时 {{timeText}}</text>
+    <text class="save-prompt">是否保存此次记录再退出？</text>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="onExitSave">{{exitSaving ? '保存中…' : '保存并退出'}}</view>
+      <view class="dlg-btn" bindtap="onExitDiscard">直接退出</view>
+      <view class="dlg-btn dlg-ghost" bindtap="onExitCancel">继续游戏</view>
+    </view>
+    <text class="save-tip" wx:if="{{saveTip}}">{{saveTip}}</text>
+  </view>
+</view>
+
+<!-- 游戏结束 -->
+<view class="overlay" wx:if="{{over}}">
+  <view class="dialog">
+    <view class="dlg-head">
+      <text class="dialog-title">游戏结束</text>
+      <text class="new-best" wx:if="{{isNewBest}}">新纪录</text>
+      <text class="rank-badge" wx:if="{{rankText}}">{{rankText}}</text>
+    </view>
+    <view class="result">
+      <view class="result-item">
+        <text class="result-v">{{finalScore}}</text>
+        <text class="result-k">本局得分</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{finalGems}}</text>
+        <text class="result-k">消除颗数</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">×{{finalChain}}</text>
+        <text class="result-k">最高连锁</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{finalTime}}</text>
+        <text class="result-k">坚持时长</text>
+      </view>
+    </view>
+    <text class="save-prompt">是否保存此次记录到排行榜？（本模式最高 {{best}}）</text>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="onSaveAndExit">{{saving ? '保存中…' : '保存并退出'}}</view>
+      <view class="dlg-btn" bindtap="onReplay">再来一局</view>
+      <view class="dlg-btn dlg-ghost" bindtap="onDiscardAndExit">不保存，退出</view>
+    </view>
+    <text class="save-tip" wx:if="{{saveTip}}">{{saveTip}}</text>
+  </view>
+</view>

@@ -1,0 +1,403 @@
+.page {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  padding: 10px 20px 12px;
+  padding-left: calc(20px + env(safe-area-inset-left));
+  padding-right: calc(20px + env(safe-area-inset-right));
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: radial-gradient(120% 120% at 40% 0%, #16233a 0%, #0b0d18 55%, #08090f 100%);
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.orb-a {
+  top: -80px;
+  right: -40px;
+  width: 240px;
+  height: 240px;
+  background: rgba(52, 211, 153, 0.22);
+}
+
+.orb-b {
+  bottom: -120px;
+  left: 80px;
+  width: 220px;
+  height: 220px;
+  background: rgba(251, 191, 36, 0.16);
+}
+
+/* 返回游戏中心 */
+.topline {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.back {
+  padding: 3px 10px 3px 6px;
+  border-radius: 999px;
+  background: rgba(120, 140, 200, 0.14);
+  color: #a9b4d6;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.back-hover {
+  opacity: 0.6;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  gap: 24px;
+  min-height: 0;
+}
+
+.col-left {
+  display: flex;
+  flex: 0 0 38%;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.col-right {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eyebrow {
+  color: #34d399;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 4px;
+}
+
+.title {
+  margin-top: 4px;
+  color: #f4f7ff;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-shadow: 0 0 24px rgba(52, 211, 153, 0.32);
+}
+
+/* 当前选择：一句话说清这台设备马上要开什么局 */
+.info-card {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 12px;
+  background: rgba(18, 22, 40, 0.8);
+}
+
+.info-k {
+  color: #7f8aad;
+  font-size: 10px;
+}
+
+.info-v {
+  margin-top: 2px;
+  color: #6ee7b7;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.info-sub {
+  margin-top: 2px;
+  color: #93a0c4;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.start-btn {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  height: 42px;
+  align-items: center;
+  /* letter-spacing 会在最后一个字后留白，左内边距补回来才视觉居中 */
+  padding: 0 0 0 6px;
+  border: none;
+  border-radius: 21px;
+  background: linear-gradient(100deg, #34d399 0%, #22d3ee 60%, #6366f1 100%);
+  color: #06120b;
+  font-size: 16px;
+  font-weight: 700;
+  justify-content: center;
+  letter-spacing: 6px;
+  line-height: 1;
+  box-shadow: 0 10px 26px rgba(52, 211, 153, 0.26);
+}
+
+.start-btn::after {
+  border: none;
+}
+
+.start-hint {
+  margin-top: 4px;
+  color: #6e7899;
+  font-size: 10px;
+  text-align: center;
+}
+
+.section-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #7f8aad;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+/* 三种对战方式：一行三张，窄屏也不换行 */
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.modes + .section-label {
+  margin-top: 8px;
+}
+
+.mode-card {
+  box-sizing: border-box;
+  width: calc(33.333% - 4px);
+  padding: 7px 9px;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 11px;
+  background: rgba(22, 27, 48, 0.72);
+  transition: all 0.18s ease;
+}
+
+.mode-card-on {
+  border-color: rgba(52, 211, 153, 0.75);
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.16) 0%, rgba(34, 211, 238, 0.1) 100%);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.18);
+}
+
+.mode-head {
+  display: flex;
+  align-items: center;
+}
+
+.mode-name {
+  color: #eef2ff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mode-badge {
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  color: #86efac;
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.mode-desc {
+  display: block;
+  margin-top: 2px;
+  color: #8b95b8;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.chip-row {
+  display: flex;
+  gap: 8px;
+}
+
+.chip {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-direction: column;
+  padding: 6px 0;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 11px;
+  background: rgba(22, 27, 48, 0.72);
+  transition: all 0.18s ease;
+}
+
+.chip-on {
+  border-color: rgba(52, 211, 153, 0.8);
+  background: rgba(52, 211, 153, 0.16);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.2);
+}
+
+.chip-num {
+  color: #eef2ff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chip-note {
+  margin-top: 1px;
+  color: #7f8aad;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+/* 执黑/执白：带一颗小棋子 */
+.chip-color {
+  flex-direction: row;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.chip-color .chip-num {
+  margin-left: 6px;
+  font-size: 12.5px;
+}
+
+.chip-color .chip-note {
+  margin-top: 0;
+  margin-left: 5px;
+}
+
+.chip-disc {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+
+.chip-disc-b {
+  background: radial-gradient(circle at 34% 28%, #5b6480 0%, #0a0e18 100%);
+  box-shadow: inset 0 0 0 1px rgba(190, 210, 255, 0.4);
+}
+
+.chip-disc-w {
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #c3cee3 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.hint {
+  display: block;
+  margin-top: 8px;
+  color: #6e7899;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.footer {
+  flex: 0 0 auto;
+  padding-top: 5px;
+  text-align: center;
+}
+
+.footer-line {
+  color: #5f6a8c;
+  font-size: 10px;
+}
+
+/* ---------- 窄屏（568×320） ---------- */
+
+.page-narrow {
+  padding: 6px 16px 8px;
+}
+
+.page-narrow .title {
+  margin-top: 2px;
+  font-size: 21px;
+  letter-spacing: 2px;
+}
+
+.page-narrow .info-card {
+  margin-top: 6px;
+  padding: 5px 10px;
+}
+
+.page-narrow .info-v {
+  font-size: 16px;
+}
+
+.page-narrow .info-sub {
+  font-size: 9px;
+}
+
+.page-narrow .start-btn {
+  height: 34px;
+  font-size: 14px;
+}
+
+.page-narrow .section-label {
+  margin-bottom: 3px;
+}
+
+.page-narrow .modes + .section-label {
+  margin-top: 5px;
+}
+
+.page-narrow .modes {
+  gap: 4px;
+}
+
+.page-narrow .mode-card {
+  width: calc(33.333% - 3px);
+  padding: 4px 7px;
+}
+
+.page-narrow .mode-name {
+  font-size: 11px;
+}
+
+/* 窄屏一行三张太挤，徽标直接收起来 */
+.page-narrow .mode-badge {
+  display: none;
+}
+
+.page-narrow .mode-desc {
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.page-narrow .chip {
+  padding: 4px 0;
+}
+
+.page-narrow .chip-num {
+  font-size: 12px;
+}
+
+.page-narrow .chip-note {
+  font-size: 8px;
+}
+
+.page-narrow .chip-color {
+  padding: 5px 0;
+}
+
+.page-narrow .hint {
+  margin-top: 5px;
+  font-size: 9px;
+}
+
+.page-narrow .footer-line {
+  font-size: 9px;
+}

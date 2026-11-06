@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "联机对战",
+  "navigationBarBackgroundColor": "#0b0d18",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#0b0d18",
+  "disableScroll": true,
+  "usingComponents": {}
+}

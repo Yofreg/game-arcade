@@ -1,0 +1,79 @@
+<view class="page">
+  <!-- 右上角要给小程序胶囊让位，否则「刷新」会被盖住 -->
+  <view class="head" style="padding-right:{{capRight}}px;">
+    <view class="head-left">
+      <text class="title">排行榜</text>
+      <text class="sub">宝石方块 · 经典 / 娱乐各自排名 · 同分时用时短的靠前</text>
+    </view>
+    <view class="head-right">
+      <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="refresh">{{loading ? '加载中' : '刷新'}}</view>
+    </view>
+  </view>
+
+  <view class="tabs" style="padding-right:{{capRight}}px;">
+    <view
+      class="tab {{tab === item.mode ? 'tab-on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="mode"
+      data-mode="{{item.mode}}"
+      bindtap="switchTab"
+    >{{item.name}}</view>
+    <view class="mini-btn back-btn" hover-class="mini-btn-hover" bindtap="goBack">返回首页</view>
+  </view>
+
+  <!-- 倍速筛选：与上方模式组合生效 -->
+  <view class="speeds">
+    <view
+      class="sp {{speed === item.value ? 'sp-on' : ''}}"
+      wx:for="{{speeds}}"
+      wx:key="value"
+      data-speed="{{item.value}}"
+      bindtap="switchSpeed"
+    >{{item.label}}</view>
+  </view>
+
+  <view class="board">
+    <view class="board-head">
+      <text class="board-name">{{tabName}}</text>
+      <text class="board-top" wx:if="{{top > 0}}">最高 {{top}}</text>
+      <text class="board-top board-top-none" wx:else>暂无最高分</text>
+      <text class="board-count" wx:if="{{!loading}}">{{speedName}} · 共 {{count}} 条</text>
+    </view>
+
+    <view class="th">
+      <text class="c-rank">名次</text>
+      <text class="c-score">分数</text>
+      <text class="c-time">用时</text>
+      <text class="c-speed">速度</text>
+      <text class="c-date">日期</text>
+    </view>
+
+    <scroll-view class="list" scroll-y>
+      <view
+        class="tr {{row.rank <= 3 ? 'tr-top tr-top-' + row.rank : ''}}"
+        wx:for="{{rows}}"
+        wx:key="id"
+      >
+        <text class="c-rank rank-no">{{row.rank}}</text>
+        <text class="c-score">{{row.score}}</text>
+        <text class="c-time">{{row.timeText}}</text>
+        <text class="c-speed">{{row.speedText}}×</text>
+        <text class="c-date">{{row.dateText}}</text>
+      </view>
+
+      <view class="empty" wx:if="{{loading}}">
+        <text class="empty-title">读取中…</text>
+      </view>
+
+      <view class="empty" wx:if="{{!loading && count === 0}}">
+        <text class="empty-title">{{failed ? '读取失败' : (speed > 0 ? '该倍速暂无成绩' : '暂无成绩')}}</text>
+        <text class="empty-desc">{{failed ? '点刷新重试' : (speed > 0 ? '换个倍速看看，或切到「全部」' : '玩一局 ' + tabName + ' 并确认保存')}}</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="foot">
+    <text class="foot-text">切换上方模式查看各模式排行 · 0 分不入榜 · 云端保留前 50 条 / 本机 20 条</text>
+  </view>
+</view>

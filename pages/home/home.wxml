@@ -1,4 +1,4 @@
-<view class="page">
+<view class="page {{narrow ? 'page-narrow' : ''}}">
   <view class="orb orb-a"></view>
   <view class="orb orb-b"></view>
 
@@ -8,7 +8,7 @@
       <text class="eyebrow">MINI GAME HUB</text>
       <text class="title">游戏厅</text>
     </view>
-    <text class="head-sub" wx:if="{{!narrow}}">两个小游戏 · 各自存档，互不影响</text>
+    <text class="head-sub" wx:if="{{!narrow}}">四个小游戏 · 各自存档，互不影响</text>
   </view>
 
   <view class="cards">

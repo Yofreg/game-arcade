@@ -1,0 +1,83 @@
+<view class="page {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">‹ 游戏中心</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">GEMS · 24 × 16</text>
+      <text class="title">宝石方块</text>
+
+      <view class="best-card">
+        <view class="best-left">
+          <text class="best-label">当前模式最高分</text>
+          <text class="best-value">{{best}}</text>
+        </view>
+        <view class="best-right">
+          <text class="best-tag">{{modeName}}</text>
+          <text class="best-tag">{{speedText}}×</text>
+        </view>
+      </view>
+
+      <view class="legend">
+        <view class="gem gem-red"></view>
+        <view class="gem gem-orange"></view>
+        <view class="gem gem-yellow"></view>
+        <view class="gem gem-green"></view>
+        <view class="gem gem-cyan"></view>
+        <view class="gem gem-blue"></view>
+        <view class="gem gem-purple"></view>
+        <text class="legend-text">七色宝石</text>
+      </view>
+
+      <view class="spacer"></view>
+
+      <button class="start-btn" bindtap="startGame">开始游戏</button>
+      <view class="rank-entry" hover-class="rank-entry-hover" bindtap="goRank">
+        <text class="rank-entry-text">排行榜</text>
+        <text class="rank-entry-arrow">›</text>
+      </view>
+    </view>
+
+    <view class="col-right">
+      <text class="section-label">游戏模式</text>
+      <view class="modes">
+        <view
+          wx:for="{{modes}}"
+          wx:key="key"
+          class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <view class="mode-head">
+            <text class="mode-name">{{item.name}}</text>
+            <text class="mode-badge">{{item.badge}}</text>
+          </view>
+          <text class="mode-desc">{{item.desc}}</text>
+        </view>
+      </view>
+
+      <text class="section-label">下落速度</text>
+      <view class="speed-row">
+        <view
+          wx:for="{{speedOptions}}"
+          wx:key="value"
+          class="speed-chip {{speed === item.value ? 'speed-chip-on' : ''}}"
+          data-speed="{{item.value}}"
+          bindtap="pickSpeed"
+        >
+          <text class="speed-num">{{item.label}}</text>
+          <text class="speed-note">{{item.note}}</text>
+        </view>
+      </view>
+      <text class="hint">速度曲线同俄罗斯方块：每过 3 分钟时间倍率 +0.1，再乘以所选倍速</text>
+    </view>
+  </view>
+
+  <view class="footer">
+    <text class="footer-line">← → 移动 · ⟳ 旋转（竖横互换并交换两颗顺序）· 按住 ⇓ 加速 · 横竖 3 颗同色即消 · 消 3/4/5/6 颗 = 6/10/15/21 分</text>
+  </view>
+</view>

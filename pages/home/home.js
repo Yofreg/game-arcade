@@ -19,6 +19,30 @@ const SNAKE_SHAPE = [
   { x: 3, y: 1, cls: 'pv-food' },
 ];
 
+// 黑白棋：先铺 4×4 的盘面，再压上开局那四颗子
+const OTHELLO_CELLS = [];
+for (let y = 0; y < 4; y++) {
+  for (let x = 0; x < 4; x++) {
+    OTHELLO_CELLS.push({ x: x, y: y, cls: 'pv-ocell' });
+  }
+}
+
+const OTHELLO_SHAPE = OTHELLO_CELLS.concat([
+  { x: 1, y: 1, cls: 'pv-w' },
+  { x: 2, y: 2, cls: 'pv-w' },
+  { x: 2, y: 1, cls: 'pv-b' },
+  { x: 1, y: 2, cls: 'pv-b' },
+]);
+
+// 宝石方块：几颗不同色的宝石凑一团
+const COLUMNS_SHAPE = [
+  { x: 1, y: 0, cls: 'pv-g-purple' },
+  { x: 0, y: 1, cls: 'pv-g-red' },
+  { x: 1, y: 1, cls: 'pv-g-yellow' },
+  { x: 2, y: 1, cls: 'pv-g-cyan' },
+  { x: 1, y: 2, cls: 'pv-g-green' },
+];
+
 function layout(shape, cols, rows) {
   return {
     blocks: shape.map(function (cell, i) {
@@ -36,6 +60,8 @@ function layout(shape, cols, rows) {
 
 const TETRIS_PV = layout(TETRIS_SHAPE, 4, 3);
 const SNAKE_PV = layout(SNAKE_SHAPE, 5, 4);
+const OTHELLO_PV = layout(OTHELLO_SHAPE, 4, 4);
+const COLUMNS_PV = layout(COLUMNS_SHAPE, 3, 3);
 
 const GAMES = [
   {
@@ -51,6 +77,18 @@ const GAMES = [
     pvH: TETRIS_PV.pvH,
   },
   {
+    key: 'columns',
+    name: '宝石方块',
+    badge: '24 × 16',
+    desc: '两颗一组往下掉，横竖三颗同色就消，削掉一颗另一颗接着落。',
+    tag: '2 种模式',
+    path: '/pages/columns/index/index',
+    chips: ['经典', '娱乐 15 颗', '倍数分榜'],
+    blocks: COLUMNS_PV.blocks,
+    pvW: COLUMNS_PV.pvW,
+    pvH: COLUMNS_PV.pvH,
+  },
+  {
     key: 'snake',
     name: '贪吃蛇',
     badge: '24 × 24',
@@ -61,6 +99,18 @@ const GAMES = [
     blocks: SNAKE_PV.blocks,
     pvW: SNAKE_PV.pvW,
     pvH: SNAKE_PV.pvH,
+  },
+  {
+    key: 'othello',
+    name: '黑白棋',
+    badge: '8 × 8',
+    desc: '夹住就能翻，人机三档难度，也能建房和好友联机。',
+    tag: 'AI / 联机',
+    path: '/pages/othello/index/index',
+    chips: ['人机对战', '同屏双人', '联机对战'],
+    blocks: OTHELLO_PV.blocks,
+    pvW: OTHELLO_PV.pvW,
+    pvH: OTHELLO_PV.pvH,
   },
 ];
 
@@ -92,7 +142,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '游戏厅：俄罗斯方块 + 贪吃蛇，来玩一局',
+      title: '游戏厅：俄罗斯方块 / 宝石方块 / 贪吃蛇 / 黑白棋，来玩一局',
       path: '/pages/home/home',
     };
   },

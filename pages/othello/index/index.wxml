@@ -1,0 +1,81 @@
+<view class="page {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">‹ 游戏中心</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">OTHELLO · 8 × 8</text>
+      <text class="title">黑白棋</text>
+
+      <view class="info-card">
+        <text class="info-k">当前选择</text>
+        <text class="info-v">{{modeName}}</text>
+        <text class="info-sub">{{subText}}</text>
+      </view>
+
+      <view class="spacer"></view>
+
+      <button class="start-btn" bindtap="startGame">{{startText}}</button>
+      <text class="start-hint">{{hintText}}</text>
+    </view>
+
+    <view class="col-right">
+      <text class="section-label">对战方式</text>
+      <view class="modes">
+        <view
+          wx:for="{{modes}}"
+          wx:key="key"
+          class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <view class="mode-head">
+            <text class="mode-name">{{item.name}}</text>
+            <text class="mode-badge">{{item.badge}}</text>
+          </view>
+          <text class="mode-desc">{{item.desc}}</text>
+        </view>
+      </view>
+
+      <block wx:if="{{mode === 'ai'}}">
+        <text class="section-label">AI 难度</text>
+        <view class="chip-row">
+          <view
+            wx:for="{{levels}}"
+            wx:key="key"
+            class="chip {{level === item.key ? 'chip-on' : ''}}"
+            data-level="{{item.key}}"
+            bindtap="pickLevel"
+          >
+            <text class="chip-num">{{item.name}}</text>
+            <text class="chip-note">{{item.badge}}</text>
+          </view>
+        </view>
+
+        <text class="section-label">我执</text>
+        <view class="chip-row">
+          <view
+            wx:for="{{colors}}"
+            wx:key="value"
+            class="chip chip-color {{color === item.value ? 'chip-on' : ''}}"
+            data-color="{{item.value}}"
+            bindtap="pickColor"
+          >
+            <view class="chip-disc {{item.value === 1 ? 'chip-disc-b' : 'chip-disc-w'}}"></view>
+            <text class="chip-num">{{item.label}}</text>
+            <text class="chip-note">{{item.note}}</text>
+          </view>
+        </view>
+      </block>
+      <text class="hint" wx:else>{{hintText}}</text>
+    </view>
+  </view>
+
+  <view class="footer">
+    <text class="footer-line">夹住对方的子就能翻 · 无处可下自动跳过 · 下满后子多者胜</text>
+  </view>
+</view>

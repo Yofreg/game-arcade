@@ -188,6 +188,41 @@ function add(collection, data) {
   });
 }
 
+// 更新一条（按 _id）→ { ok } / { ok:false, error }
+// 联机对局每走一手就更新自己那条房间文档
+function update(collection, id, data) {
+  return init().then(function (on) {
+    if (!on) return failure('cloud-off');
+    if (!id) return failure('missing-id');
+    try {
+      const db = database();
+      if (!db) return failure('cloud-off');
+      return withTimeout(db.collection(collection).doc(id).update({ data: data }), TIMEOUT_MS).then(function () {
+        return success();
+      }, failure);
+    } catch (err) {
+      return failure(err);
+    }
+  });
+}
+
+// 删除一条（按 _id）→ { ok } / { ok:false, error }
+function remove(collection, id) {
+  return init().then(function (on) {
+    if (!on) return failure('cloud-off');
+    if (!id) return failure('missing-id');
+    try {
+      const db = database();
+      if (!db) return failure('cloud-off');
+      return withTimeout(db.collection(collection).doc(id).remove(), TIMEOUT_MS).then(function () {
+        return success();
+      }, failure);
+    } catch (err) {
+      return failure(err);
+    }
+  });
+}
+
 // 查询列表 → { ok, list } / { ok:false, error }
 // options: { where, orderBy: [{ field, dir }], limit, skip, timeout }
 function fetch(collection, options) {
@@ -256,6 +291,8 @@ module.exports = {
   isReady: isReady,
   status: status,
   add: add,
+  update: update,
+  remove: remove,
   fetch: fetch,
   group: group,
   gt: gt,

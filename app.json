@@ -6,7 +6,13 @@
     "pages/tetris/rank/rank",
     "pages/snake/index/index",
     "pages/snake/game/game",
-    "pages/snake/stats/stats"
+    "pages/snake/stats/stats",
+    "pages/othello/index/index",
+    "pages/othello/room/room",
+    "pages/othello/game/game",
+    "pages/columns/index/index",
+    "pages/columns/game/game",
+    "pages/columns/rank/rank"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",

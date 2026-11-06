@@ -1,0 +1,118 @@
+<view class="game {{narrow ? 'narrow' : ''}}">
+  <!-- 右上角给小程序胶囊让位 -->
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
+
+    <view class="tags">
+      <text class="tag tag-cyan">{{modeText}}</text>
+      <text class="tag" wx:if="{{mode === 'ai'}}">{{levelName}}</text>
+      <text class="tag" wx:if="{{online}}">房间 {{roomCode}}</text>
+      <text class="tag tag-warn" wx:if="{{over}}">终局</text>
+    </view>
+
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">黑</text>
+        <text class="m-v">{{black}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">白</text>
+        <text class="m-v">{{white}}</text>
+      </view>
+      <view class="metric" wx:if="{{!narrow}}">
+        <text class="m-k">手数</text>
+        <text class="m-v">{{moves}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <!-- 左：比分 + 操作 -->
+    <view class="side">
+      <view class="score">
+        <view class="sc {{turn === 1 && !over ? 'sc-on' : ''}}">
+          <view class="sd sd-b"></view>
+          <text class="sc-k">黑棋</text>
+          <text class="sc-v">{{black}}</text>
+        </view>
+        <view class="sc {{turn === 2 && !over ? 'sc-on' : ''}}">
+          <view class="sd sd-w"></view>
+          <text class="sc-k">白棋</text>
+          <text class="sc-v">{{white}}</text>
+        </view>
+      </view>
+
+      <view class="turn {{myTurn ? 'turn-me' : 'turn-opp'}}">{{turnText}}</view>
+
+      <view class="btns">
+        <view class="mini" hover-class="mini-hover" bindtap="toggleHints">提示 {{hintsOn ? '开' : '关'}}</view>
+        <view class="mini" hover-class="mini-hover" wx:if="{{canUndo}}" bindtap="undo">悔棋</view>
+      </view>
+      <view class="mini mini-wide" hover-class="mini-hover" wx:if="{{!online}}" bindtap="restart">重开一局</view>
+    </view>
+
+    <!-- 中：棋盘 -->
+    <view class="stage">
+      <view class="board" style="width:{{boardPx}}px;height:{{boardPx}}px;">
+        <view
+          wx:for="{{cells}}"
+          wx:key="i"
+          class="cell"
+          style="width:{{cellPx}}px;height:{{cellPx}}px;"
+          data-x="{{item.x}}"
+          data-y="{{item.y}}"
+          bindtap="onTapCell"
+        >
+          <view class="slot">
+            <view class="disc {{item.cls}}" wx:if="{{item.cls}}"></view>
+            <view class="dot" wx:if="{{item.legal}}"></view>
+            <view class="last" wx:if="{{item.last}}"></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 右：对手与同步状态 -->
+    <view class="side side-right">
+      <view class="opp">
+        <text class="opp-k">对手</text>
+        <text class="opp-v">{{oppName}}</text>
+      </view>
+
+      <view class="lines">
+        <text class="line">可下 {{legalCount}} 处</text>
+        <text class="line line-pass" wx:if="{{passText}}">{{passText}}</text>
+        <text class="line line-sync" wx:if="{{syncText}}">{{syncText}}</text>
+        <text class="line" wx:if="{{thinking}}">AI 思考中…</text>
+      </view>
+
+      <view class="mini mini-wide" hover-class="mini-hover" wx:if="{{online}}" bindtap="copyCode">复制房间号</view>
+    </view>
+  </view>
+</view>
+
+<!-- 终局 / 对手离开 -->
+<view class="overlay" wx:if="{{over}}">
+  <view class="dialog">
+    <text class="dialog-title">{{resultTitle}}</text>
+    <text class="dialog-sub">{{resultSub}}</text>
+    <view class="result">
+      <view class="result-item">
+        <text class="result-v">{{black}}</text>
+        <text class="result-k">黑棋</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{white}}</text>
+        <text class="result-k">白棋</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{moves}}</text>
+        <text class="result-k">总手数</text>
+      </view>
+    </view>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" wx:if="{{!online}}" bindtap="restart">再来一局</view>
+      <view class="dlg-btn dlg-ghost" bindtap="goBack">{{online ? '离开房间' : '返回'}}</view>
+    </view>
+  </view>
+</view>
