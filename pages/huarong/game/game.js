@@ -85,6 +85,9 @@ Page({
   },
 
   onReady() {
+    // 先用窗口尺寸兜底画一版：即使量不到舞台，也不会出现「中间空白」
+    this.fallbackStageSize();
+    // 再按真实舞台尺寸精修
     this.measureStage();
   },
 
@@ -103,28 +106,41 @@ Page({
 
   // ---------- 尺寸与渲染 ----------
 
-  measureStage() {
+  measureStage(retry) {
+    // 注意：wx 的选择器查询必须 exec() 才会执行，漏了它回调永远不触发，棋盘就是空白
     wx.createSelectorQuery()
       .in(this)
       .select('.stage')
       .boundingClientRect((rect) => {
-        let stageW = rect && rect.width ? rect.width : 0;
-        let stageH = rect && rect.height ? rect.height : 0;
-        if (!stageW || !stageH) {
-          let winW = 667;
-          let winH = 375;
-          try {
-            const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-            winW = info.windowWidth || winW;
-            winH = info.windowHeight || winH;
-          } catch (err) {
-            /* 使用默认值 */
-          }
-          stageW = winW - 240;
-          stageH = winH - 60;
+        const stageW = (rect && rect.width) || 0;
+        const stageH = (rect && rect.height) || 0;
+        if (stageW && stageH) {
+          this.applySize(stageW, stageH);
+          return;
         }
-        this.applySize(stageW, stageH);
-      });
+        // 首帧偶尔量不到，隔一帧再试；两次都不行就沿用兜底尺寸
+        if ((retry || 0) < 2) {
+          setTimeout(() => this.measureStage((retry || 0) + 1), 60);
+        }
+      })
+      .exec();
+  },
+
+  // 舞台还没量出来时的估算：窗口宽 - 页面内边距 - 左右两个操作区
+  fallbackStageSize() {
+    let winW = 667;
+    let winH = 375;
+    try {
+      const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+      winW = info.windowWidth || winW;
+      winH = info.windowHeight || winH;
+    } catch (err) {
+      /* 使用默认值 */
+    }
+    // .dock 宽 23%（上限 186 / 下限 84），左右各一个，中间两个 8px 间距，页面左右 padding 12
+    const dock = Math.min(186, Math.max(84, Math.round(winW * 0.23)));
+    // 纵向：上下 padding 6 + 顶栏 36 + 主体 padding-top 4
+    this.applySize(winW - 24 - dock * 2 - 16, winH - 12 - 36 - 4);
   },
 
   // 正方形棋盘：先按 gap=4 算，格子太小再把 gap 收到 3
