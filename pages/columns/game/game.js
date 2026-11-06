@@ -5,6 +5,7 @@ const Safe = require('../../../utils/safe.js');
 const MODE_NAMES = {
   classic: '经典模式',
   fun: '娱乐模式',
+  crazy: '疯狂模式',
 };
 
 const ROWS = C.ROWS;
@@ -81,6 +82,56 @@ function drawGhostGem(ctx, x, y, size, value) {
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
+}
+
+// 圆角矩形路径（Canvas 2D 的 roundRect 不是所有基础库都有，手画）
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.arcTo(x + w, y, x + w, y + rr, rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+  ctx.lineTo(x + rr, y + h);
+  ctx.arcTo(x, y + h, x, y + h - rr, rr);
+  ctx.lineTo(x, y + rr);
+  ctx.arcTo(x, y, x + rr, y, rr);
+  ctx.closePath();
+}
+
+// 疯狂模式的石块：灰色岩块 + 顶部亮面 + 两颗石斑，一眼看出「不是宝石」
+function drawWall(ctx, x, y, size) {
+  const pad = Math.max(1, size * 0.06);
+  const w = size - pad * 2;
+  const r = Math.max(1.5, size * 0.18);
+
+  roundRectPath(ctx, x + pad, y + pad, w, w, r);
+  ctx.fillStyle = '#6b7488';
+  ctx.fill();
+
+  // 顶部亮面
+  ctx.save();
+  roundRectPath(ctx, x + pad, y + pad, w, w, r);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(x + pad, y + pad, w, Math.max(1, w * 0.38));
+  ctx.restore();
+
+  // 描边
+  roundRectPath(ctx, x + pad, y + pad, w, w, r);
+  ctx.strokeStyle = 'rgba(12,16,28,0.75)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // 石斑
+  ctx.fillStyle = 'rgba(28,34,50,0.38)';
+  ctx.beginPath();
+  ctx.arc(x + pad + w * 0.34, y + pad + w * 0.64, Math.max(0.6, w * 0.09), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x + pad + w * 0.66, y + pad + w * 0.7, Math.max(0.5, w * 0.07), 0, Math.PI * 2);
+  ctx.fill();
 }
 
 Page({
@@ -165,7 +216,7 @@ Page({
     this.setData({
       mode: mode,
       modeName: MODE_NAMES[mode],
-      modeHint: mode === 'fun' ? '开局 15 颗' : '',
+      modeHint: mode === 'fun' ? '开局 15 颗' : mode === 'crazy' ? '10 块石头' : '',
       speed: speed,
       speedText: speed.toFixed(1),
       // 右上角胶囊避让；窄屏再收起次要标签
@@ -241,6 +292,8 @@ Page({
     this.board = C.newBoard();
     // 娱乐模式：下方 16 行的范围里预先落 15 颗宝石
     if (this.mode === 'fun') C.fillFunBoard(this.board);
+    // 疯狂模式：底部 10 行里随机撒 10 块不可消的石头
+    if (this.mode === 'crazy') C.fillCrazyBoard(this.board);
     this.score = 0;
     this.gems = 0;
     this.maxChain = 0;
@@ -729,7 +782,9 @@ Page({
     for (let y = 0; y < ROWS; y++) {
       const row = this.board[y];
       for (let x = 0; x < COLS; x++) {
-        if (row[x]) drawGem(ctx, x * cell, y * cell, cell, row[x]);
+        if (!row[x]) continue;
+        if (row[x] === C.WALL) drawWall(ctx, x * cell, y * cell, cell);
+        else drawGem(ctx, x * cell, y * cell, cell, row[x]);
       }
     }
 

@@ -7,6 +7,7 @@
 //   · ← → 左右移动，按住 ⇓ 加速下落（间隔 ÷3，下限同俄罗斯方块）
 //   · 横向或竖向连续 ≥3 颗同色即消除，消除后逐列下落补位，可连锁
 //   · 一组里被消掉一颗，另一颗会继续往下掉（补位是逐格算的）
+//   · 疯狂模式在底部 10 行随机撒 10 块石头：挡路、不可消、不会被重力推走
 //   · 下落速度曲线、计分表都直接复用 utils/tetris.js，保证两个游戏手感一致
 //
 // 纯函数模块，不依赖小程序 API，便于测试。
@@ -44,6 +45,20 @@ const SPAWN_TOTAL = 100;
 // 娱乐模式：棋盘下方 16 行里预先撒 15 颗宝石
 const FILL_COUNT = 15;
 const FILL_ROWS = 16;
+
+// 石块（疯狂模式）：格子值取宝石之后的下一个整数，永远不会被当成颜色。
+// 它不可消、不会被重力推走，只负责挡住宝石。
+const WALL = GEMS.length + 1;
+
+// 疯狂模式：底部 10 行（行 ROWS-10 ~ ROWS-1）里随机撒 10 块石头，
+// 横竖最多 2 块连着（不许出现三连的石墙）
+const CRAZY_COUNT = 10;
+const CRAZY_ROWS = 10;
+const CRAZY_MAX_RUN = 2;
+
+function isWall(value) {
+  return Number(value) === WALL;
+}
 
 function gemColor(value) {
   const i = Number(value) - 1;
@@ -197,6 +212,10 @@ function lockPiece(board, piece, px, py) {
 // ---------- 消除 / 补位 ----------
 
 // 逐列下落：每列的非空宝石压到底部。返回是否发生过移动。
+//
+// 石块是固定障碍：遇到石块时，把这一列「石块上方」的宝石压到石块顶上，
+// 石块下面的空间就永久空着（宝石本来也进不去）。所以不能简单地把整列压到底，
+// 否则石块会跟着滚到最底下，随机分布就白做了。
 function gravity(board) {
   let moved = false;
   for (let x = 0; x < COLS; x++) {
@@ -204,6 +223,11 @@ function gravity(board) {
     for (let y = ROWS - 1; y >= 0; y--) {
       const v = board[y][x];
       if (!v) continue;
+      if (v === WALL) {
+        // 石块不动，之后只往它上方堆
+        write = y - 1;
+        continue;
+      }
       if (write !== y) {
         board[write][x] = v;
         board[y][x] = EMPTY;
@@ -216,7 +240,9 @@ function gravity(board) {
 }
 
 // 某颗宝石能不能被「color 这条线」连进去：彩虹可以顶替任何颜色
+// 石块既不等于任何颜色，也不是彩虹，自然把连线打断
 function joinable(value, color) {
+  if (!value || value === WALL) return false;
   return value === color || value === RAINBOW;
 }
 
@@ -291,6 +317,8 @@ function clearCells(board, cells) {
     const y = cells[i].y;
     if (!inBounds(x, y)) continue;
     if (!board[y][x]) continue;
+    // 双保险：石块不可被消（findRuns 本来就不会把它算进连线）
+    if (board[y][x] === WALL) continue;
     board[y][x] = EMPTY;
     n++;
   }
@@ -383,6 +411,46 @@ function fillFunBoard(board, rng, count) {
   return placed;
 }
 
+// ---------- 疯狂模式的初始盘面 ----------
+
+// 假设 (x, y) 上已经有一块石头，这一行/列连起来会占几格
+function wallRun(board, x, y, dx, dy) {
+  let n = 1;
+  for (let i = x + dx, j = y + dy; inBounds(i, j) && board[j][i] === WALL; i += dx, j += dy) n++;
+  for (let i = x - dx, j = y - dy; inBounds(i, j) && board[j][i] === WALL; i -= dx, j -= dy) n++;
+  return n;
+}
+
+// 疯狂模式：底部 10 行（15 列）里随机撒 10 块石头
+//
+// 约束：
+//   · 只落在底部 10 行
+//   · 同一格不重复
+//   · 横竖都不许 3 块连着（最多 2 根「石柱」并排 / 相接）
+function fillCrazyBoard(board, rng, count) {
+  const r = typeof rng === 'function' ? rng : Math.random;
+  const want = Math.max(0, Math.floor(count == null ? CRAZY_COUNT : count));
+  const rows = Math.max(1, Math.min(CRAZY_ROWS, ROWS));
+  const topRow = ROWS - rows;
+  let placed = 0;
+  let guard = 0;
+
+  while (placed < want && guard < want * 400) {
+    guard++;
+    const x = Math.floor(r() * COLS);
+    let y = topRow + Math.floor(r() * rows);
+    if (x < 0 || x >= COLS) continue;
+    if (y < 0) y = 0;
+    if (y >= ROWS) y = ROWS - 1;
+    if (board[y][x]) continue;
+    if (wallRun(board, x, y, 1, 0) > CRAZY_MAX_RUN) continue;
+    if (wallRun(board, x, y, 0, 1) > CRAZY_MAX_RUN) continue;
+    board[y][x] = WALL;
+    placed++;
+  }
+  return placed;
+}
+
 module.exports = {
   ROWS: ROWS,
   COLS: COLS,
@@ -396,6 +464,11 @@ module.exports = {
   MIN_MATCH: MIN_MATCH,
   FILL_COUNT: FILL_COUNT,
   FILL_ROWS: FILL_ROWS,
+  WALL: WALL,
+  CRAZY_COUNT: CRAZY_COUNT,
+  CRAZY_ROWS: CRAZY_ROWS,
+  CRAZY_MAX_RUN: CRAZY_MAX_RUN,
+  isWall: isWall,
   // 速度曲线与计分表复用俄罗斯方块，避免两套数值各写一遍
   STAGE_MS: T.STAGE_MS,
   STAGE_STEP: T.STAGE_STEP,
@@ -434,4 +507,6 @@ module.exports = {
   makesMatch: makesMatch,
   pickQuiet: pickQuiet,
   fillFunBoard: fillFunBoard,
+  fillCrazyBoard: fillCrazyBoard,
+  wallRun: wallRun,
 };

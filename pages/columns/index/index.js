@@ -13,6 +13,12 @@ const MODES = [
     badge: '15 颗',
     desc: '下方先撒 15 颗宝石，开局就能消。',
   },
+  {
+    key: 'crazy',
+    name: '疯狂模式',
+    badge: '10 块石',
+    desc: '底部 10 行撒 10 块石头，挡路消不掉。',
+  },
 ];
 
 const SPEED_OPTIONS = [

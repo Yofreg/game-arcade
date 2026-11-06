@@ -16,6 +16,7 @@ const LOCAL_PREFIX = 'columns_rank_v1_';
 const MODE_NAMES = {
   classic: '经典模式',
   fun: '娱乐模式',
+  crazy: '疯狂模式',
 };
 
 function modeOf(mode) {
