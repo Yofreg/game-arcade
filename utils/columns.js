@@ -173,7 +173,8 @@ function unlinkCell(board, x, y) {
 // 取出 (x, y) 所在的组：没有绑定就是单颗
 // ids 和盘面不一致时（比如测试里直接改了格子）当作单颗处理，顺手把脏数据清掉
 function groupAt(board, L, x, y) {
-  const alone = [{ x: x, y: y }];
+  // cells 里一定要带上颜色值：渲染层（胶囊）直接拿它上色，只给坐标会画成透明
+  const alone = [{ x: x, y: y, color: board[y] ? board[y][x] : EMPTY }];
   if (!L || !L.ids) return { id: 0, cells: alone };
   const id = L.ids[y][x];
   if (!id) return { id: 0, cells: alone };
@@ -189,7 +190,7 @@ function groupAt(board, L, x, y) {
       unlinkCell(board, x, y);
       return { id: 0, cells: alone };
     }
-    cells.push({ x: c.x, y: c.y });
+    cells.push({ x: c.x, y: c.y, color: board[c.y][c.x] });
   }
   cells.sort(function (p, q) {
     return p.y - q.y || p.x - q.x;

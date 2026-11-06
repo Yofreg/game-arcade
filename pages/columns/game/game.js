@@ -155,7 +155,10 @@ function capsuleGeom(cells, size) {
 
 function drawCapsule(ctx, cells, size) {
   const g = capsuleGeom(cells, size);
-  if (!g) return;
+  if (!g) return false;
+  // 兜底：拿不到有效颜色值（比如上层只传了坐标）就别硬画 —— 透明填充会让整粒
+  // 在深色底上「消失」，这时返回 false，调用方改成逐颗画圆
+  if (!C.gemName(g.first.color) || !C.gemName(g.second.color)) return false;
   const rainbow = C.isRainbow(g.first.color) || C.isRainbow(g.second.color);
 
   roundRectPath(ctx, g.x, g.y, g.w, g.h, g.r);
@@ -209,6 +212,7 @@ function drawCapsule(ctx, cells, size) {
   ctx.strokeStyle = rainbow ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.34)';
   ctx.lineWidth = rainbow ? 1.5 : 1;
   ctx.stroke();
+  return true;
 }
 
 // 落点虚影：同样是胶囊轮廓，只是淡
@@ -218,7 +222,9 @@ function drawGhostCapsule(ctx, cells, size) {
   ctx.save();
   ctx.globalAlpha = 0.45;
   roundRectPath(ctx, g.x, g.y, g.w, g.h, g.r);
-  ctx.strokeStyle = gemFill(ctx, g.x, g.y, g.w, g.h, g.first.color);
+  ctx.strokeStyle = C.gemName(g.first.color)
+    ? gemFill(ctx, g.x, g.y, g.w, g.h, g.first.color)
+    : 'rgba(190,205,240,0.9)';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
@@ -914,7 +920,15 @@ Page({
         // 落地后还绑在一起的两颗，画成一粒胶囊；另一颗在这里一并画掉
         const grp = C.linkGroup(this.board, x, y);
         if (grp) {
-          if (grp[0].x === x && grp[0].y === y) drawCapsule(ctx, grp, cell);
+          if (grp[0].x === x && grp[0].y === y) {
+            // 胶囊画不出来（颜色值缺失等）就退回两颗单独的圆，绝不留一块黑
+            if (!drawCapsule(ctx, grp, cell)) {
+              for (let k = 0; k < grp.length; k++) {
+                const q = grp[k];
+                drawGem(ctx, q.x * cell, q.y * cell, cell, this.board[q.y][q.x]);
+              }
+            }
+          }
           continue;
         }
         drawGem(ctx, x * cell, y * cell, cell, row[x]);
@@ -927,9 +941,13 @@ Page({
       if (dist > 0) {
         drawGhostCapsule(ctx, C.cellsOf(this.piece, this.px, this.py + dist), cell);
       }
-      drawCapsule(ctx, C.cellsOf(this.piece, this.px, this.py), cell);
+      const cur = C.cellsOf(this.piece, this.px, this.py);
+      if (!drawCapsule(ctx, cur, cell)) {
+        for (let i = 0; i < cur.length; i++) {
+          drawGem(ctx, cur[i].x * cell, cur[i].y * cell, cell, cur[i].color);
+        }
+      }
     }
-
     ctx.strokeStyle = 'rgba(168,140,255,0.20)';
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, w - 2, h - 2);

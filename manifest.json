@@ -18,7 +18,7 @@
     },
     {
       "path": "pages/columns/game/game.js",
-      "sha256": "4ae435165a906c6f560d6f376c8d3e92e52df965c75ea0ed9196435e6206bbfe"
+      "sha256": "86effb4b97fecefaf40c6c6832d82f7987b6d96f43ff2e95516085465952b707"
     },
     {
       "path": "pages/columns/game/game.json",
@@ -230,7 +230,7 @@
     },
     {
       "path": "utils/columns.js",
-      "sha256": "b3c2670efad0ac850fd9426b4ef9a05133f250a2f1fb0afe1db79c91841c1be4"
+      "sha256": "111947853a2c29481fac48b8e1880355da4fc9e01091075e65de30f28d6157ef"
     },
     {
       "path": "utils/columnsRank.js",
