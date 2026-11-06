@@ -184,11 +184,20 @@
   background: #a855f7;
 }
 
+/* 彩虹：七色渐变小球，和普通色一眼分开 */
+.gem-rainbow {
+  margin-right: 0;
+  background: linear-gradient(135deg, #f87171 0%, #fb923c 18%, #facc15 34%, #34d399 52%, #22d3ee 68%, #60a5fa 82%, #a855f7 100%);
+  box-shadow: inset -1px -2px 3px rgba(0, 0, 0, 0.28), inset 1px 1px 2px rgba(255, 255, 255, 0.5),
+    0 0 7px rgba(168, 85, 247, 0.55);
+}
+
 .legend-text {
-  margin-left: 3px;
+  margin-left: 7px;
   color: #6e7899;
   font-size: 9px;
   letter-spacing: 1px;
+  white-space: nowrap;
 }
 
 .spacer {

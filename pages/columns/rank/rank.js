@@ -169,7 +169,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '宝石方块 24×16，经典与娱乐各有各的榜',
+      title: '宝石方块 24×15，经典与娱乐各有各的榜',
       path: '/pages/columns/index/index',
     };
   },

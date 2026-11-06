@@ -24,28 +24,51 @@ function formatTime(ms) {
 }
 
 // 宝石画成圆，和俄罗斯方块的方块形态区分开
-function drawGem(ctx, x, y, size, color) {
+const RAINBOW_STOPS = ['#f87171', '#fb923c', '#facc15', '#34d399', '#22d3ee', '#60a5fa', '#a855f7'];
+
+function drawGem(ctx, x, y, size, value) {
   const cx = x + size / 2;
   const cy = y + size / 2;
   const r = Math.max(2, size * 0.42);
+  const rainbow = C.isRainbow(value);
+
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  if (rainbow) {
+    // 彩虹球：斜向线性渐变拼七色（比 conic-gradient 稳，各端 WebView 都认）
+    // 拿不到渐变对象时退回兜底色，别让一颗宝石把整局画崩
+    let grad = null;
+    if (typeof ctx.createLinearGradient === 'function') {
+      grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    }
+    if (grad && typeof grad.addColorStop === 'function') {
+      for (let i = 0; i < RAINBOW_STOPS.length; i++) {
+        grad.addColorStop(i / (RAINBOW_STOPS.length - 1), RAINBOW_STOPS[i]);
+      }
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = C.gemColor(value);
+    }
+  } else {
+    ctx.fillStyle = C.gemColor(value);
+  }
   ctx.fill();
+
   // 左上高光
   ctx.beginPath();
   ctx.arc(cx - r * 0.3, cy - r * 0.32, r * 0.34, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.fill();
-  // 描边压暗，颗颗分明
+
+  // 描边压暗，颗颗分明；彩虹改用亮边，跟普通宝石区分开
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(0,0,0,0.30)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = rainbow ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.30)';
+  ctx.lineWidth = rainbow ? 1.5 : 1;
   ctx.stroke();
 }
 
-function drawGhostGem(ctx, x, y, size, color) {
+function drawGhostGem(ctx, x, y, size, value) {
   const cx = x + size / 2;
   const cy = y + size / 2;
   const r = Math.max(2, size * 0.42);
@@ -53,7 +76,8 @@ function drawGhostGem(ctx, x, y, size, color) {
   ctx.globalAlpha = 0.34;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.strokeStyle = color;
+  // 彩虹的虚影没有单一颜色，用白圈提示「万能不能落这里」
+  ctx.strokeStyle = C.isRainbow(value) ? '#ffffff' : C.gemColor(value);
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
@@ -174,7 +198,7 @@ Page({
           stageW = winW - 24;
           stageH = winH - 60;
         }
-        // 16 列 × 24 行，取长宽都不溢出的最小格宽
+        // 15 列 × 24 行，取长宽都不溢出的最小格宽
         const cell = Math.max(7, Math.floor(Math.min((stageW - 6) / COLS, (stageH - 8) / ROWS)));
         this.cellSize = cell;
         this.boardW = cell * COLS;
@@ -215,7 +239,7 @@ Page({
 
   resetGame() {
     this.board = C.newBoard();
-    // 娱乐模式：下方 16×16 的范围里预先落 15 颗宝石
+    // 娱乐模式：下方 16 行的范围里预先落 15 颗宝石
     if (this.mode === 'fun') C.fillFunBoard(this.board);
     this.score = 0;
     this.gems = 0;
@@ -492,8 +516,8 @@ Page({
   // 下一个：两颗竖着摆
   updateNextPreview(piece) {
     const cells = [
-      { i: 0, color: C.gemColor(piece.a) },
-      { i: 1, color: C.gemColor(piece.b) },
+      { i: 0, color: C.gemColor(piece.a), rainbow: C.isRainbow(piece.a) },
+      { i: 1, color: C.gemColor(piece.b), rainbow: C.isRainbow(piece.b) },
     ];
     this.setData({
       nextCells: cells,
@@ -686,7 +710,7 @@ Page({
     ctx.fillStyle = '#0a0d19';
     ctx.fillRect(0, 0, w, h);
 
-    // 网格：16 列比较密，线要画淡一点
+    // 网格：15 列比较密，线要画淡一点
     ctx.strokeStyle = 'rgba(110,130,190,0.09)';
     ctx.lineWidth = 1;
     for (let x = 1; x < COLS; x++) {
@@ -705,7 +729,7 @@ Page({
     for (let y = 0; y < ROWS; y++) {
       const row = this.board[y];
       for (let x = 0; x < COLS; x++) {
-        if (row[x]) drawGem(ctx, x * cell, y * cell, cell, C.gemColor(row[x]));
+        if (row[x]) drawGem(ctx, x * cell, y * cell, cell, row[x]);
       }
     }
 
@@ -715,12 +739,12 @@ Page({
       if (dist > 0) {
         const ghost = C.cellsOf(this.piece, this.px, this.py + dist);
         for (let i = 0; i < ghost.length; i++) {
-          drawGhostGem(ctx, ghost[i].x * cell, ghost[i].y * cell, cell, C.gemColor(ghost[i].color));
+          drawGhostGem(ctx, ghost[i].x * cell, ghost[i].y * cell, cell, ghost[i].color);
         }
       }
       const cells = C.cellsOf(this.piece, this.px, this.py);
       for (let i = 0; i < cells.length; i++) {
-        drawGem(ctx, cells[i].x * cell, cells[i].y * cell, cell, C.gemColor(cells[i].color));
+        drawGem(ctx, cells[i].x * cell, cells[i].y * cell, cell, cells[i].color);
       }
     }
 

@@ -1,7 +1,8 @@
-// 宝石方块（类俄罗斯）核心逻辑：24 行 × 16 列
+// 宝石方块（类俄罗斯）核心逻辑：24 行 × 15 列
 //
 // 规则：
-//   · 每次下落一组「两颗上下相连」的宝石，颜色从 红橙黄绿青蓝紫 里随机
+//   · 每次下落一组「两颗上下相连」的宝石，颜色从 红橙黄绿青蓝紫 里随机，
+//     另有一档稀有的彩虹宝石，能顶替任意颜色
 //   · ⟳ 旋转：竖 ⇄ 横，同时交换两颗的上下/左右顺序（4 个朝向循环）
 //   · ← → 左右移动，按住 ⇓ 加速下落（间隔减半，下限同俄罗斯方块）
 //   · 横向或竖向连续 ≥3 颗同色即消除，消除后逐列下落补位，可连锁
@@ -13,10 +14,10 @@
 const T = require('./tetris.js');
 
 const ROWS = 24;
-const COLS = 16;
+const COLS = 15;
 const EMPTY = 0;
 
-// 七种宝石：红 橙 黄 绿 青 蓝 紫
+// 七种普通宝石：红 橙 黄 绿 青 蓝 紫；第 8 种是彩虹（万能色）
 const GEMS = [
   { key: 'red', name: '红', color: '#f87171' },
   { key: 'orange', name: '橙', color: '#fb923c' },
@@ -25,12 +26,22 @@ const GEMS = [
   { key: 'cyan', name: '青', color: '#22d3ee' },
   { key: 'blue', name: '蓝', color: '#60a5fa' },
   { key: 'purple', name: '紫', color: '#a855f7' },
+  // 彩虹不写死单色，绘制时另做渐变；这里给个兜底色，方便任何只认颜色的地方兜住
+  { key: 'rainbow', name: '彩', color: '#ff8ad4' },
 ];
 
 const GEM_COUNT = GEMS.length;
+// 真实颜色种类（不含彩虹）：1..COLOR_COUNT
+const COLOR_COUNT = GEMS.length - 1;
+// 彩虹的值：能顶替 1..COLOR_COUNT 里的任意一种
+const RAINBOW = GEMS.length;
 const MIN_MATCH = 3;
 
-// 娱乐模式：棋盘下方 16 行 × 16 列里预先撒 15 颗宝石
+// 出场权重：普通色各 14 份，彩虹只占 2 份（约 2%，两颗一组的投放节奏下一局能见几次）
+const SPAWN_WEIGHTS = [14, 14, 14, 14, 14, 14, 14, 2];
+const SPAWN_TOTAL = 100;
+
+// 娱乐模式：棋盘下方 16 行里预先撒 15 颗宝石
 const FILL_COUNT = 15;
 const FILL_ROWS = 16;
 
@@ -42,6 +53,11 @@ function gemColor(value) {
 function gemName(value) {
   const i = Number(value) - 1;
   return i >= 0 && i < GEM_COUNT ? GEMS[i].name : '';
+}
+
+// 是不是彩虹（万能色）
+function isRainbow(value) {
+  return Number(value) === RAINBOW;
 }
 
 // ---------- 棋盘 ----------
@@ -64,10 +80,19 @@ function inBounds(x, y) {
 
 // ---------- 一组两颗 ----------
 
-// 一颗宝石的整数颜色值：1..7
+// 一颗宝石的整数颜色值：1..8（8 是彩虹）
+// 按权重抽，彩虹稀有；同一个 rng 只取一次，方便测试里塞固定序列
 function randomGem(rng) {
   const r = typeof rng === 'function' ? rng : Math.random;
-  return 1 + Math.floor(r() * GEM_COUNT);
+  let roll = Math.floor(r() * SPAWN_TOTAL);
+  if (!(roll >= 0)) roll = 0;
+  if (roll >= SPAWN_TOTAL) roll = SPAWN_TOTAL - 1;
+  let acc = 0;
+  for (let i = 0; i < SPAWN_WEIGHTS.length; i++) {
+    acc += SPAWN_WEIGHTS[i];
+    if (roll < acc) return i + 1;
+  }
+  return 1;
 }
 
 function randomPair(rng) {
@@ -190,9 +215,21 @@ function gravity(board) {
   return moved;
 }
 
+// 某颗宝石能不能被「color 这条线」连进去：彩虹可以顶替任何颜色
+function joinable(value, color) {
+  return value === color || value === RAINBOW;
+}
+
 // 找出所有「横向或竖向 ≥3 连」的宝石（同一颗只算一次）
+//
+// 彩虹是万能色，所以不能只按「相邻同色」扫一遍：以 7 种真实颜色为基准各扫一遍，
+// 把彩虹当成该色参与连段，最后取并集。于是：
+//   · 红 彩 蓝   → 不消（一颗彩没法同时当红又当蓝）
+//   · 红 彩 彩   → 消（两颗彩都当红）
+//   · 红 红 彩 蓝 蓝 → 两段都消（两颗各顶一边），合并成 5 颗
+//   · 彩 彩 彩   → 消（彩当任意一色都是三连）
 function findRuns(board) {
-  const mark = {};
+  const mark = new Uint8Array(ROWS * COLS);
   let count = 0;
 
   function tag(x, y) {
@@ -202,39 +239,39 @@ function findRuns(board) {
     count++;
   }
 
-  // 横向
-  for (let y = 0; y < ROWS; y++) {
-    let x = 0;
-    while (x < COLS) {
-      const v = board[y][x];
-      if (!v) {
-        x++;
-        continue;
+  for (let color = 1; color <= COLOR_COUNT; color++) {
+    // 横向
+    for (let y = 0; y < ROWS; y++) {
+      let x = 0;
+      while (x < COLS) {
+        if (!joinable(board[y][x], color)) {
+          x++;
+          continue;
+        }
+        let end = x + 1;
+        while (end < COLS && joinable(board[y][end], color)) end++;
+        if (end - x >= MIN_MATCH) {
+          for (let i = x; i < end; i++) tag(i, y);
+        }
+        x = end;
       }
-      let end = x + 1;
-      while (end < COLS && board[y][end] === v) end++;
-      if (end - x >= MIN_MATCH) {
-        for (let i = x; i < end; i++) tag(i, y);
-      }
-      x = end;
     }
-  }
 
-  // 纵向
-  for (let x = 0; x < COLS; x++) {
-    let y = 0;
-    while (y < ROWS) {
-      const v = board[y][x];
-      if (!v) {
-        y++;
-        continue;
+    // 纵向
+    for (let x = 0; x < COLS; x++) {
+      let y = 0;
+      while (y < ROWS) {
+        if (!joinable(board[y][x], color)) {
+          y++;
+          continue;
+        }
+        let end = y + 1;
+        while (end < ROWS && joinable(board[end][x], color)) end++;
+        if (end - y >= MIN_MATCH) {
+          for (let i = y; i < end; i++) tag(x, i);
+        }
+        y = end;
       }
-      let end = y + 1;
-      while (end < ROWS && board[end][x] === v) end++;
-      if (end - y >= MIN_MATCH) {
-        for (let i = y; i < end; i++) tag(x, i);
-      }
-      y = end;
     }
   }
 
@@ -309,17 +346,18 @@ function makesMatch(board, x, y, color) {
 }
 
 // 在指定格子放一颗「不会马上三连」的随机宝石，挑不出来返回 0
+// 开局铺盘只用 7 种普通色，不放彩虹——否则开局就可能凑出神仙盘面
 function pickQuiet(board, x, y, rng) {
   const r = typeof rng === 'function' ? rng : Math.random;
-  const start = Math.floor(r() * GEM_COUNT);
-  for (let i = 0; i < GEM_COUNT; i++) {
-    const color = 1 + ((start + i) % GEM_COUNT);
+  const start = Math.floor(r() * COLOR_COUNT);
+  for (let i = 0; i < COLOR_COUNT; i++) {
+    const color = 1 + ((start + i) % COLOR_COUNT);
     if (!makesMatch(board, x, y, color)) return color;
   }
   return 0;
 }
 
-// 娱乐模式：棋盘下方 16×16 的范围里预先落 15 颗宝石
+// 娱乐模式：棋盘下方 16 行（15 列）的范围里预先落 15 颗宝石
 // 做法是随机挑一列「从空中丢下去」——自然堆成高低不平的一堆，
 // 且每颗都有支撑、开局不会立刻消除。
 function fillFunBoard(board, rng, count) {
@@ -351,6 +389,10 @@ module.exports = {
   EMPTY: EMPTY,
   GEMS: GEMS,
   GEM_COUNT: GEM_COUNT,
+  COLOR_COUNT: COLOR_COUNT,
+  RAINBOW: RAINBOW,
+  SPAWN_WEIGHTS: SPAWN_WEIGHTS,
+  SPAWN_TOTAL: SPAWN_TOTAL,
   MIN_MATCH: MIN_MATCH,
   FILL_COUNT: FILL_COUNT,
   FILL_ROWS: FILL_ROWS,
@@ -368,6 +410,7 @@ module.exports = {
   lineScore: T.lineScore,
   gemColor: gemColor,
   gemName: gemName,
+  isRainbow: isRainbow,
   newBoard: newBoard,
   cloneBoard: cloneBoard,
   inBounds: inBounds,

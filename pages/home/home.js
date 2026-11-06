@@ -34,11 +34,11 @@ const OTHELLO_SHAPE = OTHELLO_CELLS.concat([
   { x: 1, y: 2, cls: 'pv-b' },
 ]);
 
-// 宝石方块：几颗不同色的宝石凑一团
+// 宝石方块：几颗不同色的宝石凑一团，中间那颗是彩虹（万能色）
 const COLUMNS_SHAPE = [
   { x: 1, y: 0, cls: 'pv-g-purple' },
   { x: 0, y: 1, cls: 'pv-g-red' },
-  { x: 1, y: 1, cls: 'pv-g-yellow' },
+  { x: 1, y: 1, cls: 'pv-g-rainbow' },
   { x: 2, y: 1, cls: 'pv-g-cyan' },
   { x: 1, y: 2, cls: 'pv-g-green' },
 ];
@@ -79,8 +79,8 @@ const GAMES = [
   {
     key: 'columns',
     name: '宝石方块',
-    badge: '24 × 16',
-    desc: '两颗一组往下掉，横竖三颗同色就消，削掉一颗另一颗接着落。',
+    badge: '24 × 15',
+    desc: '两颗一组往下掉，横竖三颗同色就消。彩虹能顶任意色，削掉一颗另一颗接着落。',
     tag: '2 种模式',
     path: '/pages/columns/index/index',
     chips: ['经典', '娱乐 15 颗', '倍数分榜'],

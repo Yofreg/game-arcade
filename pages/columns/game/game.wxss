@@ -259,6 +259,13 @@
   box-shadow: inset -1px -2px 3px rgba(0, 0, 0, 0.32), inset 1px 1px 2px rgba(255, 255, 255, 0.35);
 }
 
+/* 彩虹：万能色，预览里也画成七色渐变，一眼认出来 */
+.next-rainbow {
+  background: linear-gradient(135deg, #f87171 0%, #fb923c 18%, #facc15 34%, #34d399 52%, #22d3ee 68%, #60a5fa 82%, #a855f7 100%);
+  box-shadow: inset -1px -2px 3px rgba(0, 0, 0, 0.28), inset 1px 1px 2px rgba(255, 255, 255, 0.5),
+    0 0 6px rgba(168, 85, 247, 0.55);
+}
+
 /* 弹窗 */
 .overlay {
   position: fixed;

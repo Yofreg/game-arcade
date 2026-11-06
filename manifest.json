@@ -18,7 +18,7 @@
     },
     {
       "path": "pages/columns/game/game.js",
-      "sha256": "a72110ded68fad29b6b3f4e17a5ba69f049a6bb0936c7300874c3fef1d3c5e56"
+      "sha256": "2693dfc4c804db2747047770036c1b1e0bebff901e9014852abe425abe7f9426"
     },
     {
       "path": "pages/columns/game/game.json",
@@ -26,15 +26,15 @@
     },
     {
       "path": "pages/columns/game/game.wxml",
-      "sha256": "3adbd23036d87f81f4b26653ecf84b47d74799261a0458470b80204286376d62"
+      "sha256": "8c01b9a6cc274912a7e5d59651454bbc51c4eb17fb009a804197a4f762cf4b44"
     },
     {
       "path": "pages/columns/game/game.wxss",
-      "sha256": "d90a22ae5b61c66c1203b8d71a916fad9ce95a8d3d81ca6fdf694f58c94db6d9"
+      "sha256": "207ba1e46f48e75c625c54056ce5daad3a532f13f8d8a49b6fb16cfbe06a67dd"
     },
     {
       "path": "pages/columns/index/index.js",
-      "sha256": "1ddf893af53489e9b13f964f83fbd43eff4bc931e33d0d40830bfa0d6c2f441c"
+      "sha256": "220275b1af1bbdea46463ceea1fe4f05d17724e23143bb46393b0659a104e411"
     },
     {
       "path": "pages/columns/index/index.json",
@@ -42,15 +42,15 @@
     },
     {
       "path": "pages/columns/index/index.wxml",
-      "sha256": "11dc33434267e8f4eb24f8b9efde723425bc63ba754be03122ba08c314196219"
+      "sha256": "d4624bff104cd5b6758edcf63dbf9fa359249d21322d566f5facac525dc3e661"
     },
     {
       "path": "pages/columns/index/index.wxss",
-      "sha256": "5dd62eedf83522af111315cae32069522fad373feb4c7e85f79e05fc5f3ef0fc"
+      "sha256": "d883b03296a58232dab9d98d6b79ad4f1b694b1c791532190bcb230770620073"
     },
     {
       "path": "pages/columns/rank/rank.js",
-      "sha256": "607bed1caeaac0210586a726fc8e2655de92af8c5dfeebe89ab8d5dd85e92420"
+      "sha256": "e82a6ddb1d032dad3d1b64269f567594540b80d3aaac76dd0e858bcfe73c7295"
     },
     {
       "path": "pages/columns/rank/rank.json",
@@ -66,7 +66,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "d7667019fdfe8267b4398e1e577ec9908475f901f7bd12cb6dbd2c36a6d29c8c"
+      "sha256": "1a76b4f6231813b33622a7742a0aa281a12c505f3220db1bc15d3b88d4399c2b"
     },
     {
       "path": "pages/home/home.json",
@@ -78,7 +78,7 @@
     },
     {
       "path": "pages/home/home.wxss",
-      "sha256": "2f4e4ca8974a503cb527591ddd574401ea5706f6c6dd921e1ba81e5ab0aa8dce"
+      "sha256": "f4daffac238e5c3f61239d324e612cebf21fdc4118d779af820216ef4bc82c41"
     },
     {
       "path": "pages/othello/game/game.js",
@@ -230,7 +230,7 @@
     },
     {
       "path": "utils/columns.js",
-      "sha256": "e4e15b604ddabfa914eae721d03b60db096909abd8f4edadb4ece68c287cf4d5"
+      "sha256": "7e0c7cffaa67ffd50002e5ba0679e048fd65c7e97d078a5a56627ee66dfcf7c8"
     },
     {
       "path": "utils/columnsRank.js",

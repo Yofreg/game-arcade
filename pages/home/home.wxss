@@ -169,7 +169,8 @@
 .pv-g-yellow,
 .pv-g-green,
 .pv-g-cyan,
-.pv-g-purple {
+.pv-g-purple,
+.pv-g-rainbow {
   border-radius: 50%;
   box-shadow: inset -1px -2px 3px rgba(0, 0, 0, 0.32), inset 1px 1px 2px rgba(255, 255, 255, 0.35);
 }
@@ -192,6 +193,13 @@
 
 .pv-g-purple {
   background: #a855f7;
+}
+
+/* 彩虹：万能色，七色渐变一眼认出来 */
+.pv-g-rainbow {
+  background: linear-gradient(135deg, #f87171 0%, #fb923c 18%, #facc15 34%, #34d399 52%, #22d3ee 68%, #60a5fa 82%, #a855f7 100%);
+  box-shadow: inset -1px -2px 3px rgba(0, 0, 0, 0.28), inset 1px 1px 2px rgba(255, 255, 255, 0.5),
+    0 0 6px rgba(168, 85, 247, 0.55);
 }
 
 .card-info {

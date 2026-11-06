@@ -67,8 +67,8 @@
           <view
             wx:for="{{nextCells}}"
             wx:key="i"
-            class="next-cell"
-            style="background:{{item.color}};"
+            class="next-cell {{item.rainbow ? 'next-rainbow' : ''}}"
+            style="{{item.rainbow ? '' : 'background:' + item.color + ';'}}"
           ></view>
         </view>
       </view>

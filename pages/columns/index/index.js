@@ -130,7 +130,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '宝石方块 24×16，两颗一组往下掉，三颗同色就能消',
+      title: '宝石方块 24×15，两颗一组往下掉，三颗同色就能消，彩虹还能顶任意色',
       path: '/pages/columns/index/index',
     };
   },
