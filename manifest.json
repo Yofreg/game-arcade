@@ -230,7 +230,7 @@
     },
     {
       "path": "utils/columns.js",
-      "sha256": "b86372db57802b3702aacfe46ca779c240fd9e17e51a4ee03ce3bcbc8a1c0c5a"
+      "sha256": "93d820ad746118d46fc0d1c617900c5337640576b66f821bc53283f5f5cdcef1"
     },
     {
       "path": "utils/columnsRank.js",

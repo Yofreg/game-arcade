@@ -1,8 +1,9 @@
 // 宝石方块（类俄罗斯）核心逻辑：24 行 × 15 列
 //
 // 规则：
-//   · 每次下落一组「两颗上下相连」的宝石，颜色从 红橙黄绿青蓝紫 里随机，
-//     另有一档稀有的彩虹宝石，能顶替任意颜色
+//   · 每次下落一组「两颗上下相连」的宝石，颜色从 红橙黄绿青蓝紫 里随机
+//     （七色各 13%、彩虹 9%），彩虹能顶替任意颜色
+//   · 一组两颗里 20% 同色、80% 不同色
 //   · ⟳ 旋转：竖 ⇄ 横，同时交换两颗的上下/左右顺序（4 个朝向循环）
 //   · ← → 左右移动，按住 ⇓ 加速下落（间隔 ÷3，下限同俄罗斯方块）
 //   · 横向或竖向连续 ≥3 颗同色即消除，消除后逐列下落补位，可连锁
@@ -38,9 +39,13 @@ const COLOR_COUNT = GEMS.length - 1;
 const RAINBOW = GEMS.length;
 const MIN_MATCH = 3;
 
-// 出场权重：普通色各 14 份，彩虹只占 2 份（约 2%，两颗一组的投放节奏下一局能见几次）
-const SPAWN_WEIGHTS = [14, 14, 14, 14, 14, 14, 14, 2];
+// 出场权重：七色各 13 份（各 13%），彩虹 9 份（9%），合计 100
+const SPAWN_WEIGHTS = [13, 13, 13, 13, 13, 13, 13, 9];
 const SPAWN_TOTAL = 100;
+
+// 一组两颗的配色：20% 同色，80% 不同色
+const PAIR_SAME_PERCENT = 20;
+const PAIR_TOTAL = 100;
 
 // 娱乐模式：棋盘下方 16 行里预先撒 15 颗宝石
 const FILL_COUNT = 15;
@@ -96,22 +101,39 @@ function inBounds(x, y) {
 // ---------- 一组两颗 ----------
 
 // 一颗宝石的整数颜色值：1..8（8 是彩虹）
-// 按权重抽，彩虹稀有；同一个 rng 只取一次，方便测试里塞固定序列
-function randomGem(rng) {
+// 按权重抽；skip 用来排除某种颜色（一组两颗要求「不同色」时用）
+// 同一个 rng 只取一次，方便测试里塞固定序列
+function randomGem(rng, skip) {
   const r = typeof rng === 'function' ? rng : Math.random;
-  let roll = Math.floor(r() * SPAWN_TOTAL);
+  const avoid = Number(skip) || 0;
+  let total = 0;
+  for (let i = 0; i < SPAWN_WEIGHTS.length; i++) {
+    if (i + 1 !== avoid) total += SPAWN_WEIGHTS[i];
+  }
+  if (total <= 0) total = SPAWN_TOTAL;
+  let roll = Math.floor(r() * total);
   if (!(roll >= 0)) roll = 0;
-  if (roll >= SPAWN_TOTAL) roll = SPAWN_TOTAL - 1;
+  if (roll >= total) roll = total - 1;
   let acc = 0;
   for (let i = 0; i < SPAWN_WEIGHTS.length; i++) {
+    if (i + 1 === avoid) continue;
     acc += SPAWN_WEIGHTS[i];
     if (roll < acc) return i + 1;
   }
-  return 1;
+  return avoid === 1 ? 2 : 1;
 }
 
+// 一组两颗：先按权重抽上面那颗，再掷一次决定同色 / 异色
+//   同色（20%）：下面那颗直接复制上面的颜色
+//   异色（80%）：从「除上面那颗之外」的权重里再抽一颗
 function randomPair(rng) {
-  return { a: randomGem(rng), b: randomGem(rng), orient: 0 };
+  const r = typeof rng === 'function' ? rng : Math.random;
+  const a = randomGem(r);
+  let roll = Math.floor(r() * PAIR_TOTAL);
+  if (!(roll >= 0)) roll = 0;
+  if (roll >= PAIR_TOTAL) roll = PAIR_TOTAL - 1;
+  if (roll < PAIR_SAME_PERCENT) return { a: a, b: a, orient: 0 };
+  return { a: a, b: randomGem(r, a), orient: 0 };
 }
 
 // 朝向：0 竖（a 上 b 下）、1 横（a 左 b 右）、2 竖（b 上 a 下）、3 横（b 左 a 右）
@@ -461,6 +483,8 @@ module.exports = {
   RAINBOW: RAINBOW,
   SPAWN_WEIGHTS: SPAWN_WEIGHTS,
   SPAWN_TOTAL: SPAWN_TOTAL,
+  PAIR_SAME_PERCENT: PAIR_SAME_PERCENT,
+  PAIR_TOTAL: PAIR_TOTAL,
   MIN_MATCH: MIN_MATCH,
   FILL_COUNT: FILL_COUNT,
   FILL_ROWS: FILL_ROWS,
