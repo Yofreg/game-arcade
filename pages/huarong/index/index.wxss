@@ -1,0 +1,459 @@
+.page {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  padding: 14px 20px;
+  padding-left: calc(20px + env(safe-area-inset-left));
+  padding-right: calc(20px + env(safe-area-inset-right));
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: radial-gradient(120% 120% at 40% 0%, #14243a 0%, #0b0d18 55%, #08090f 100%);
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.orb-a {
+  top: -80px;
+  right: -40px;
+  width: 240px;
+  height: 240px;
+  background: rgba(34, 211, 238, 0.26);
+}
+
+.orb-b {
+  bottom: -120px;
+  left: 80px;
+  width: 220px;
+  height: 220px;
+  background: rgba(251, 191, 36, 0.16);
+}
+
+/* 返回游戏中心 */
+.topline {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.back {
+  padding: 3px 10px 3px 6px;
+  border-radius: 999px;
+  background: rgba(120, 140, 200, 0.14);
+  color: #a9b4d6;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.back-hover {
+  opacity: 0.6;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  gap: 26px;
+  min-height: 0;
+}
+
+.col-left {
+  display: flex;
+  flex: 0 0 40%;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.col-right {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eyebrow {
+  color: #22d3ee;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 4px;
+}
+
+.title {
+  margin-top: 5px;
+  color: #f4f7ff;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-shadow: 0 0 24px rgba(34, 211, 238, 0.32);
+}
+
+/* 最佳成绩：步数与用时并排 */
+.best-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 14px;
+  padding: 9px 12px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 12px;
+  background: rgba(18, 22, 40, 0.8);
+}
+
+.best-item {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.best-split {
+  width: 1px;
+  height: 30px;
+  margin: 0 10px;
+  background: rgba(120, 140, 200, 0.16);
+}
+
+.best-label {
+  color: #7f8aad;
+  font-size: 10px;
+}
+
+.best-value {
+  margin-top: 2px;
+  color: #67e8f9;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.best-tag {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(34, 211, 238, 0.14);
+  color: #67e8f9;
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+/* 3 × 3 小示意图 + 说明：横向排，省下纵向空间，一屏放得下 */
+.rule-mini {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.mini-grid {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  width: 66px;
+}
+
+.mini-cell {
+  display: flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  box-sizing: border-box;
+  margin: 0 2px 2px 0;
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  border-radius: 5px;
+  background: rgba(34, 211, 238, 0.14);
+  color: #a5f3fc;
+  font-size: 9px;
+  justify-content: center;
+}
+
+.mini-on {
+  border-color: rgba(251, 191, 36, 0.8);
+  background: rgba(251, 191, 36, 0.22);
+  color: #fde68a;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.35);
+}
+
+.mini-blank {
+  border-style: dashed;
+  border-color: rgba(120, 140, 200, 0.28);
+  background: rgba(120, 140, 200, 0.08);
+}
+
+.rule-text {
+  margin-left: 10px;
+  color: #6e7899;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.start-btn {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  height: 44px;
+  align-items: center;
+  padding: 0 0 0 6px;
+  border: none;
+  border-radius: 22px;
+  background: linear-gradient(100deg, #22d3ee 0%, #38bdf8 50%, #a78bfa 100%);
+  color: #060915;
+  font-size: 16px;
+  font-weight: 700;
+  justify-content: center;
+  letter-spacing: 6px;
+  line-height: 1;
+  box-shadow: 0 10px 26px rgba(34, 211, 238, 0.3);
+}
+
+.start-btn::after {
+  border: none;
+}
+
+.rank-entry {
+  display: flex;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+}
+
+.rank-entry-hover {
+  opacity: 0.6;
+}
+
+.rank-entry-text {
+  color: #93a0c4;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+
+.rank-entry-arrow {
+  margin-left: 6px;
+  color: #5f6a8c;
+  font-size: 14px;
+}
+
+.section-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #7f8aad;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.modes {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.modes + .section-label {
+  margin-top: 10px;
+}
+
+.mode-card {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 12px;
+  background: rgba(22, 27, 48, 0.72);
+  transition: all 0.18s ease;
+}
+
+.mode-card-on {
+  border-color: rgba(34, 211, 238, 0.8);
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.18) 0%, rgba(168, 85, 247, 0.12) 100%);
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.2);
+}
+
+.mode-head {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mode-name {
+  color: #eef2ff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mode-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(34, 211, 238, 0.16);
+  color: #a5f3fc;
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.mode-desc {
+  display: block;
+  margin-top: 4px;
+  color: #8b95b8;
+  font-size: 10px;
+  line-height: 1.42;
+}
+
+/* 计时计步说明：三小块并排 */
+.facts {
+  display: flex;
+  gap: 8px;
+}
+
+.fact {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 7px 10px;
+  border: 1px solid rgba(120, 140, 200, 0.16);
+  border-radius: 11px;
+  background: rgba(22, 27, 48, 0.62);
+}
+
+.fact-k {
+  color: #6e7899;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.fact-v {
+  margin-top: 2px;
+  color: #cfd7f5;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.hint {
+  display: block;
+  margin-top: 6px;
+  color: #6e7899;
+  font-size: 10px;
+}
+
+.footer {
+  flex: 0 0 auto;
+  padding-top: 6px;
+  text-align: center;
+}
+
+.footer-line {
+  color: #5f6a8c;
+  font-size: 10px;
+}
+
+/* 窄屏（< 620px 宽，典型 568×320）：整体压紧，保证一屏不滚动 */
+.page-narrow {
+  padding: 8px 16px;
+}
+
+.page-narrow .row {
+  gap: 16px;
+}
+
+.page-narrow .title {
+  margin-top: 2px;
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+
+.page-narrow .best-card {
+  margin-top: 6px;
+  padding: 6px 10px;
+}
+
+.page-narrow .best-value {
+  font-size: 17px;
+}
+
+.page-narrow .rule-mini {
+  margin-top: 6px;
+}
+
+.page-narrow .mini-grid {
+  width: 56px;
+}
+
+.page-narrow .mini-cell {
+  width: 17px;
+  height: 17px;
+  margin: 0 1.5px 1.5px 0;
+  border-radius: 4px;
+  font-size: 8px;
+}
+
+.page-narrow .rule-text {
+  margin-left: 8px;
+  font-size: 8.5px;
+  line-height: 1.4;
+}
+
+.page-narrow .start-btn {
+  height: 36px;
+  font-size: 14px;
+}
+
+.page-narrow .rank-entry {
+  height: 24px;
+}
+
+.page-narrow .rank-entry-text {
+  font-size: 12px;
+}
+
+.page-narrow .section-label {
+  margin-bottom: 4px;
+}
+
+.page-narrow .modes + .section-label {
+  margin-top: 6px;
+}
+
+.page-narrow .mode-card {
+  padding: 5px 9px;
+}
+
+.page-narrow .mode-name {
+  font-size: 12.5px;
+}
+
+.page-narrow .mode-desc {
+  margin-top: 2px;
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+.page-narrow .fact {
+  padding: 4px 8px;
+}
+
+.page-narrow .fact-v {
+  font-size: 10.5px;
+}
+
+.page-narrow .hint {
+  margin-top: 4px;
+  font-size: 9px;
+}
+
+.page-narrow .footer-line {
+  font-size: 9px;
+}

@@ -1,0 +1,342 @@
+.page {
+  box-sizing: border-box;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  padding: 10px 14px;
+  padding-left: calc(14px + env(safe-area-inset-left));
+  padding-right: calc(14px + env(safe-area-inset-right));
+  background: radial-gradient(120% 120% at 50% 0%, #122436 0%, #0b0d18 60%, #08090f 100%);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  box-sizing: border-box;
+}
+
+.head-left {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.title {
+  flex: 0 0 auto;
+  color: #f4f7ff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.sub {
+  min-width: 0;
+  margin-left: 10px;
+  color: #7f8aad;
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head-right {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: 10px;
+}
+
+.source-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.source-cloud {
+  background: rgba(34, 211, 238, 0.14);
+  color: #67e8f9;
+}
+
+.source-local {
+  background: rgba(148, 163, 184, 0.16);
+  color: #a9b4d6;
+}
+
+.mini-btn {
+  margin-left: 8px;
+  padding: 5px 12px;
+  border: 1px solid rgba(120, 140, 200, 0.2);
+  border-radius: 13px;
+  color: #cfd7f5;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.mini-btn-hover {
+  opacity: 0.65;
+}
+
+/* 三个难度 tab：名字 + 尺寸与完成局数 */
+.tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+}
+
+.tab {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  flex-direction: column;
+  margin-right: 6px;
+  padding: 5px 0 4px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 10px;
+  background: rgba(20, 25, 45, 0.7);
+  overflow: hidden;
+}
+
+.tab-name {
+  color: #8b95b8;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tab-meta {
+  margin-top: 1px;
+  color: #5f6a8c;
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.tab-on {
+  border-color: rgba(34, 211, 238, 0.55);
+  background: linear-gradient(170deg, rgba(34, 211, 238, 0.18) 0%, rgba(20, 25, 45, 0.8) 70%);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.12);
+}
+
+.tab-on .tab-name {
+  color: #a5f3fc;
+  font-weight: 600;
+}
+
+.tab-on .tab-meta {
+  color: #67e8f9;
+}
+
+.back-btn {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-left: 2px;
+}
+
+/* 排序维度 + 全服完成局数 */
+.sortbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.sp {
+  margin-right: 6px;
+  padding: 3px 12px;
+  border: 1px solid rgba(120, 140, 200, 0.16);
+  border-radius: 999px;
+  background: rgba(20, 25, 45, 0.7);
+  color: #8b95b8;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.sp-on {
+  border-color: rgba(34, 211, 238, 0.65);
+  background: rgba(34, 211, 238, 0.18);
+  color: #a5f3fc;
+  font-weight: 600;
+}
+
+.done {
+  margin-left: auto;
+  color: #7f8aad;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.board {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 12px;
+  background: rgba(18, 22, 40, 0.66);
+  overflow: hidden;
+}
+
+.board-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  padding: 0 2px 5px;
+  border-bottom: 1px solid rgba(120, 140, 200, 0.12);
+}
+
+.board-name {
+  color: #eef2ff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.board-top {
+  margin-left: 8px;
+  color: #22d3ee;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.board-top-none {
+  color: #4a5470;
+}
+
+.board-count {
+  margin-left: auto;
+  color: #6e7899;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.th {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 5px 6px 3px;
+  color: #6e7899;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+/* scroll-view 要显式高度兜底，否则最后一行会贴住底部；
+   数字给得比剩余空间大一点，让 flex 分配主导，短屏也能填满列表区 */
+.list {
+  flex: 1 1 auto;
+  height: calc(100vh - 172px);
+  min-height: 0;
+  padding-bottom: 4px;
+  overflow: hidden;
+}
+
+.tr {
+  display: flex;
+  align-items: center;
+  margin-bottom: 5px;
+  padding: 6px 6px;
+  border: 1px solid rgba(120, 140, 200, 0.1);
+  border-radius: 9px;
+  background: rgba(12, 16, 30, 0.6);
+  color: #dfe6ff;
+  font-size: 12px;
+}
+
+.tr-top {
+  border-color: rgba(34, 211, 238, 0.26);
+  background: linear-gradient(100deg, rgba(34, 211, 238, 0.12) 0%, rgba(12, 16, 30, 0.6) 65%);
+}
+
+.c-rank {
+  flex: 0 0 50px;
+  text-align: center;
+}
+
+.rank-no {
+  color: #93a0c4;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tr-top-1 .rank-no {
+  color: #fbbf24;
+}
+
+.tr-top-2 .rank-no {
+  color: #cbd5e1;
+}
+
+.tr-top-3 .rank-no {
+  color: #fb923c;
+}
+
+/* 步数 / 用时两列等分，数字居中才不会飘在很长的一列中间 */
+.c-steps {
+  flex: 1 1 0;
+  min-width: 0;
+  color: #a9b4d6;
+  font-size: 13px;
+  text-align: center;
+}
+
+.c-time {
+  flex: 1 1 0;
+  color: #a9b4d6;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 当前排序维度高亮，一眼看出榜是按什么排的 */
+.c-on {
+  color: #22d3ee;
+  font-weight: 700;
+}
+
+/* 步数 / 用时 / 日期三列等分，四列视觉上均摊，不会一侧挤一侧空 */
+.c-date {
+  flex: 1 1 0;
+  color: #6e7899;
+  font-size: 10px;
+  text-align: center;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 30px 0 0;
+}
+
+.empty-title {
+  color: #8b95b8;
+  font-size: 11px;
+}
+
+.empty-desc {
+  margin-top: 5px;
+  color: #5f6a8c;
+  font-size: 9px;
+  text-align: center;
+}
+
+.foot {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-top: 6px;
+  justify-content: center;
+}
+
+.foot-text {
+  color: #5f6a8c;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}

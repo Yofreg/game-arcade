@@ -74,7 +74,8 @@
   white-space: nowrap;
 }
 
-/* 四张卡片：2 × 2 排布，横屏下比一行四张宽松得多 */
+/* 五张卡片：3 列 × 2 行，第二行两张居中；卡片里只留「图案 + 名称 + 描述」，
+   不再放 chips（三列宽度放不下，会顶到描述上） */
 .cards {
   position: relative;
   display: flex;
@@ -83,19 +84,20 @@
   gap: 12px;
   min-height: 0;
   margin-top: 10px;
+  justify-content: center;
 }
 
 .card {
   box-sizing: border-box;
   display: flex;
-  /* 两列两行，行高列宽都要扣掉中间的 gap */
-  width: calc(50% - 6px);
+  /* 三列两行，行高列宽都要扣掉中间的 gap */
+  width: calc(33.333% - 8px);
   height: calc(50% - 6px);
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
   overflow: hidden;
-  padding: 9px 11px;
+  padding: 8px 10px;
   border: 1px solid rgba(120, 140, 200, 0.18);
   border-radius: 12px;
   background: rgba(20, 25, 44, 0.78);
@@ -118,7 +120,7 @@
   position: relative;
   flex: 0 0 auto;
   align-self: center;
-  margin-right: 10px;
+  margin-right: 8px;
 }
 
 .pv-block {
@@ -202,6 +204,26 @@
     0 0 6px rgba(168, 85, 247, 0.55);
 }
 
+/* 数字华容道预览：3×3 数字块，右下角空着当空格 */
+.pv-hr {
+  border-radius: 2.5px;
+  background: linear-gradient(160deg, #3a4a74, #202844);
+  box-shadow: inset 0 0 0 1px rgba(140, 165, 230, 0.34);
+}
+
+.pv-hr-hot {
+  background: linear-gradient(160deg, rgba(251, 191, 36, 0.36), rgba(146, 64, 14, 0.6));
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.8);
+}
+
+.pv-label {
+  display: block;
+  color: #dbe6ff;
+  font-size: 6.5px;
+  line-height: 10px;
+  text-align: center;
+}
+
 .card-info {
   flex: 1;
   min-width: 0;
@@ -210,55 +232,52 @@
 .card-head {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
 }
 
 .card-name {
   color: #eef2ff;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 1px;
   white-space: nowrap;
 }
 
 .card-badge {
-  margin-left: 7px;
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: 999px;
   background: rgba(34, 211, 238, 0.14);
   color: #67e8f9;
-  font-size: 8.5px;
+  font-size: 7.5px;
   white-space: nowrap;
 }
 
 .card-desc {
   display: -webkit-box;
-  /* 2×2 排布后卡片高度有限，描述最多两行，超出省略，别顶到下面的标签 */
+  /* 三列后每张卡更窄，描述最多两行，超出省略，别顶到下面的标签 */
   overflow: hidden;
-  margin-top: 4px;
+  margin-top: 3px;
   color: #8b95b8;
-  font-size: 10px;
-  line-height: 1.4;
+  font-size: 9px;
+  line-height: 1.36;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
+/* 卡片里已不放 chips，保留最小高度让「进入 ›」始终贴底 */
 .card-body {
-  display: flex;
-  flex: 1 1 auto;
-  align-content: flex-start;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 6px;
+  display: none;
 }
 
 .chip {
-  height: 17px;
-  padding: 0 7px;
+  height: 16px;
+  padding: 0 6px;
   border-radius: 999px;
   background: rgba(120, 140, 200, 0.12);
   color: #93a0c4;
-  font-size: 9.5px;
-  line-height: 17px;
+  font-size: 9px;
+  line-height: 16px;
   white-space: nowrap;
 }
 
@@ -274,8 +293,8 @@
 
 .card-tag {
   color: #7f8aad;
-  font-size: 9.5px;
-  letter-spacing: 1px;
+  font-size: 9px;
+  letter-spacing: 0.5px;
 }
 
 .card-go {
@@ -304,10 +323,10 @@
 }
 
 .page-narrow .card {
-  /* gap 换成 8 之后，两列各占「一半 - gap/2」，否则右边会空一条 */
-  width: calc(50% - 4px);
+  /* gap 换成 8 之后，三列各占「三分之一 - gap」，否则右边会空一条 */
+  width: calc(33.333% - 5.5px);
   height: calc(50% - 4px);
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: 12px;
 }
 
@@ -321,9 +340,8 @@
 }
 
 .page-narrow .card-badge {
-  margin-left: 5px;
-  padding: 1px 5px;
-  font-size: 8px;
+  padding: 1px 4px;
+  font-size: 7px;
 }
 
 .page-narrow .card-desc {

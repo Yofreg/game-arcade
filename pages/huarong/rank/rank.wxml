@@ -1,0 +1,76 @@
+<view class="page">
+  <view class="head" style="padding-right:{{capRight}}px;">
+    <view class="head-left">
+      <text class="title">排行榜</text>
+      <text class="sub">数字华容道 · 三种难度各自排名 · 步数 / 用时越少越靠前</text>
+    </view>
+    <view class="head-right">
+      <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="refresh">{{loading ? '加载中' : '刷新'}}</view>
+    </view>
+  </view>
+
+  <view class="tabs" style="padding-right:{{capRight}}px;">
+    <view
+      class="tab {{tab === item.mode ? 'tab-on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="mode"
+      data-mode="{{item.mode}}"
+      bindtap="switchTab"
+    >
+      <text class="tab-name">{{item.name}}</text>
+      <text class="tab-meta">{{item.label}} · {{item.count}} 局</text>
+    </view>
+    <view class="mini-btn back-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
+  </view>
+
+  <!-- 排序维度：用时 / 步数；右侧是全服该模式的完成局数 -->
+  <view class="sortbar">
+    <view
+      class="sp {{sort === item.value ? 'sp-on' : ''}}"
+      wx:for="{{sorts}}"
+      wx:key="value"
+      data-sort="{{item.value}}"
+      bindtap="switchSort"
+    >{{item.label}}</view>
+    <text class="done">全服完成 {{done}} 局</text>
+  </view>
+
+  <view class="board">
+    <view class="board-head">
+      <text class="board-name">{{tabName}} · {{tabLabel}}</text>
+      <text class="board-top" wx:if="{{top}}">当前最好 {{top}}</text>
+      <text class="board-top board-top-none" wx:else>暂无记录</text>
+      <text class="board-count" wx:if="{{!loading}}">共 {{count}} 条</text>
+    </view>
+
+    <view class="th">
+      <text class="c-rank">名次</text>
+      <text class="c-steps {{sort === 'steps' ? 'c-on' : ''}}">步数</text>
+      <text class="c-time {{sort === 'time' ? 'c-on' : ''}}">用时</text>
+      <text class="c-date">日期</text>
+    </view>
+
+    <scroll-view class="list" scroll-y>
+      <view class="tr {{row.rank <= 3 ? 'tr-top tr-top-' + row.rank : ''}}" wx:for="{{rows}}" wx:key="id">
+        <text class="c-rank rank-no">{{row.rank}}</text>
+        <text class="c-steps {{sort === 'steps' ? 'c-on' : ''}}">{{row.steps}}</text>
+        <text class="c-time {{sort === 'time' ? 'c-on' : ''}}">{{row.timeText}}</text>
+        <text class="c-date">{{row.dateText}}</text>
+      </view>
+
+      <view class="empty" wx:if="{{loading}}">
+        <text class="empty-title">读取中…</text>
+      </view>
+
+      <view class="empty" wx:if="{{!loading && count === 0}}">
+        <text class="empty-title">{{failed ? '读取失败' : '暂无成绩'}}</text>
+        <text class="empty-desc">{{failed ? '点刷新重试' : '完成一局 ' + tabName + ' 并确认保存'}}</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="foot">
+    <text class="foot-text">全服完成局数按模式统计 · 榜按当前排序维度取前 50 条 · 云端不可用时退回本机记录</text>
+  </view>
+</view>

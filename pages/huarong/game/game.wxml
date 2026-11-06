@@ -1,0 +1,151 @@
+<view class="game">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
+
+    <view class="tags">
+      <text class="tag tag-cyan">{{modeName}}</text>
+      <text class="tag">{{modeLabel}}</text>
+      <text class="tag" wx:if="{{!narrow}}">1–{{modeMax}} 归位</text>
+    </view>
+
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">步数</text>
+        <text class="m-v">{{steps}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">用时</text>
+        <text class="m-v">{{timeText}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">归位</text>
+        <text class="m-v">{{percent}}<text class="m-unit">%</text></text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <!-- 左：十字方向键，中间是暂停 -->
+    <view class="dock dock-left">
+      <view class="pad">
+        <view class="pad-col">
+          <view class="pad-key pad-empty"></view>
+          <view class="pad-key" data-dir="left" bindtap="onDir">←</view>
+          <view class="pad-key pad-empty"></view>
+        </view>
+        <view class="pad-col">
+          <view class="pad-key" data-dir="up" bindtap="onDir">↑</view>
+          <view class="pad-key pad-mid" hover-class="key-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+          <view class="pad-key" data-dir="down" bindtap="onDir">↓</view>
+        </view>
+        <view class="pad-col">
+          <view class="pad-key pad-empty"></view>
+          <view class="pad-key" data-dir="right" bindtap="onDir">→</view>
+          <view class="pad-key pad-empty"></view>
+        </view>
+      </view>
+      <text class="pad-cap">方块朝箭头方向滑</text>
+    </view>
+
+    <!-- 中：棋盘 -->
+    <view class="stage">
+      <view class="board" style="width:{{boardW}}px;height:{{boardH}}px;">
+        <view
+          wx:for="{{tiles}}"
+          wx:key="v"
+          class="tile {{item.done ? 'tile-done' : ''}}"
+          style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.w}}px;height:{{item.h}}px;font-size:{{item.fs}}px;"
+          data-index="{{item.index}}"
+          bindtap="tapTile"
+        >{{item.v}}</view>
+      </view>
+    </view>
+
+    <!-- 右：个人最佳 + 重开 / 榜 -->
+    <view class="dock dock-right">
+      <view class="best-wrap">
+        <view class="best-row">
+          <text class="best-k">最少步数</text>
+          <text class="best-v">{{bestSteps > 0 ? bestSteps : '—'}}</text>
+        </view>
+        <view class="best-row">
+          <text class="best-k">最快用时</text>
+          <text class="best-v">{{bestTime}}</text>
+        </view>
+      </view>
+      <view class="dock-btns">
+        <view class="key-sm" hover-class="key-hover" bindtap="restart">
+          <text class="key-glyph">↻</text>
+          <text class="key-cap">重新打乱</text>
+        </view>
+        <view class="key-sm key-sm-accent" hover-class="key-hover" bindtap="goRank">
+          <text class="key-glyph">🏆</text>
+          <text class="key-cap">排行榜</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 暂停 -->
+<view class="overlay" wx:if="{{paused && !over && !exitOpen}}">
+  <view class="dialog">
+    <text class="dialog-title">已暂停</text>
+    <text class="dialog-sub">{{steps}} 步 · 用时 {{timeText}} · 已归位 {{percent}}%</text>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="togglePause">继续游戏</view>
+      <view class="dlg-btn" bindtap="restart">重新打乱</view>
+      <view class="dlg-btn dlg-ghost" bindtap="onExitDiscard">返回首页</view>
+    </view>
+  </view>
+</view>
+
+<!-- 未完成退出 -->
+<view class="overlay" wx:if="{{exitOpen && !over}}">
+  <view class="dialog">
+    <text class="dialog-title">本局还没完成</text>
+    <text class="dialog-sub">{{steps}} 步 · 用时 {{timeText}} · 已归位 {{percent}}%</text>
+    <text class="save-prompt">只有完成的局面才能记入排行榜</text>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="onExitCancel">继续玩</view>
+      <view class="dlg-btn dlg-ghost" bindtap="onExitDiscard">放弃并退出</view>
+    </view>
+  </view>
+</view>
+
+<!-- 完成 -->
+<view class="overlay" wx:if="{{over}}">
+  <view class="dialog">
+    <view class="dlg-head">
+      <text class="dialog-title">完成！</text>
+      <text class="new-best" wx:if="{{isNewBest}}">新纪录</text>
+      <text class="rank-badge" wx:if="{{rankText}}">{{rankText}}</text>
+    </view>
+    <view class="result">
+      <view class="result-item">
+        <text class="result-v">{{finalSteps}}</text>
+        <text class="result-k">本局步数</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{finalTime}}</text>
+        <text class="result-k">本局用时</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{bestSteps > 0 ? bestSteps : '—'}}</text>
+        <text class="result-k">最少步数</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{bestTime}}</text>
+        <text class="result-k">最快用时</text>
+      </view>
+    </view>
+    <text class="save-prompt">是否保存此次记录到排行榜？</text>
+    <view class="dialog-actions dlg-grid">
+      <view class="dlg-btn dlg-primary" bindtap="onSaveAndExit">{{saving ? '保存中…' : '保存并退出'}}</view>
+      <view class="dlg-btn" bindtap="onSaveStay">{{saving ? '保存中…' : '只保存'}}</view>
+      <view class="dlg-btn" bindtap="onReplay">再来一局</view>
+      <view class="dlg-btn dlg-ghost" bindtap="onDiscardAndExit">不保存，退出</view>
+    </view>
+    <text class="save-tip" wx:if="{{saveTip}}">{{saveTip}}</text>
+  </view>
+</view>

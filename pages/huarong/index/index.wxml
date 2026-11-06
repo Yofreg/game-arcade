@@ -1,0 +1,91 @@
+<view class="page {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">‹ 游戏中心</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">SLIDE · 4 / 5 / 6 阶</text>
+      <text class="title">数字华容道</text>
+
+      <view class="best-card">
+        <view class="best-item">
+          <text class="best-label">最少步数</text>
+          <text class="best-value">{{hasBest ? bestSteps : '—'}}</text>
+        </view>
+        <view class="best-split"></view>
+        <view class="best-item">
+          <text class="best-label">最快用时</text>
+          <text class="best-value">{{bestTime}}</text>
+        </view>
+        <text class="best-tag">{{modeLabel}}</text>
+      </view>
+
+      <view class="rule-mini">
+        <view class="mini-grid">
+          <view class="mini-cell mini-on">1</view>
+          <view class="mini-cell">2</view>
+          <view class="mini-cell">3</view>
+          <view class="mini-cell">4</view>
+          <view class="mini-cell mini-blank"></view>
+          <view class="mini-cell">6</view>
+          <view class="mini-cell">7</view>
+          <view class="mini-cell">8</view>
+          <view class="mini-cell">9</view>
+        </view>
+        <text class="rule-text">点空格旁的<br />数字，让它<br />滑进空格</text>
+      </view>
+
+      <view class="spacer"></view>
+
+      <button class="start-btn" bindtap="startGame">开始游戏</button>
+      <view class="rank-entry" hover-class="rank-entry-hover" bindtap="goRank">
+        <text class="rank-entry-text">排行榜</text>
+        <text class="rank-entry-arrow">›</text>
+      </view>
+    </view>
+
+    <view class="col-right">
+      <text class="section-label">难度（方格越大越难）</text>
+      <view class="modes">
+        <view
+          wx:for="{{modes}}"
+          wx:key="key"
+          class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <view class="mode-head">
+            <text class="mode-name">{{item.name}}</text>
+            <text class="mode-badge">{{item.badge}}</text>
+          </view>
+          <text class="mode-desc">{{item.desc}}</text>
+        </view>
+      </view>
+
+      <text class="section-label">计时与计步</text>
+      <view class="facts">
+        <view class="fact">
+          <text class="fact-k">计步</text>
+          <text class="fact-v">每滑一次 +1</text>
+        </view>
+        <view class="fact">
+          <text class="fact-k">计时</text>
+          <text class="fact-v">首次滑动才开始</text>
+        </view>
+        <view class="fact">
+          <text class="fact-k">暂停</text>
+          <text class="fact-v">停表不计时</text>
+        </view>
+      </view>
+      <text class="hint">完成即弹出成绩，可保存到全服排行榜；榜单支持按用时或按步数排序</text>
+    </view>
+  </view>
+
+  <view class="footer">
+    <text class="footer-line">点数字滑动 · ↑ ↓ ← → 四向键 · 数字按 1、2、3… 归位即完成 · 空格在右下角为完成态</text>
+  </view>
+</view>

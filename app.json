@@ -12,7 +12,10 @@
     "pages/othello/game/game",
     "pages/columns/index/index",
     "pages/columns/game/game",
-    "pages/columns/rank/rank"
+    "pages/columns/rank/rank",
+    "pages/huarong/index/index",
+    "pages/huarong/game/game",
+    "pages/huarong/rank/rank"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",

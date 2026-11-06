@@ -8,7 +8,7 @@
       <text class="eyebrow">MINI GAME HUB</text>
       <text class="title">游戏厅</text>
     </view>
-    <text class="head-sub" wx:if="{{!narrow}}">四个小游戏 · 各自存档，互不影响</text>
+    <text class="head-sub" wx:if="{{!narrow}}">五个小游戏 · 各自存档，互不影响</text>
   </view>
 
   <view class="cards">
@@ -28,7 +28,9 @@
             wx:key="i"
             class="pv-block {{b.cls}}"
             style="left:{{b.left}}px;top:{{b.top}}px;"
-          ></view>
+          >
+            <text class="pv-label" wx:if="{{b.label}}">{{b.label}}</text>
+          </view>
         </view>
 
         <view class="card-info">
@@ -38,10 +40,6 @@
           </view>
           <text class="card-desc">{{item.desc}}</text>
         </view>
-      </view>
-
-      <view class="card-body">
-        <view class="chip" wx:for="{{item.chips}}" wx:for-item="chip" wx:key="*this">{{chip}}</view>
       </view>
 
       <view class="card-foot">

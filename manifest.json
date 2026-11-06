@@ -10,7 +10,7 @@
     },
     {
       "path": "app.json",
-      "sha256": "4556d642a3823b728b15e85f7f85b65172bb369d79e217b9bc46ce901fbd74e2"
+      "sha256": "8bdd5796dc94d74b3d9e373a6ed4470a98deecf8fe6da002e5d163dd304ed134"
     },
     {
       "path": "app.wxss",
@@ -66,7 +66,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "91517d3d94dc30e408b84216a98fdfd209652dfa887a6175aa77b816289c459e"
+      "sha256": "fb5b364f999fb79ff042729f871442b2ac23a264cae40ea6d7a7ffc808e5256e"
     },
     {
       "path": "pages/home/home.json",
@@ -74,11 +74,59 @@
     },
     {
       "path": "pages/home/home.wxml",
-      "sha256": "eb721e1c65292c889d41cff74b8cf5d6485c1a36846b10e1b56c929af19ff004"
+      "sha256": "5c43cab86e84614fa72ff2ec647716a5142b18efd874b7a595a9b724ef646e31"
     },
     {
       "path": "pages/home/home.wxss",
-      "sha256": "f4daffac238e5c3f61239d324e612cebf21fdc4118d779af820216ef4bc82c41"
+      "sha256": "f2515556b18751aa5fadfbf50b1edf1d5b5c40c6efae908d2dfdaf8bda2d3fe1"
+    },
+    {
+      "path": "pages/huarong/game/game.js",
+      "sha256": "005eecba3aedd4f6e6c35773ea2fd29e562fd0177319c2a8e695ab126beee67b"
+    },
+    {
+      "path": "pages/huarong/game/game.json",
+      "sha256": "23b2a742d292bb452e63b8f990d49f6c2e35460daae3de7e972185caafbad255"
+    },
+    {
+      "path": "pages/huarong/game/game.wxml",
+      "sha256": "086f52f264564f0fbb40d2ec7afdac5cf6a213f5b617513301b2ed160e0d0afb"
+    },
+    {
+      "path": "pages/huarong/game/game.wxss",
+      "sha256": "5775fbfb20ffacfe065013bdfdf30a00381d5082dcbc76e6325ffc5561ed2bbf"
+    },
+    {
+      "path": "pages/huarong/index/index.js",
+      "sha256": "9b9671de144423d17a90de7e80acb409c09f3d34d6d7ffce508e96ba6e32f63a"
+    },
+    {
+      "path": "pages/huarong/index/index.json",
+      "sha256": "ff9bd6b0e5e418943a046f24d8524ec3b50a1cae78595f56eef5c5fe8a80a042"
+    },
+    {
+      "path": "pages/huarong/index/index.wxml",
+      "sha256": "c6fd1a7a543ff7b1544488d19dc5ae4b50f6d14070082c827def9183ea0a9724"
+    },
+    {
+      "path": "pages/huarong/index/index.wxss",
+      "sha256": "51e2991a0c65e96739db6377eea4051012d11db59ab8104b87353a8965f86038"
+    },
+    {
+      "path": "pages/huarong/rank/rank.js",
+      "sha256": "f54eea40b3edadcad433f6d8e290a666b39dffb3bc3aa9a8f014bf983da674fc"
+    },
+    {
+      "path": "pages/huarong/rank/rank.json",
+      "sha256": "8c3a7ee3ba04927f6ffe3c888ff52b57353f111db3e73d46d772f3edec26cc53"
+    },
+    {
+      "path": "pages/huarong/rank/rank.wxml",
+      "sha256": "36192f1cd380eb0efab448b6bcbd58e8439b124219bcc4f4947de2b53bc584fe"
+    },
+    {
+      "path": "pages/huarong/rank/rank.wxss",
+      "sha256": "2e8930e02b44184a7460d25bdb3e0b11c2af0d47db805765b5aaa8ddaa01a59c"
     },
     {
       "path": "pages/othello/game/game.js",
@@ -235,6 +283,14 @@
     {
       "path": "utils/columnsRank.js",
       "sha256": "1042a5f7edf8044569a07136f669ee837fb86bbdd1323d973cf5cc7557b32c6d"
+    },
+    {
+      "path": "utils/huarong.js",
+      "sha256": "bfe9d89c895adc5df7331aefdccb864077d389b039226a31c9e209c736aa54db"
+    },
+    {
+      "path": "utils/huarongRank.js",
+      "sha256": "247560f069fa0fa7928d63999a1db084812d2f91bda70e6e4c59d313109e6676"
     },
     {
       "path": "utils/othello.js",
