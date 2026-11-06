@@ -79,7 +79,7 @@ const GAMES = [
   {
     key: 'columns',
     name: '宝石方块',
-    badge: '24 × 15',
+    badge: '20 × 12',
     desc: '两颗一组往下掉，横竖三颗同色就消。彩虹能顶任意色，削掉一颗另一颗接着落。',
     tag: '3 种模式',
     path: '/pages/columns/index/index',

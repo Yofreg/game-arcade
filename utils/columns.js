@@ -1,4 +1,4 @@
-// 宝石方块（类俄罗斯）核心逻辑：24 行 × 15 列
+// 宝石方块（类俄罗斯）核心逻辑：20 行 × 12 列
 //
 // 规则：
 //   · 每次下落一组「两颗上下相连」的宝石，颜色从 红橙黄绿青蓝紫 里随机
@@ -9,14 +9,16 @@
 //   · 横向或竖向连续 ≥3 颗同色即消除，消除后逐列下落补位，可连锁
 //   · 一组里被消掉一颗，另一颗会继续往下掉（补位是逐格算的）
 //   · 疯狂模式在底部 10 行随机撒 10 块石头：挡路、不可消、不会被重力推走
-//   · 下落速度曲线、计分表都直接复用 utils/tetris.js，保证两个游戏手感一致
+//   · 计分：一次消 n 颗 = n-2 分（3 颗 1 分、4 颗 2 分…），
+//     因上一次消除后宝石下坠才凑出的消除，每一段再加 1 分
+//   · 下落速度曲线复用 utils/tetris.js，保证两个游戏手感一致
 //
 // 纯函数模块，不依赖小程序 API，便于测试。
 
 const T = require('./tetris.js');
 
-const ROWS = 24;
-const COLS = 15;
+const ROWS = 20;
+const COLS = 12;
 const EMPTY = 0;
 
 // 七种普通宝石：红 橙 黄 绿 青 蓝 紫；第 8 种是彩虹（万能色）
@@ -347,11 +349,15 @@ function clearCells(board, cells) {
   return n;
 }
 
-// 一次消除得多少分：沿用俄罗斯方块的三角数表
-// 消 3/4/5/6/7 颗 = 6/10/15/21/28 分，再多按 n(n+1)/2
+// 一次消除得多少分：消 n 颗 = n - 2 分
+//   3 颗 = 1 分、4 颗 = 2 分、5 颗 = 3 分……消不满 3 颗（理论上不会发生）按 0 算
 function scoreFor(gems) {
-  return T.lineScore(gems);
+  const n = Math.floor(Number(gems) || 0);
+  return n >= MIN_MATCH ? n - 2 : 0;
 }
+
+// 连锁奖励：因上一次消除后宝石继续下坠才凑出的那一段，额外 +1 分
+const CHAIN_BONUS = 1;
 
 // 落子之后的全过程：先补位，再反复「消除 → 补位」直到没有可消的（连锁）
 // 就地修改 board，返回这一手的结果
@@ -367,7 +373,8 @@ function resolve(board) {
     if (!runs.count) break;
     chain++;
     const cleared = clearCells(board, runs.cells);
-    const gained = scoreFor(cleared);
+    // 第 2 段起都是「消完再掉下来」凑出来的，补 1 分
+    const gained = scoreFor(cleared) + (chain > 1 ? CHAIN_BONUS : 0);
     gems += cleared;
     score += gained;
     steps.push({ chain: chain, gems: cleared, score: gained });
@@ -407,7 +414,7 @@ function pickQuiet(board, x, y, rng) {
   return 0;
 }
 
-// 娱乐模式：棋盘下方 16 行（15 列）的范围里预先落 15 颗宝石
+// 娱乐模式：棋盘下方 16 行（12 列）的范围里预先落 15 颗宝石
 // 做法是随机挑一列「从空中丢下去」——自然堆成高低不平的一堆，
 // 且每颗都有支撑、开局不会立刻消除。
 function fillFunBoard(board, rng, count) {
@@ -443,7 +450,7 @@ function wallRun(board, x, y, dx, dy) {
   return n;
 }
 
-// 疯狂模式：底部 10 行（15 列）里随机撒 10 块石头
+// 疯狂模式：底部 10 行（12 列）里随机撒 10 块石头
 //
 // 约束：
 //   · 只落在底部 10 行
@@ -493,18 +500,17 @@ module.exports = {
   CRAZY_ROWS: CRAZY_ROWS,
   CRAZY_MAX_RUN: CRAZY_MAX_RUN,
   isWall: isWall,
-  // 速度曲线与计分表复用俄罗斯方块，避免两套数值各写一遍
+  // 速度曲线复用俄罗斯方块，避免两套数值各写一遍（计分表是宝石方块自己的）
   STAGE_MS: T.STAGE_MS,
   STAGE_STEP: T.STAGE_STEP,
   MIN_INTERVAL: T.MIN_INTERVAL,
   BOOST_RATIO: T.BOOST_RATIO,
   MIN_BOOST_INTERVAL: T.MIN_BOOST_INTERVAL,
-  LINE_SCORE: T.LINE_SCORE,
+  CHAIN_BONUS: CHAIN_BONUS,
   stageTier: T.stageTier,
   stageFactor: T.stageFactor,
   speedFactor: T.speedFactor,
   dropInterval: T.dropInterval,
-  lineScore: T.lineScore,
   gemColor: gemColor,
   gemName: gemName,
   isRainbow: isRainbow,

@@ -249,7 +249,7 @@ Page({
           stageW = winW - 24;
           stageH = winH - 60;
         }
-        // 15 列 × 24 行，取长宽都不溢出的最小格宽
+        // 12 列 × 20 行，取长宽都不溢出的最小格宽
         const cell = Math.max(7, Math.floor(Math.min((stageW - 6) / COLS, (stageH - 8) / ROWS)));
         this.cellSize = cell;
         this.boardW = cell * COLS;
@@ -763,7 +763,7 @@ Page({
     ctx.fillStyle = '#0a0d19';
     ctx.fillRect(0, 0, w, h);
 
-    // 网格：15 列比较密，线要画淡一点
+    // 网格：12 列 × 20 行，线画淡一点就好
     ctx.strokeStyle = 'rgba(110,130,190,0.09)';
     ctx.lineWidth = 1;
     for (let x = 1; x < COLS; x++) {

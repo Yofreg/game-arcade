@@ -8,7 +8,7 @@
 
   <view class="row">
     <view class="col-left">
-      <text class="eyebrow">GEMS · 24 × 15</text>
+      <text class="eyebrow">GEMS · 20 × 12</text>
       <text class="title">宝石方块</text>
 
       <view class="best-card">
@@ -79,6 +79,6 @@
   </view>
 
   <view class="footer">
-    <text class="footer-line">← → 移动 · ⟳ 旋转（竖横互换）· ⇓ 加速 · 3 颗同色即消 · 彩虹顶任意色 · 3/4/5/6 颗 = 6/10/15/21 分</text>
+    <text class="footer-line">← → 移动 · ⟳ 旋转（竖横互换）· ⇓ 加速 · 3 颗同色即消 · 彩虹顶任意色 · 3/4/5 颗 = 1/2/3 分，连锁再 +1</text>
   </view>
 </view>
