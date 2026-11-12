@@ -8,7 +8,7 @@
 
   <view class="row">
     <view class="col-left">
-      <text class="eyebrow">SLIDE · 4 / 5 / 6 阶</text>
+      <text class="eyebrow">SLIDE · 3 / 4 / 5 / 6 阶</text>
       <text class="title">数字华容道</text>
 
       <view class="best-card">

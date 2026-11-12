@@ -252,7 +252,7 @@ function fetch(collection, options) {
 }
 
 // 分组计数 → { ok, list: [{ key, n }] } / { ok:false, error }
-// options: { fields: ['mode','speed'], limit }，fields 为空表示全表总数
+// options: { fields: ['mode','speed'], where, limit }，fields 为空表示全表总数
 function group(collection, options) {
   const opts = options || {};
   const fields = opts.fields || [];
@@ -269,7 +269,10 @@ function group(collection, options) {
           id[f] = '$' + f;
         });
       }
-      let query = db.collection(collection).aggregate().group({ _id: id, n: $.sum(1) });
+      // 先过滤再分组：需要只统计某个版本/某个模式时用得上
+      let query = db.collection(collection).aggregate();
+      if (opts.where) query = query.match(opts.where);
+      query = query.group({ _id: id, n: $.sum(1) });
       if (opts.limit) query = query.limit(opts.limit);
       return withTimeout(query.end(), opts.timeout || TIMEOUT_MS).then(function (res) {
         const list = ((res && res.list) || []).map(function (g) {

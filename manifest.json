@@ -66,7 +66,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "fb5b364f999fb79ff042729f871442b2ac23a264cae40ea6d7a7ffc808e5256e"
+      "sha256": "d689dcf480db84b5901a6bca6be14e082685cb12ae0b83b7b4b4b7b17d60b88c"
     },
     {
       "path": "pages/home/home.json",
@@ -82,7 +82,7 @@
     },
     {
       "path": "pages/huarong/game/game.js",
-      "sha256": "3613c3ec0ac025d29c9e40d7cf7919bdb03a43c93d477fd827129dc40517289c"
+      "sha256": "1664c2f5c5f8ed94863b61cc08c5654f930c534f519b37f25d61c6dea70282f8"
     },
     {
       "path": "pages/huarong/game/game.json",
@@ -98,7 +98,7 @@
     },
     {
       "path": "pages/huarong/index/index.js",
-      "sha256": "9b9671de144423d17a90de7e80acb409c09f3d34d6d7ffce508e96ba6e32f63a"
+      "sha256": "b0570fbc07a058d904f808dd9735da65de374c6a66773f19b37b0fe6b5338ed1"
     },
     {
       "path": "pages/huarong/index/index.json",
@@ -106,15 +106,15 @@
     },
     {
       "path": "pages/huarong/index/index.wxml",
-      "sha256": "c6fd1a7a543ff7b1544488d19dc5ae4b50f6d14070082c827def9183ea0a9724"
+      "sha256": "3f9beb1ba3f5237577c0618cc1b9a212d2e7ffa4141e8b20bed5db4019c86faa"
     },
     {
       "path": "pages/huarong/index/index.wxss",
-      "sha256": "51e2991a0c65e96739db6377eea4051012d11db59ab8104b87353a8965f86038"
+      "sha256": "14ef44a7be53fcb7c3a65f35a40db27c34afe6dba59f24bc96302c45a85205e7"
     },
     {
       "path": "pages/huarong/rank/rank.js",
-      "sha256": "f54eea40b3edadcad433f6d8e290a666b39dffb3bc3aa9a8f014bf983da674fc"
+      "sha256": "58de43ee30a87df82f83d9d2a97f05cb321d680396ad310352ea84243ed77a8e"
     },
     {
       "path": "pages/huarong/rank/rank.json",
@@ -122,7 +122,7 @@
     },
     {
       "path": "pages/huarong/rank/rank.wxml",
-      "sha256": "36192f1cd380eb0efab448b6bcbd58e8439b124219bcc4f4947de2b53bc584fe"
+      "sha256": "2218e581176cffbcff0ec61202b92a8deb7655f0305d80ab85c72fc382d5bd4a"
     },
     {
       "path": "pages/huarong/rank/rank.wxss",
@@ -274,7 +274,7 @@
     },
     {
       "path": "utils/cloud.js",
-      "sha256": "bc234caf2f7b9b7a00c12c2b866b8caa2d7d07755c34c926f3cff63e2572d3e5"
+      "sha256": "4503a00ad24be65d663b54c4c3b6652b530ad494823305bb92c7d77b8a1ddc1c"
     },
     {
       "path": "utils/columns.js",
@@ -286,11 +286,11 @@
     },
     {
       "path": "utils/huarong.js",
-      "sha256": "bfe9d89c895adc5df7331aefdccb864077d389b039226a31c9e209c736aa54db"
+      "sha256": "82d8e6052ca741d0302d506b07538dbeb47ad0d45adad398e1c26f7b442ef2be"
     },
     {
       "path": "utils/huarongRank.js",
-      "sha256": "247560f069fa0fa7928d63999a1db084812d2f91bda70e6e4c59d313109e6676"
+      "sha256": "3f9f38242a884a54972f71e811c326263cb8ac37ef1821b731ec7094e77de750"
     },
     {
       "path": "utils/othello.js",

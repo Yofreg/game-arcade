@@ -265,9 +265,10 @@
   margin-top: 10px;
 }
 
+/* 四档难度：两列两行，比竖排四张省一截高度，320 高的窄屏也放得下 */
 .mode-card {
   box-sizing: border-box;
-  flex: 1 1 0;
+  flex: 1 1 calc(50% - 4px);
   min-width: 0;
   padding: 9px 10px;
   border: 1px solid rgba(120, 140, 200, 0.18);
@@ -284,9 +285,10 @@
 
 .mode-head {
   display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .mode-name {

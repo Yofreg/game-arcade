@@ -3,19 +3,20 @@
 // 规则很简单：n × n 的方格里放 1..n²-1，剩一格空着；点空格旁边（上下左右）的
 // 数字，它就滑进空格。把所有数字按 1、2、3… 的顺序排好即完成。
 //
-// 三种模式只差尺寸：
-//   简单 4 × 4（1–15）· 普通 5 × 5（1–24）· 困难 6 × 6（1–35）
+// 四种模式只差尺寸：
+//   简单 3 × 3（1–8）· 普通 4 × 4（1–15）· 困难 5 × 5（1–24）· 地狱 6 × 6（1–35）
 //
 // 棋盘是一维数字数组，0 表示空格，下标 = y * size + x。纯函数模块，
 // 不依赖小程序 API，便于无头测试。随机打乱只走「合法滑动」，天然保证有解。
 
 const MODES = {
-  easy: { key: 'easy', name: '简单模式', size: 4, max: 15, label: '4 × 4', desc: '1–15 归位' },
-  normal: { key: 'normal', name: '普通模式', size: 5, max: 24, label: '5 × 5', desc: '1–24 归位' },
-  hard: { key: 'hard', name: '困难模式', size: 6, max: 35, label: '6 × 6', desc: '1–35 归位' },
+  easy: { key: 'easy', name: '简单模式', size: 3, max: 8, label: '3 × 3', desc: '1–8 归位' },
+  normal: { key: 'normal', name: '普通模式', size: 4, max: 15, label: '4 × 4', desc: '1–15 归位' },
+  hard: { key: 'hard', name: '困难模式', size: 5, max: 24, label: '5 × 5', desc: '1–24 归位' },
+  hell: { key: 'hell', name: '地狱模式', size: 6, max: 35, label: '6 × 6', desc: '1–35 归位' },
 };
 
-const MODE_ORDER = ['easy', 'normal', 'hard'];
+const MODE_ORDER = ['easy', 'normal', 'hard', 'hell'];
 
 // 空格可以往哪走（等价于「某个方块朝反方向滑进来」）
 const DIRS = [
@@ -45,7 +46,7 @@ function sizeOf(mode) {
 
 // 完整的棋盘：1、2、3 … 最后是空
 function newBoard(size) {
-  const n = Math.max(2, Math.round(Number(size) || 4));
+  const n = Math.max(2, Math.round(Number(size) || 3));
   const board = [];
   for (let i = 1; i < n * n; i++) board.push(i);
   board.push(0);

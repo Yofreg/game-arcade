@@ -19,7 +19,7 @@ function isMode(mode) {
 }
 
 function bestKey(mode) {
-  return 'huarong_best_v1_' + mode;
+  return 'huarong_best_v2_' + mode;
 }
 
 function readBest(mode) {
@@ -50,8 +50,8 @@ Page({
     modes: MODES,
     mode: 'easy',
     modeName: '简单模式',
-    modeLabel: '4 × 4',
-    modeMax: 15,
+    modeLabel: '3 × 3',
+    modeMax: 8,
     bestSteps: 0,
     bestTime: '—',
     hasBest: false,
@@ -119,7 +119,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '数字华容道：4×4 / 5×5 / 6×6 三档，比步数也比用时',
+      title: '数字华容道：3×3 / 4×4 / 5×5 / 6×6 四档，比步数也比用时',
       path: '/pages/huarong/index/index',
     };
   },

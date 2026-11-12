@@ -2,7 +2,7 @@
   <view class="head" style="padding-right:{{capRight}}px;">
     <view class="head-left">
       <text class="title">排行榜</text>
-      <text class="sub">数字华容道 · 三种难度各自排名 · 步数 / 用时越少越靠前</text>
+      <text class="sub">数字华容道 · 四种难度各自排名 · 步数 / 用时越少越靠前</text>
     </view>
     <view class="head-right">
       <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>

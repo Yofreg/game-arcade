@@ -6,20 +6,27 @@
 //
 // 云端集合 huarong_rank 需要在云开发控制台新建，
 // 权限选「所有用户可读，仅创建者可读写」（否则只能读到自己那条）。
-// 文档字段：mode / steps / timeMs / at
+// 文档字段：mode / steps / timeMs / at / ver
+//
+// ver 是难度表版本的标记：3 种难度时 easy 是 4 × 4，改成 4 种后 easy 变成 3 × 3，
+// 旧记录挂在同名 mode 上会串档，所以写入带 ver=2、查询也只认 ver=2。
 
 const Cloud = require('./cloud.js');
 
 const COLLECTION = 'huarong_rank';
+const SCHEMA_VER = 2;
 const CLOUD_LIMIT = 50;
 const LOCAL_LIMIT = 20;
-const LOCAL_PREFIX = 'huarong_rank_v1_';
+const LOCAL_PREFIX = 'huarong_rank_v2_';
 
 const MODE_NAMES = {
   easy: '简单模式',
   normal: '普通模式',
   hard: '困难模式',
+  hell: '地狱模式',
 };
+
+const MODE_ORDER = ['easy', 'normal', 'hard', 'hell'];
 
 const SORT_NAMES = {
   time: '按用时',
@@ -78,7 +85,7 @@ function compareBy(sort) {
 
 function fetchCloud(mode, sort, limit) {
   return Cloud.fetch(COLLECTION, {
-    where: { mode: modeOf(mode), steps: Cloud.gt(0) },
+    where: { mode: modeOf(mode), steps: Cloud.gt(0), ver: SCHEMA_VER },
     orderBy: orderBy(sort),
     limit: limit || CLOUD_LIMIT,
   }).then(function (res) {
@@ -92,6 +99,7 @@ function addCloud(mode, entry) {
     steps: entry.steps,
     timeMs: entry.timeMs,
     at: entry.at,
+    ver: SCHEMA_VER,
   }).then(function (res) {
     return res.ok ? res.id : null;
   });
@@ -99,9 +107,9 @@ function addCloud(mode, entry) {
 
 // 全服各模式的完成局数：一次聚合拿全部模式
 function fetchDoneCloud() {
-  return Cloud.group(COLLECTION, { fields: ['mode'] }).then(function (res) {
+  return Cloud.group(COLLECTION, { fields: ['mode'], where: { ver: SCHEMA_VER } }).then(function (res) {
     if (!res.ok) return null;
-    const counts = { easy: 0, normal: 0, hard: 0 };
+    const counts = { easy: 0, normal: 0, hard: 0, hell: 0 };
     (res.list || []).forEach(function (g) {
       const key = g && g.key ? g.key : null;
       const mode = key && key.mode ? key.mode : key;
@@ -249,6 +257,7 @@ module.exports = {
   LOCAL_LIMIT: LOCAL_LIMIT,
   CLOUD_LIMIT: CLOUD_LIMIT,
   MODE_NAMES: MODE_NAMES,
+  MODE_ORDER: MODE_ORDER,
   SORT_NAMES: SORT_NAMES,
   SORTS: SORTS,
   addRecord: addRecord,

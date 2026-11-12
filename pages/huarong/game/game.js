@@ -15,7 +15,11 @@ const MODE_NAMES = {
   easy: '简单模式',
   normal: '普通模式',
   hard: '困难模式',
+  hell: '地狱模式',
 };
+
+// 格子边长上限：3 × 3 时舞台再大也不让格子撑到夸张
+const MAX_CELL = 84;
 
 Page({
   data: {
@@ -155,6 +159,8 @@ Page({
       gap = 3;
       cell = Math.floor(Math.min((usableW - gap * (size - 1)) / size, (usableH - gap * (size - 1)) / size));
     }
+    // 3 × 3 只有 9 格，铺满会大得离谱，给个上限让它居中留白
+    if (cell > MAX_CELL) cell = MAX_CELL;
     if (!(cell > 0)) cell = 24;
     this.cell = cell;
     this.gap = gap;
@@ -291,7 +297,7 @@ Page({
   },
 
   readBest() {
-    const key = 'huarong_best_v1_' + this.mode;
+    const key = 'huarong_best_v2_' + this.mode;
     let raw = null;
     try {
       raw = wx.getStorageSync(key);
@@ -315,7 +321,7 @@ Page({
       timeMs: newTime ? timeMs : prev.timeMs,
     };
     try {
-      wx.setStorageSync('huarong_best_v1_' + this.mode, best);
+      wx.setStorageSync('huarong_best_v2_' + this.mode, best);
     } catch (err) {
       /* 存储失败不影响游戏 */
     }

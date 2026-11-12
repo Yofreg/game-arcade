@@ -1,12 +1,17 @@
 const Rank = require('../../../utils/huarongRank.js');
+const C = require('../../../utils/huarong.js');
 const Safe = require('../../../utils/safe.js');
 
 // 排行榜：先选模式（tab），再选排序维度（按用时 / 按步数）
-const MODE_ORDER = ['easy', 'normal', 'hard'];
+const MODE_ORDER = C.MODE_ORDER;
 const SORT_OPTIONS = [
   { value: 'time', label: '按用时' },
   { value: 'steps', label: '按步数' },
 ];
+
+function modeLabel(mode) {
+  return C.modeInfo(mode).label;
+}
 
 function sourceLabel(source) {
   if (source === 'cloud') return '云端排行 · 全部玩家';
@@ -15,7 +20,11 @@ function sourceLabel(source) {
 }
 
 function emptyCounts() {
-  return { easy: 0, normal: 0, hard: 0 };
+  const counts = {};
+  MODE_ORDER.forEach(function (mode) {
+    counts[mode] = 0;
+  });
+  return counts;
 }
 
 Page({
@@ -23,14 +32,14 @@ Page({
     tabs: [],
     tab: 'easy',
     tabName: '简单模式',
-    tabLabel: '4 × 4',
+    tabLabel: '3 × 3',
     sorts: SORT_OPTIONS,
     sort: 'time',
     rows: [],
     top: '',
     count: 0,
     done: 0,
-    doneMap: { easy: 0, normal: 0, hard: 0 },
+    doneMap: emptyCounts(),
     doneSource: '',
     loading: true,
     failed: false,
@@ -55,16 +64,15 @@ Page({
 
     // 模式 + 排序的组合结果单独缓存，来回切不用重新请求
     this.cache = {};
-    const labels = { easy: '4 × 4', normal: '5 × 5', hard: '6 × 6' };
     const tabs = MODE_ORDER.map(function (mode) {
-      return { mode: mode, name: Rank.modeName(mode), label: labels[mode], count: 0 };
+      return { mode: mode, name: Rank.modeName(mode), label: modeLabel(mode), count: 0 };
     });
 
     this.setData({
       tabs: tabs,
       tab: focus,
       tabName: Rank.modeName(focus),
-      tabLabel: labels[focus],
+      tabLabel: modeLabel(focus),
       capRight: Safe.capsule().padRight,
     });
     this.fetchDone();
@@ -85,7 +93,7 @@ Page({
           return {
             mode: mode,
             name: Rank.modeName(mode),
-            label: { easy: '4 × 4', normal: '5 × 5', hard: '6 × 6' }[mode],
+            label: modeLabel(mode),
             count: counts[mode] || 0,
           };
         }),
@@ -147,11 +155,10 @@ Page({
   switchTab(event) {
     const mode = event.currentTarget.dataset.mode;
     if (!Rank.MODE_NAMES[mode] || mode === this.data.tab) return;
-    const labels = { easy: '4 × 4', normal: '5 × 5', hard: '6 × 6' };
     this.setData({
       tab: mode,
       tabName: Rank.modeName(mode),
-      tabLabel: labels[mode],
+      tabLabel: modeLabel(mode),
       done: (this.doneMap && this.doneMap[mode]) || 0,
       rows: [],
       top: '',
