@@ -15,6 +15,8 @@ const TIMEOUT_MS = 8000;
 
 let state = 'idle'; // idle | ready | off
 let booting = null;
+// 最近一次失败的操作/集合/原始消息（供界面显示具体原因）
+let last = { op: '', collection: '', error: '' };
 
 // ---------- 初始化 ----------
 
@@ -29,6 +31,7 @@ function init() {
     const cloud = typeof wx !== 'undefined' && wx ? wx.cloud : null;
     if (!cloud || typeof cloud.init !== 'function') {
       state = 'off';
+      last = { op: 'init', collection: '', error: 'cloud-off' };
       resolve(false);
       return;
     }
@@ -89,6 +92,43 @@ function failure(err) {
   let msg = 'unknown';
   if (err) msg = err.message ? String(err.message) : String(err);
   return { ok: false, error: msg };
+}
+
+// ---------- 失败原因留档 ----------
+// 云端失败一律降级本机，但「为什么失败」如果被吞掉，界面上只剩一句
+// 「未连接云开发」，用户没法自查（集合没建？权限不对？超时？）。
+// 这里记下最近一次失败的操作、集合和原始消息，业务层可以取出来显示。
+
+function fail(op, collection, err) {
+  const res = failure(err);
+  last = { op: op || '', collection: collection || '', error: res.error };
+  return res;
+}
+
+function lastError() {
+  return { op: last.op, collection: last.collection, error: last.error };
+}
+
+function clearLastError() {
+  last = { op: '', collection: '', error: '' };
+}
+
+// 把云开发的英文报错/错误码翻成一句能看懂的短句
+function explain(err) {
+  const msg = err ? String(err) : '';
+  if (!msg || msg === 'unknown') return '未知原因';
+  if (msg === 'cloud-off') return '未开通云开发';
+  if (msg === 'timeout') return '请求超时';
+  if (msg === 'missing-id') return '缺少记录 ID';
+  // -502005 = 集合不存在（最常见：控制台没建集合）
+  if (/-502005|collection[^,;]*not exist|collection does not exist/i.test(msg)) return '集合不存在';
+  // -502003 = 没有权限读/写该集合
+  if (/-502003|permission denied|permission.*fail|没有权限/i.test(msg)) return '集合权限不足';
+  // 环境不存在 / 环境 ID 填错 / 环境已过期
+  if (/-501001|-501000|-501002|invalid env|env.*not exist|env.*invalid/i.test(msg)) return '云环境不可用';
+  if (/-502001|database request fail/i.test(msg)) return '数据库请求失败';
+  if (/network|ERR_|request:fail|timeout of/i.test(msg)) return '网络不通';
+  return '云端报错';
 }
 
 function withTimeout(promise, ms) {
@@ -175,15 +215,17 @@ function buildWhere(where) {
 // 新增一条 → { ok, id } / { ok:false, error }
 function add(collection, data) {
   return init().then(function (on) {
-    if (!on) return failure('cloud-off');
+    if (!on) return fail('add', collection, 'cloud-off');
     try {
       const db = database();
-      if (!db) return failure('cloud-off');
+      if (!db) return fail('add', collection, 'cloud-off');
       return withTimeout(db.collection(collection).add({ data: data }), TIMEOUT_MS).then(function (res) {
         return success({ id: (res && res._id) || '' });
-      }, failure);
+      }, function (err) {
+        return fail('add', collection, err);
+      });
     } catch (err) {
-      return failure(err);
+      return fail('add', collection, err);
     }
   });
 }
@@ -192,16 +234,18 @@ function add(collection, data) {
 // 联机对局每走一手就更新自己那条房间文档
 function update(collection, id, data) {
   return init().then(function (on) {
-    if (!on) return failure('cloud-off');
-    if (!id) return failure('missing-id');
+    if (!on) return fail('update', collection, 'cloud-off');
+    if (!id) return fail('update', collection, 'missing-id');
     try {
       const db = database();
-      if (!db) return failure('cloud-off');
+      if (!db) return fail('update', collection, 'cloud-off');
       return withTimeout(db.collection(collection).doc(id).update({ data: data }), TIMEOUT_MS).then(function () {
         return success();
-      }, failure);
+      }, function (err) {
+        return fail('update', collection, err);
+      });
     } catch (err) {
-      return failure(err);
+      return fail('update', collection, err);
     }
   });
 }
@@ -209,16 +253,18 @@ function update(collection, id, data) {
 // 删除一条（按 _id）→ { ok } / { ok:false, error }
 function remove(collection, id) {
   return init().then(function (on) {
-    if (!on) return failure('cloud-off');
-    if (!id) return failure('missing-id');
+    if (!on) return fail('remove', collection, 'cloud-off');
+    if (!id) return fail('remove', collection, 'missing-id');
     try {
       const db = database();
-      if (!db) return failure('cloud-off');
+      if (!db) return fail('remove', collection, 'cloud-off');
       return withTimeout(db.collection(collection).doc(id).remove(), TIMEOUT_MS).then(function () {
         return success();
-      }, failure);
+      }, function (err) {
+        return fail('remove', collection, err);
+      });
     } catch (err) {
-      return failure(err);
+      return fail('remove', collection, err);
     }
   });
 }
@@ -228,10 +274,10 @@ function remove(collection, id) {
 function fetch(collection, options) {
   const opts = options || {};
   return init().then(function (on) {
-    if (!on) return failure('cloud-off');
+    if (!on) return fail('fetch', collection, 'cloud-off');
     try {
       const db = database();
-      if (!db) return failure('cloud-off');
+      if (!db) return fail('fetch', collection, 'cloud-off');
       let query = db.collection(collection);
       const where = buildWhere(opts.where);
       if (where) query = query.where(where);
@@ -244,9 +290,11 @@ function fetch(collection, options) {
       if (opts.limit) query = query.limit(opts.limit);
       return withTimeout(query.get(), opts.timeout || TIMEOUT_MS).then(function (res) {
         return success({ list: (res && res.data) || [] });
-      }, failure);
+      }, function (err) {
+        return fail('fetch', collection, err);
+      });
     } catch (err) {
-      return failure(err);
+      return fail('fetch', collection, err);
     }
   });
 }
@@ -257,10 +305,10 @@ function group(collection, options) {
   const opts = options || {};
   const fields = opts.fields || [];
   return init().then(function (on) {
-    if (!on) return failure('cloud-off');
+    if (!on) return fail('group', collection, 'cloud-off');
     try {
       const db = database();
-      if (!db) return failure('cloud-off');
+      if (!db) return fail('group', collection, 'cloud-off');
       const $ = db.command.aggregate;
       let id = null;
       if (fields.length) {
@@ -279,9 +327,11 @@ function group(collection, options) {
           return { key: g && g._id ? g._id : null, n: Math.floor(Number(g && g.n) || 0) };
         });
         return success({ list: list });
-      }, failure);
+      }, function (err) {
+        return fail('group', collection, err);
+      });
     } catch (err) {
-      return failure(err);
+      return fail('group', collection, err);
     }
   });
 }
@@ -298,6 +348,9 @@ module.exports = {
   remove: remove,
   fetch: fetch,
   group: group,
+  lastError: lastError,
+  clearLastError: clearLastError,
+  explain: explain,
   gt: gt,
   gte: gte,
   lt: lt,

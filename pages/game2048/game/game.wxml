@@ -1,0 +1,166 @@
+<view class="game">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
+
+    <view class="tags">
+      <text class="tag tag-amber">{{modeName}}</text>
+      <text class="tag">目标 {{modeLabel}}</text>
+      <text class="tag" wx:if="{{!narrow}}">4 × 4</text>
+    </view>
+
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">分数</text>
+        <text class="m-v">{{score}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">步数</text>
+        <text class="m-v">{{steps}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">用时</text>
+        <text class="m-v">{{timeText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <!-- 左：当前分数与个人最好 -->
+    <view class="dock dock-left">
+      <view class="score-card">
+        <text class="score-k">当前分数</text>
+        <text class="score-v">{{score}}</text>
+        <view class="score-row">
+          <text class="score-k2">最高分</text>
+          <text class="score-v2">{{bestScore > 0 ? bestScore : '—'}}</text>
+        </view>
+        <view class="score-row">
+          <text class="score-k2">最大块</text>
+          <text class="score-v2">{{maxTile > 0 ? maxTile : '—'}}</text>
+        </view>
+      </view>
+      <view class="target-chip">目标 {{modeLabel}}</view>
+    </view>
+
+    <!-- 中：棋盘（可滑动） -->
+    <view class="stage" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
+      <view class="board" style="width:{{boardW}}px;height:{{boardH}}px;">
+        <view
+          wx:for="{{cells}}"
+          wx:key="i"
+          class="cell"
+          style="left:{{item.x}}px;top:{{item.y}}px;width:{{cell}}px;height:{{cell}}px;"
+        >
+          <view
+            wx:if="{{item.v}}"
+            class="tile tile-{{item.level}} {{item.goal ? 'tile-goal' : ''}}"
+            style="font-size:{{item.fs}}px;"
+          >{{item.v}}</view>
+        </view>
+      </view>
+
+      <view class="progress-wrap" style="width:{{boardW}}px;">
+        <view class="progress-bar">
+          <view class="progress-fill" style="width:{{percent}}%;"></view>
+        </view>
+        <text class="progress-text">{{maxTile > 0 ? maxTile : 0}} / {{target}}</text>
+      </view>
+    </view>
+
+    <!-- 右：方向键 + 撤销 / 重开 -->
+    <view class="dock dock-right">
+      <view class="pad">
+        <view class="pad-col">
+          <view class="pad-key pad-empty"></view>
+          <view class="pad-key" data-dir="left" bindtap="onDir">←</view>
+          <view class="pad-key pad-empty"></view>
+        </view>
+        <view class="pad-col">
+          <view class="pad-key" data-dir="up" bindtap="onDir">↑</view>
+          <view class="pad-key pad-mid" hover-class="key-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+          <view class="pad-key" data-dir="down" bindtap="onDir">↓</view>
+        </view>
+        <view class="pad-col">
+          <view class="pad-key pad-empty"></view>
+          <view class="pad-key" data-dir="right" bindtap="onDir">→</view>
+          <view class="pad-key pad-empty"></view>
+        </view>
+      </view>
+      <view class="dock-btns">
+        <view class="key-sm" hover-class="key-hover" bindtap="undo">
+          <text class="key-glyph">↶</text>
+          <text class="key-cap">撤销</text>
+        </view>
+        <view class="key-sm" hover-class="key-hover" bindtap="restart">
+          <text class="key-glyph">↻</text>
+          <text class="key-cap">重开</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 暂停 -->
+<view class="overlay" wx:if="{{paused && !over && !exitOpen}}">
+  <view class="dialog">
+    <text class="dialog-title">已暂停</text>
+    <text class="dialog-sub">{{score}} 分 · {{steps}} 步 · 用时 {{timeText}}</text>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="togglePause">继续游戏</view>
+      <view class="dlg-btn" bindtap="restart">重新开始</view>
+      <view class="dlg-btn dlg-ghost" bindtap="leavePage">返回首页</view>
+    </view>
+  </view>
+</view>
+
+<!-- 未结束退出 -->
+<view class="overlay" wx:if="{{exitOpen && !over}}">
+  <view class="dialog">
+    <text class="dialog-title">本局还没结束</text>
+    <text class="dialog-sub">{{score}} 分 · {{steps}} 步 · 最大 {{maxTile > 0 ? maxTile : '—'}}</text>
+    <text class="save-prompt">中途退出不会计入通关统计</text>
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="onExitCancel">继续玩</view>
+      <view class="dlg-btn dlg-ghost" bindtap="leavePage">放弃并退出</view>
+    </view>
+  </view>
+</view>
+
+<!-- 结算：通关 或 无路可走 -->
+<view class="overlay" wx:if="{{over}}">
+  <view class="dialog">
+    <view class="dlg-head">
+      <text class="dialog-title">{{win ? '达成 ' + modeLabel : '无路可走'}}</text>
+      <text class="new-best" wx:if="{{isNewBest}}">新纪录</text>
+    </view>
+
+    <view class="result">
+      <view class="result-item">
+        <text class="result-v">{{finalScore}}</text>
+        <text class="result-k">得分</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{finalMax}}</text>
+        <text class="result-k">最大方块</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{finalSteps}}</text>
+        <text class="result-k">步数</text>
+      </view>
+      <view class="result-item">
+        <text class="result-v">{{finalTime}}</text>
+        <text class="result-k">用时</text>
+      </view>
+    </view>
+
+    <text class="save-prompt" wx:if="{{win}}">这一局已计入通关统计</text>
+    <text class="save-prompt" wx:else>没合出 {{modeLabel}}，不计入通关统计</text>
+    <text class="save-tip" wx:if="{{saveTip}}">{{saveTip}}</text>
+    <text class="save-warn" wx:if="{{saveError}}">云端未连通：{{saveError}}（已记在本机）</text>
+
+    <view class="dialog-actions">
+      <view class="dlg-btn dlg-primary" bindtap="onReplay">再来一局</view>
+      <view class="dlg-btn dlg-ghost" bindtap="leavePage">返回首页</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,85 @@
+<view class="page {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">‹ 游戏中心</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">MERGE · 1024 / 2048 / 4096</text>
+      <text class="title">数字合成</text>
+
+      <view class="best-card">
+        <view class="best-item">
+          <text class="best-label">最高分</text>
+          <text class="best-value">{{hasBest ? bestScore : '—'}}</text>
+        </view>
+        <view class="best-split"></view>
+        <view class="best-item">
+          <text class="best-label">最大方块</text>
+          <text class="best-value">{{bestMax > 0 ? bestMax : '—'}}</text>
+        </view>
+        <text class="best-tag">{{modeLabel}}</text>
+      </view>
+
+      <text class="section-label mine-label">我的通关</text>
+      <view class="mine">
+        <view class="mine-row" wx:for="{{myRows}}" wx:key="key">
+          <text class="mine-k">{{item.name}}</text>
+          <text class="mine-dots"></text>
+          <text class="mine-v">{{item.n}} 次</text>
+        </view>
+      </view>
+
+      <view class="spacer"></view>
+
+      <button class="start-btn" bindtap="startGame">开始游戏</button>
+      <text class="start-tip">滑动棋盘或点方向键，同数相撞就合成</text>
+    </view>
+
+    <view class="col-right">
+      <text class="section-label">难度（目标数字越大越难）</text>
+      <view class="modes">
+        <view
+          wx:for="{{modes}}"
+          wx:key="key"
+          class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <view class="mode-head">
+            <text class="mode-name">{{item.name}}</text>
+            <text class="mode-badge">{{item.badge}}</text>
+          </view>
+          <text class="mode-desc">{{item.desc}}</text>
+          <view class="mode-stat">
+            <text class="stat-k">全服</text>
+            <text class="stat-v">{{item.global}}</text>
+            <text class="stat-sep">·</text>
+            <text class="stat-k">我</text>
+            <text class="stat-v">{{item.my}}</text>
+          </view>
+        </view>
+      </view>
+
+      <text class="section-label">全服通关统计</text>
+      <view class="total-card">
+        <view class="total-main">
+          <text class="total-v">{{globalTotal}}</text>
+          <text class="total-k">次通关（三模式合计）</text>
+        </view>
+        <text class="total-mine">我 {{myTotal}} 次</text>
+        <text class="stat-source {{statSource === 'cloud' ? 'source-cloud' : 'source-local'}}">{{statSourceText}}</text>
+      </view>
+
+      <text class="hint hint-warn" wx:if="{{statError}}">云端未连通：{{statError}} · 请检查云开发集合 game2048_wins 是否已建、权限是否为「所有用户可读」</text>
+      <text class="hint" wx:else>每通关一次自动计入统计，三种模式分别计数，数字来自云端聚合</text>
+    </view>
+  </view>
+
+  <view class="footer">
+    <text class="footer-line">滑动或方向键移动全部方块 · 相同数字相撞合成两倍 · 合出目标数字即通关 · 没有空格且没有相邻同数即结束</text>
+  </view>
+</view>

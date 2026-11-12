@@ -55,6 +55,28 @@ const HUARONG_SHAPE = [
   { x: 1, y: 2, cls: 'pv-hr', label: '8' },
 ];
 
+// 数字合成：4×4 盘面上摆出几档数字，空着的格子就是空格
+const GAME2048_GRID = [
+  [2, 4, 8, 0],
+  [16, 32, 0, 0],
+  [64, 128, 0, 0],
+  [256, 512, 1024, 0],
+];
+
+function tile2048Cls(v) {
+  if (v >= 512) return 'pv-2048-d';
+  if (v >= 64) return 'pv-2048-c';
+  if (v >= 8) return 'pv-2048-b';
+  return 'pv-2048-a';
+}
+
+const GAME2048_SHAPE = [];
+GAME2048_GRID.forEach(function (row, y) {
+  row.forEach(function (v, x) {
+    if (v) GAME2048_SHAPE.push({ x: x, y: y, cls: tile2048Cls(v) });
+  });
+});
+
 function layout(shape, cols, rows) {
   return {
     blocks: shape.map(function (cell, i) {
@@ -76,6 +98,7 @@ const SNAKE_PV = layout(SNAKE_SHAPE, 5, 4);
 const OTHELLO_PV = layout(OTHELLO_SHAPE, 4, 4);
 const COLUMNS_PV = layout(COLUMNS_SHAPE, 3, 3);
 const HUARONG_PV = layout(HUARONG_SHAPE, 3, 3);
+const GAME2048_PV = layout(GAME2048_SHAPE, 4, 4);
 
 const GAMES = [
   {
@@ -113,6 +136,18 @@ const GAMES = [
     blocks: HUARONG_PV.blocks,
     pvW: HUARONG_PV.pvW,
     pvH: HUARONG_PV.pvH,
+  },
+  {
+    key: 'game2048',
+    name: '数字合成',
+    badge: '4 × 4',
+    desc: '同数相撞合成两倍，合出 1024 / 2048 / 4096。',
+    tag: '3 种难度',
+    path: '/pages/game2048/index/index',
+    chips: ['1024', '2048', '4096', '全服通关统计'],
+    blocks: GAME2048_PV.blocks,
+    pvW: GAME2048_PV.pvW,
+    pvH: GAME2048_PV.pvH,
   },
   {
     key: 'snake',
@@ -168,7 +203,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '游戏厅：俄罗斯方块 / 宝石方块 / 数字华容道 / 贪吃蛇 / 黑白棋，来玩一局',
+      title: '游戏厅：俄罗斯方块 / 宝石方块 / 数字华容道 / 数字合成 / 贪吃蛇 / 黑白棋，来玩一局',
       path: '/pages/home/home',
     };
   },

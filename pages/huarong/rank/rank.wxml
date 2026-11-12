@@ -71,6 +71,7 @@
   </view>
 
   <view class="foot">
-    <text class="foot-text">全服完成局数按模式统计 · 榜按当前排序维度取前 50 条 · 云端不可用时退回本机记录</text>
+    <text class="foot-text" wx:if="{{source === 'local' && cloudError}}">云端未连通：{{cloudError}} · 请检查云开发集合 huarong_rank 是否已建、权限是否为「所有用户可读」</text>
+    <text class="foot-text" wx:else>全服完成局数按模式统计 · 榜按当前排序维度取前 50 条 · 云端不可用时退回本机记录</text>
   </view>
 </view>

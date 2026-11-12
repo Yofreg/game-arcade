@@ -83,13 +83,30 @@ function compareBy(sort) {
 
 // ---------- 云端 ----------
 
+// 最近一次云端失败的原因（翻译成中文短句），用于界面上告知用户到底是
+// 集合没建、权限不对还是超时——只显示「未连接云开发」没法排查。
+let lastFail = '';
+
+function noteFail(err) {
+  lastFail = err ? String(err) : '';
+}
+
+function lastErrorText() {
+  return lastFail ? Cloud.explain(lastFail) : '';
+}
+
 function fetchCloud(mode, sort, limit) {
   return Cloud.fetch(COLLECTION, {
     where: { mode: modeOf(mode), steps: Cloud.gt(0), ver: SCHEMA_VER },
     orderBy: orderBy(sort),
     limit: limit || CLOUD_LIMIT,
   }).then(function (res) {
-    return res.ok ? res.list.map(normalizeDoc) : null;
+    if (!res.ok) {
+      noteFail(res.error);
+      return null;
+    }
+    noteFail('');
+    return res.list.map(normalizeDoc);
   });
 }
 
@@ -101,14 +118,21 @@ function addCloud(mode, entry) {
     at: entry.at,
     ver: SCHEMA_VER,
   }).then(function (res) {
-    return res.ok ? res.id : null;
+    if (!res.ok) {
+      noteFail(res.error);
+      return null;
+    }
+    return res.id;
   });
 }
 
 // 全服各模式的完成局数：一次聚合拿全部模式
 function fetchDoneCloud() {
   return Cloud.group(COLLECTION, { fields: ['mode'], where: { ver: SCHEMA_VER } }).then(function (res) {
-    if (!res.ok) return null;
+    if (!res.ok) {
+      noteFail(res.error);
+      return null;
+    }
     const counts = { easy: 0, normal: 0, hard: 0, hell: 0 };
     (res.list || []).forEach(function (g) {
       const key = g && g.key ? g.key : null;
@@ -182,10 +206,10 @@ function addRecord(mode, record) {
   return addCloud(mode, entry).then(function (id) {
     if (!id) {
       const local = addLocal(mode, entry);
-      return { rank: local.rank, source: 'local' };
+      return { rank: local.rank, source: 'local', errorText: lastErrorText() };
     }
     return fetchCloud(mode, 'time', CLOUD_LIMIT).then(function (list) {
-      if (!list) return { rank: 0, source: 'cloud' };
+      if (!list) return { rank: 0, source: 'cloud', errorText: lastErrorText() };
       let rank = 0;
       for (let i = 0; i < list.length; i++) {
         if (list[i].id === id) {
@@ -202,7 +226,7 @@ function fetchRows(mode, sort) {
   return fetchCloud(mode, sort, CLOUD_LIMIT).then(function (list) {
     if (!list) {
       const local = readLocal(mode).sort(compareBy(sort));
-      return { rows: toRows(local, 'local'), source: 'local' };
+      return { rows: toRows(local, 'local'), source: 'local', errorText: lastErrorText() };
     }
     return { rows: toRows(list, 'cloud'), source: 'cloud' };
   });
@@ -211,7 +235,7 @@ function fetchRows(mode, sort) {
 // 全服各模式完成局数；云端不可用时退回本机（本机只统计自己这台）
 function fetchDone() {
   return fetchDoneCloud().then(function (counts) {
-    if (!counts) return { counts: localDone(), source: 'local' };
+    if (!counts) return { counts: localDone(), source: 'local', errorText: lastErrorText() };
     return { counts: counts, source: 'cloud' };
   });
 }
@@ -267,6 +291,7 @@ module.exports = {
   localDone: localDone,
   compareBy: compareBy,
   orderBy: orderBy,
+  lastErrorText: lastErrorText,
   normalizeDoc: normalizeDoc,
   modeName: modeName,
   modeOf: modeOf,

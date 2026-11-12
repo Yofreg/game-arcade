@@ -13,9 +13,9 @@ function modeLabel(mode) {
   return C.modeInfo(mode).label;
 }
 
-function sourceLabel(source) {
+function sourceLabel(source, errorText) {
   if (source === 'cloud') return '云端排行 · 全部玩家';
-  if (source === 'local') return '本机排行 · 未连接云开发';
+  if (source === 'local') return '本机排行 · ' + (errorText || '未连接云开发');
   return '读取中…';
 }
 
@@ -45,6 +45,7 @@ Page({
     failed: false,
     source: '',
     sourceText: '读取中…',
+    cloudError: '',
     capRight: 100,
   },
 
@@ -114,12 +115,12 @@ Page({
 
     Rank.fetchRows(mode, sort).then(
       function (res) {
-        const data = { rows: res.rows || [], source: res.source || '' };
+        const data = { rows: res.rows || [], source: res.source || '', errorText: res.errorText || '' };
         self.cache[key] = data;
         self.apply(mode, sort, data);
       },
       function () {
-        const data = { rows: [], source: 'local', failed: true };
+        const data = { rows: [], source: 'local', failed: true, errorText: '读取异常' };
         self.cache[key] = data;
         self.apply(mode, sort, data);
       }
@@ -148,7 +149,8 @@ Page({
       loading: false,
       failed: !!data.failed,
       source: data.source || '',
-      sourceText: sourceLabel(data.source || ''),
+      sourceText: sourceLabel(data.source || '', data.errorText || ''),
+      cloudError: data.errorText || '',
     });
   },
 

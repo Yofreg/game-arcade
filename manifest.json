@@ -10,7 +10,7 @@
     },
     {
       "path": "app.json",
-      "sha256": "8bdd5796dc94d74b3d9e373a6ed4470a98deecf8fe6da002e5d163dd304ed134"
+      "sha256": "759d87fcbd41388e1d56747425aa7525655377d0a98690fcbb846bb9960832f4"
     },
     {
       "path": "app.wxss",
@@ -65,8 +65,40 @@
       "sha256": "8feaafa473e2a680013fb58f2d1bcff97e054c9d11d74864a5b3db6d328e9686"
     },
     {
+      "path": "pages/game2048/game/game.js",
+      "sha256": "9618cc64f6d4415878eded852f6a6269af012aa09944a8e9c7188c29eeb0f658"
+    },
+    {
+      "path": "pages/game2048/game/game.json",
+      "sha256": "23b2a742d292bb452e63b8f990d49f6c2e35460daae3de7e972185caafbad255"
+    },
+    {
+      "path": "pages/game2048/game/game.wxml",
+      "sha256": "5fd8394253bb241d89f714cd4cb89644369f3250f8621416477067bb05a2498e"
+    },
+    {
+      "path": "pages/game2048/game/game.wxss",
+      "sha256": "2fc91c20bc9406aaf46775b02d2ee2ca39ab4d983733abb3dfb05554123653c3"
+    },
+    {
+      "path": "pages/game2048/index/index.js",
+      "sha256": "b731a6dde36948808fda741707d0fa5867117d7bc75f1791e6d1594f6573da35"
+    },
+    {
+      "path": "pages/game2048/index/index.json",
+      "sha256": "a0303db0250a3fafe6bf9f7c05f6c8c42b2f6af5afce00c176986e3a509d7c3d"
+    },
+    {
+      "path": "pages/game2048/index/index.wxml",
+      "sha256": "0deb7256e4f8722e23aa55781de3a5f7829c116541a6881bbd59fa8e1f8eb8c3"
+    },
+    {
+      "path": "pages/game2048/index/index.wxss",
+      "sha256": "bf8e5ed91bdd7713ba59dfbda0a9f021c80aac9b06febd5020ee04a24909a981"
+    },
+    {
       "path": "pages/home/home.js",
-      "sha256": "d689dcf480db84b5901a6bca6be14e082685cb12ae0b83b7b4b4b7b17d60b88c"
+      "sha256": "f26e43b674dbf9b00a3443b8251c8914f1d346257a00ebe1ba9812ccab8729ad"
     },
     {
       "path": "pages/home/home.json",
@@ -74,15 +106,15 @@
     },
     {
       "path": "pages/home/home.wxml",
-      "sha256": "5c43cab86e84614fa72ff2ec647716a5142b18efd874b7a595a9b724ef646e31"
+      "sha256": "36853005820ceeed6d1e98eeab2d218d68b40074a6436c4f602d90bed561a292"
     },
     {
       "path": "pages/home/home.wxss",
-      "sha256": "f2515556b18751aa5fadfbf50b1edf1d5b5c40c6efae908d2dfdaf8bda2d3fe1"
+      "sha256": "76c10933c1095b55765aa4d6b48fa373a16a8ae75567877cb175af6dfd98c4b0"
     },
     {
       "path": "pages/huarong/game/game.js",
-      "sha256": "1664c2f5c5f8ed94863b61cc08c5654f930c534f519b37f25d61c6dea70282f8"
+      "sha256": "a2db77a191f754f55bef193ab4d0637d00c093021204b87a2c937604ca583529"
     },
     {
       "path": "pages/huarong/game/game.json",
@@ -114,7 +146,7 @@
     },
     {
       "path": "pages/huarong/rank/rank.js",
-      "sha256": "58de43ee30a87df82f83d9d2a97f05cb321d680396ad310352ea84243ed77a8e"
+      "sha256": "685fdd0f8b68d97b6c831669ea18b53e0933f7719332ba8a45b013becfe503b2"
     },
     {
       "path": "pages/huarong/rank/rank.json",
@@ -122,7 +154,7 @@
     },
     {
       "path": "pages/huarong/rank/rank.wxml",
-      "sha256": "2218e581176cffbcff0ec61202b92a8deb7655f0305d80ab85c72fc382d5bd4a"
+      "sha256": "97d8217389e7217a4c168e8382bf431a049539ce1e30a694882fe474f894a05e"
     },
     {
       "path": "pages/huarong/rank/rank.wxss",
@@ -274,7 +306,7 @@
     },
     {
       "path": "utils/cloud.js",
-      "sha256": "4503a00ad24be65d663b54c4c3b6652b530ad494823305bb92c7d77b8a1ddc1c"
+      "sha256": "6b551e19adde10d27c68804517f664d772d9037bc91cfa54f7853f5da82becae"
     },
     {
       "path": "utils/columns.js",
@@ -285,12 +317,20 @@
       "sha256": "1042a5f7edf8044569a07136f669ee837fb86bbdd1323d973cf5cc7557b32c6d"
     },
     {
+      "path": "utils/game2048.js",
+      "sha256": "3c7c0d9d274ff3c14aa48412bc5094cd17b95f5401ebcd21b63e49ee34b17f5d"
+    },
+    {
+      "path": "utils/game2048Stats.js",
+      "sha256": "35a5a8e1df9b85ee28a162c0a39fbd965baf1ef3162ec284889535dc4be60871"
+    },
+    {
       "path": "utils/huarong.js",
       "sha256": "82d8e6052ca741d0302d506b07538dbeb47ad0d45adad398e1c26f7b442ef2be"
     },
     {
       "path": "utils/huarongRank.js",
-      "sha256": "3f9f38242a884a54972f71e811c326263cb8ac37ef1821b731ec7094e77de750"
+      "sha256": "519b239709d867f3b3bfe245ee45c0cde1bec4aa25d9e90a0facd6d55b0e5e16"
     },
     {
       "path": "utils/othello.js",

@@ -15,7 +15,9 @@
     "pages/columns/rank/rank",
     "pages/huarong/index/index",
     "pages/huarong/game/game",
-    "pages/huarong/rank/rank"
+    "pages/huarong/rank/rank",
+    "pages/game2048/index/index",
+    "pages/game2048/game/game"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",

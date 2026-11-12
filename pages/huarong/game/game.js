@@ -340,14 +340,19 @@ Page({
 
   handleSaved(res, done) {
     let title = '';
+    let tip = '';
     if (res && res.source === 'cloud') {
       title = res.rank > 0 ? '已存入云端 · 第 ' + res.rank + ' 名' : '已存入云端排行榜';
+      tip = title;
     } else if (res && res.source === 'local') {
       title = res.rank > 0 ? '已存本机 · 第 ' + res.rank + ' 名' : '已存到本机';
+      // 降级到本机时把云端失败的原因一起写在面板上（toast 太窄放不下）
+      tip = res.errorText ? title + '（云端' + res.errorText + '）' : title;
     } else {
       title = '没有步数，不入榜';
+      tip = title;
     }
-    this.setData({ saveTip: title });
+    this.setData({ saveTip: tip });
     wx.showToast({ title: title, icon: 'none', duration: 1400 });
     if (typeof done !== 'function') return;
     setTimeout(done, 700);
@@ -387,7 +392,8 @@ Page({
         self.saving = false;
         self.setData({ saving: false });
         const title = res && res.rank > 0 ? '已保存 · 当前第 ' + res.rank + ' 名' : '已保存';
-        self.setData({ saveTip: title });
+        const tip = res && res.source === 'local' && res.errorText ? title + '（云端' + res.errorText + '）' : title;
+        self.setData({ saveTip: tip });
         wx.showToast({ title: title, icon: 'none', duration: 1400 });
       })
       .catch(function () {
