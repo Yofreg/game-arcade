@@ -77,6 +77,7 @@
       <view class="dlg-actions">
         <view class="dlg-btn dlg-btn-primary" hover-class="start-hover" bindtap="restart">再来一局</view>
         <view class="dlg-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
+        <view class="dlg-btn" hover-class="rank-hover" bindtap="goBack">退出</view>
       </view>
     </view>
   </view>

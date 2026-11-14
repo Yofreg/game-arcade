@@ -18,7 +18,7 @@
     },
     {
       "path": "pages/arcade/arcade.wxss",
-      "sha256": "e5b184cb73444292b44d8ce804959237342fed4789884a239796f2755a057566"
+      "sha256": "c0f18dbdc74969472d088d7b19164cde6041966408df047d15551c5fa39e0235"
     },
     {
       "path": "pages/arcade/rank.wxss",
@@ -182,11 +182,11 @@
     },
     {
       "path": "pages/jump/game/game.wxml",
-      "sha256": "b40884afd506b181ec0a30743fa2a8bf64a437de40bd80884d561d122b85ac8f"
+      "sha256": "123e1b24202baa449e898ca1a66ab2e1e0d462513597796f8bb17c3137e7058f"
     },
     {
       "path": "pages/jump/game/game.wxss",
-      "sha256": "91846561b43a2bf91ce29fb74f0a96a732ba25d02303b896289ae26831a369ff"
+      "sha256": "24c34eb0cde77f2be67f1f7b1b1a0554f318bd6f3249bd5056ae7854f9aa3e59"
     },
     {
       "path": "pages/jump/index/index.js",

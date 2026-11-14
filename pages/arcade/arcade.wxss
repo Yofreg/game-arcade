@@ -296,7 +296,11 @@
   overflow: hidden;
 }
 
+/* 顶栏压在弹窗遮罩之上：.mask 是铺满全屏的 fixed 层，
+   不提高层级的话左上角返回键会被遮罩吃掉，弹窗里又没有出口时就会「退不出去」。 */
 .topbar {
+  position: relative;
+  z-index: 6;
   display: flex;
   flex: 0 0 auto;
   box-sizing: border-box;

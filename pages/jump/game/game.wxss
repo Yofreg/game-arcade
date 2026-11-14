@@ -20,6 +20,9 @@
 
 /* ---------- 舞台 ---------- */
 
+/* 顶栏层级高于结算遮罩，这条规则在 arcade.wxss 的 .topbar 里统一定义，
+   四个游戏的对局页都吃得到。 */
+
 .stage {
   position: relative;
   flex: 1;
@@ -225,6 +228,17 @@
   border-color: transparent;
   background: linear-gradient(135deg, #fb7185, #f43f5e);
   color: #20050c;
+}
+
+/* 结算有三个按钮（再来一局 / 排行榜 / 退出），骨架里 .dlg-btn 是两列 50% 宽，
+   抄过来会折成「2 + 1」。这里改成三等分，一行放得下。
+
+   为什么非要有「退出」：.mask 是 position:fixed 铺满全屏，把顶栏的返回键盖住了，
+   弹窗里没有出口的话，玩家结束一局后只能杀掉小程序。 */
+.dlg-actions .dlg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 4px;
 }
 
 /* 两句提示各占一行：不加 display:block 时两个 text 会连成一段 */
