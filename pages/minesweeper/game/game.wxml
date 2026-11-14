@@ -1,0 +1,98 @@
+<view class="game ms">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">←</view>
+    <view class="tags">
+      <text class="tag tag-amber">{{modeName}}</text>
+      <text class="tag">{{modeLabel}}</text>
+      <text class="tag" wx:if="{{paused}}">已暂停</text>
+    </view>
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">用时</text>
+        <text class="m-v">{{timeText}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">步数</text>
+        <text class="m-v">{{steps}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <view class="dock dock-left">
+      <view class="panel">
+        <text class="panel-k">剩余雷数</text>
+        <text class="panel-v">{{minesLeft}}</text>
+        <text class="panel-sub">已插 {{flags}} 面旗</text>
+      </view>
+      <view class="panel">
+        <text class="panel-k">已翻开</text>
+        <text class="panel-v">{{opened}}</text>
+        <text class="panel-sub">共需开 {{needOpen}} 格</text>
+      </view>
+    </view>
+
+    <view class="board-wrap">
+      <view class="board" style="width:{{boardW}}px;">
+        <view
+          class="cell {{item.cls}}"
+          wx:for="{{cells}}"
+          wx:key="i"
+          style="width:{{cell}}px;height:{{cell}}px;font-size:{{fs}}px;"
+          data-i="{{item.i}}"
+          bindtap="onCellTap"
+          bindlongpress="onCellLong"
+        >{{item.text}}</view>
+      </view>
+    </view>
+
+    <view class="dock dock-right">
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
+      <text class="hint">长按插旗</text>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{paused && !dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">已暂停</text>
+        <text class="dlg-badge">计时停止</text>
+      </view>
+      <text class="dlg-tip">切到后台也会自动暂停，回来继续排雷</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="togglePause">继续</view>
+        <view class="dlg-btn" bindtap="replay">重开</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">{{dlgTitle}}</text>
+        <text class="dlg-badge" wx:if="{{dlgWin}}">通关</text>
+      </view>
+      <view class="dlg-stats">
+        <view class="dlg-stat">
+          <text class="dlg-k">用时</text>
+          <text class="dlg-v">{{dlgTime}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">步数</text>
+          <text class="dlg-v">{{dlgSteps}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">难度</text>
+          <text class="dlg-v">{{modeLabel}}</text>
+        </view>
+      </view>
+      <text class="dlg-tip">{{dlgTip}}</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="replay">再玩一局</view>
+        <view class="dlg-btn" bindtap="goBack">返回</view>
+      </view>
+    </view>
+  </view>
+</view>

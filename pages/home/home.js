@@ -77,6 +77,43 @@ GAME2048_GRID.forEach(function (row, y) {
   });
 });
 
+// 扫雷：3×3 格，一颗旗、一个数字，其余是未翻开的盖子
+const MINES_SHAPE = [];
+for (let my = 0; my < 3; my++) {
+  for (let mx = 0; mx < 3; mx++) {
+    MINES_SHAPE.push({ x: mx, y: my, cls: 'pv-ms' });
+  }
+}
+MINES_SHAPE[1] = { x: 1, y: 0, cls: 'pv-ms pv-ms-flag' };
+MINES_SHAPE[3] = { x: 0, y: 1, cls: 'pv-ms pv-ms-num', label: '2' };
+MINES_SHAPE[7] = { x: 1, y: 2, cls: 'pv-ms pv-ms-open' };
+
+// 迷宫：一条 L 形通路，终点在右下
+const MAZE_SHAPE = [
+  { x: 0, y: 0, cls: 'pv-mz' },
+  { x: 1, y: 0, cls: 'pv-mz' },
+  { x: 2, y: 0, cls: 'pv-mz-wall' },
+  { x: 0, y: 1, cls: 'pv-mz-wall' },
+  { x: 1, y: 1, cls: 'pv-mz' },
+  { x: 2, y: 1, cls: 'pv-mz-wall' },
+  { x: 0, y: 2, cls: 'pv-mz-wall' },
+  { x: 1, y: 2, cls: 'pv-mz' },
+  { x: 2, y: 2, cls: 'pv-mz pv-mz-goal' },
+];
+
+// 连连看：同色成对，三种色阶各出现两次
+const LINK_SHAPE = [
+  { x: 0, y: 0, cls: 'pv-lk pv-lk-a' },
+  { x: 1, y: 0, cls: 'pv-lk pv-lk-b' },
+  { x: 2, y: 0, cls: 'pv-lk pv-lk-c' },
+  { x: 0, y: 1, cls: 'pv-lk pv-lk-b' },
+  { x: 1, y: 1, cls: 'pv-lk pv-lk-a' },
+  { x: 2, y: 1, cls: 'pv-lk pv-lk-c' },
+  { x: 0, y: 2, cls: 'pv-lk pv-lk-d' },
+  { x: 1, y: 2, cls: 'pv-lk pv-lk-e' },
+  { x: 2, y: 2, cls: 'pv-lk pv-lk-d' },
+];
+
 function layout(shape, cols, rows) {
   return {
     blocks: shape.map(function (cell, i) {
@@ -99,6 +136,9 @@ const OTHELLO_PV = layout(OTHELLO_SHAPE, 4, 4);
 const COLUMNS_PV = layout(COLUMNS_SHAPE, 3, 3);
 const HUARONG_PV = layout(HUARONG_SHAPE, 3, 3);
 const GAME2048_PV = layout(GAME2048_SHAPE, 4, 4);
+const MINES_PV = layout(MINES_SHAPE, 3, 3);
+const MAZE_PV = layout(MAZE_SHAPE, 3, 3);
+const LINK_PV = layout(LINK_SHAPE, 3, 3);
 
 const GAMES = [
   {
@@ -173,6 +213,42 @@ const GAMES = [
     pvW: OTHELLO_PV.pvW,
     pvH: OTHELLO_PV.pvH,
   },
+  {
+    key: 'minesweeper',
+    name: '扫雷',
+    badge: '9–16 阶',
+    desc: '首点必安全，数字标出周围雷数，长按插旗。',
+    tag: '3 种难度',
+    path: '/pages/minesweeper/index/index',
+    chips: ['9×9', '12×12', '16×16', '用时榜'],
+    blocks: MINES_PV.blocks,
+    pvW: MINES_PV.pvW,
+    pvH: MINES_PV.pvH,
+  },
+  {
+    key: 'maze',
+    name: '迷宫',
+    badge: '9–17 阶',
+    desc: '从左上角走到右下角，每个迷宫只有一条通路。',
+    tag: '3 种难度',
+    path: '/pages/maze/index/index',
+    chips: ['9×9', '13×13', '17×17', '用时 / 步数'],
+    blocks: MAZE_PV.blocks,
+    pvW: MAZE_PV.pvW,
+    pvH: MAZE_PV.pvH,
+  },
+  {
+    key: 'linklink',
+    name: '连连看',
+    badge: '6–10 列',
+    desc: '两个相同图案，拐点不超过两个就能连起来。',
+    tag: '3 种难度',
+    path: '/pages/linklink/index/index',
+    chips: ['6×6', '8×6', '10×8', '自动重排'],
+    blocks: LINK_PV.blocks,
+    pvW: LINK_PV.pvW,
+    pvH: LINK_PV.pvH,
+  },
 ];
 
 Page({
@@ -203,7 +279,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '游戏厅：俄罗斯方块 / 宝石方块 / 数字华容道 / 数字合成 / 贪吃蛇 / 黑白棋，来玩一局',
+      title: '游戏厅：九个单机小游戏，扫雷、迷宫、连连看都上了',
       path: '/pages/home/home',
     };
   },

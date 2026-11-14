@@ -1,0 +1,26 @@
+@import "../../arcade/rank.wxss";
+
+/* 扫雷榜单：琥珀主色，与难度页 / 对局页保持一致 */
+.ms .tab-on {
+  border-color: rgba(251, 191, 36, 0.7);
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.ms .sp-on {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fcd34d;
+}
+
+.ms .c-on {
+  color: #fcd34d;
+}
+
+.ms .board-top {
+  color: #fcd34d;
+}
+
+.ms .mini-btn-hover {
+  border-color: rgba(251, 191, 36, 0.5);
+  background: rgba(251, 191, 36, 0.16);
+}

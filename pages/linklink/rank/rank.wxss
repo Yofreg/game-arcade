@@ -1,0 +1,26 @@
+@import "../../arcade/rank.wxss";
+
+/* 连连看榜单：薄荷主色，与难度页 / 对局页保持一致 */
+.lk .tab-on {
+  border-color: rgba(52, 211, 153, 0.7);
+  background: rgba(52, 211, 153, 0.1);
+}
+
+.lk .sp-on {
+  border-color: rgba(52, 211, 153, 0.6);
+  background: rgba(52, 211, 153, 0.14);
+  color: #6ee7b7;
+}
+
+.lk .c-on {
+  color: #6ee7b7;
+}
+
+.lk .board-top {
+  color: #6ee7b7;
+}
+
+.lk .mini-btn-hover {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(52, 211, 153, 0.16);
+}

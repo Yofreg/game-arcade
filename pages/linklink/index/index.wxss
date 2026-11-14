@@ -1,0 +1,110 @@
+@import "../../arcade/arcade.wxss";
+
+.lk .eyebrow {
+  color: #34d399;
+}
+
+.lk-orb {
+  background: rgba(52, 211, 153, 0.22);
+}
+
+.lk .best-value {
+  color: #6ee7b7;
+}
+
+.lk .best-tag {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+.lk .mode-card-on {
+  border-color: rgba(52, 211, 153, 0.7);
+  background: rgba(52, 211, 153, 0.1);
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.22);
+}
+
+.lk .mode-meta {
+  color: #6ee7b7;
+}
+
+.lk .start-btn {
+  background: linear-gradient(135deg, #34d399, #059669);
+  color: #031a12;
+}
+
+.mini-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  width: 90px;
+  margin-top: 10px;
+  gap: 3px;
+}
+
+.mini {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  border-radius: 6px;
+  background: rgba(120, 140, 200, 0.1);
+  justify-content: center;
+}
+
+.mini-t {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.k1 {
+  color: #60a5fa;
+}
+
+.k2 {
+  color: #f472b6;
+}
+
+.k3 {
+  color: #fbbf24;
+}
+
+.k4 {
+  color: #a78bfa;
+}
+
+.k5 {
+  color: #34d399;
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rule-k {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.rule-t {
+  flex: 1;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.foot-right {
+  margin-top: auto;
+}

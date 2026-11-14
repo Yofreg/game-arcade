@@ -10,11 +10,23 @@
     },
     {
       "path": "app.json",
-      "sha256": "759d87fcbd41388e1d56747425aa7525655377d0a98690fcbb846bb9960832f4"
+      "sha256": "c0233b6be0ebb35c0f9170c5f2468f1d8c1c686c767f332f44478b3a901434e7"
     },
     {
       "path": "app.wxss",
       "sha256": "9ff12786eea35edb804c60d6bacd17c58082d05487ee7f6621eac9ea9cd04215"
+    },
+    {
+      "path": "pages/arcade/arcade.wxss",
+      "sha256": "e5b184cb73444292b44d8ce804959237342fed4789884a239796f2755a057566"
+    },
+    {
+      "path": "pages/arcade/rank.wxss",
+      "sha256": "672d037a931544458048ddba33f1aa2a4ea749f2deb4ac88ea7b6377564e6ca5"
+    },
+    {
+      "path": "pages/arcade/rankPage.js",
+      "sha256": "9659a152d0b46aa7f24af0ec4b0a975303933977dfddd457ca1b682f7b123186"
     },
     {
       "path": "pages/columns/game/game.js",
@@ -98,7 +110,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "f26e43b674dbf9b00a3443b8251c8914f1d346257a00ebe1ba9812ccab8729ad"
+      "sha256": "14e4718838eae7b594c7078953534af8ed3d1bcc1f6c6ff0a6da4a67b2276966"
     },
     {
       "path": "pages/home/home.json",
@@ -106,11 +118,11 @@
     },
     {
       "path": "pages/home/home.wxml",
-      "sha256": "36853005820ceeed6d1e98eeab2d218d68b40074a6436c4f602d90bed561a292"
+      "sha256": "c72c5783e333c9dbf21e44fa0c4e1d4c14b494810e628b975b225666773330a6"
     },
     {
       "path": "pages/home/home.wxss",
-      "sha256": "76c10933c1095b55765aa4d6b48fa373a16a8ae75567877cb175af6dfd98c4b0"
+      "sha256": "89d85813dcdf698e59571ee11ca1bf7f757dd9eaa9584ae68ac7f8d34db176e8"
     },
     {
       "path": "pages/huarong/game/game.js",
@@ -159,6 +171,150 @@
     {
       "path": "pages/huarong/rank/rank.wxss",
       "sha256": "2e8930e02b44184a7460d25bdb3e0b11c2af0d47db805765b5aaa8ddaa01a59c"
+    },
+    {
+      "path": "pages/linklink/game/game.js",
+      "sha256": "55513d65d9e91c6887aaefae96a54673c962fe7819f3a09038b4b14168dadcee"
+    },
+    {
+      "path": "pages/linklink/game/game.json",
+      "sha256": "23b2a742d292bb452e63b8f990d49f6c2e35460daae3de7e972185caafbad255"
+    },
+    {
+      "path": "pages/linklink/game/game.wxml",
+      "sha256": "7b137ec8c78dd02add90acac3f274aa16029b0082797d1904ed1e51ef6fe162e"
+    },
+    {
+      "path": "pages/linklink/game/game.wxss",
+      "sha256": "afbb53e2f152e59a7af729e8e99e9300f83c01875a835371fa37dcf59e54f377"
+    },
+    {
+      "path": "pages/linklink/index/index.js",
+      "sha256": "8881532b154865dac29df7d327a7a59d62247e1e9c3297a8667c12915a6338a9"
+    },
+    {
+      "path": "pages/linklink/index/index.json",
+      "sha256": "30044495ac08e71091c2876e93c8ae47840ac665371adf39935635e093e3ccc2"
+    },
+    {
+      "path": "pages/linklink/index/index.wxml",
+      "sha256": "78c125df2328a74e420cd797edf259478f2b51bd45df0d9661b2250294d06ad2"
+    },
+    {
+      "path": "pages/linklink/index/index.wxss",
+      "sha256": "4eafdd847694148d83c5bf83b9f1126436824814e25bb58e3d078e238218591b"
+    },
+    {
+      "path": "pages/linklink/rank/rank.js",
+      "sha256": "18f6a220b7cbfdbd9947159a85025a729fb38ab230bd2f93e1f08fd9f83f8dc0"
+    },
+    {
+      "path": "pages/linklink/rank/rank.json",
+      "sha256": "7bde6bb13fdc436c5bc7d52202802c0c0ec9039a7d71be8ff51fa75f260af575"
+    },
+    {
+      "path": "pages/linklink/rank/rank.wxml",
+      "sha256": "4d9e0853efc89e4839dce17b5316802d9224755f5579381ee682f373125b6f7d"
+    },
+    {
+      "path": "pages/linklink/rank/rank.wxss",
+      "sha256": "64cbaaa0a1f907304275134590094508ce30a1af9dfeca7a022338bcaa0e2e37"
+    },
+    {
+      "path": "pages/maze/game/game.js",
+      "sha256": "107dcde37f4cd9e1be6123319f29eebaa275411ddf7ac16b451e7e65a7dbe9b5"
+    },
+    {
+      "path": "pages/maze/game/game.json",
+      "sha256": "23b2a742d292bb452e63b8f990d49f6c2e35460daae3de7e972185caafbad255"
+    },
+    {
+      "path": "pages/maze/game/game.wxml",
+      "sha256": "8cd0021fb19663db7bd8387673c218fa7d56e6c1a2abb65d83fbe202a89dd030"
+    },
+    {
+      "path": "pages/maze/game/game.wxss",
+      "sha256": "ddd4d1ca22104007e5d933daea9d0c3f43968588845ed8e97f0d4b02b8fd8976"
+    },
+    {
+      "path": "pages/maze/index/index.js",
+      "sha256": "f01b71b81c65a506bff656d546eba5bd30b510152ee374fe189d88543fe57550"
+    },
+    {
+      "path": "pages/maze/index/index.json",
+      "sha256": "7732f7208b61c3151d05fe97253d41edfa243ad2bb42238753c78cc616a10cc1"
+    },
+    {
+      "path": "pages/maze/index/index.wxml",
+      "sha256": "117ef88d93bc33619769e0d3d9aeb3b9da20fb6066b5a3ce12894f68e03bfcc6"
+    },
+    {
+      "path": "pages/maze/index/index.wxss",
+      "sha256": "5f7e1842bb44180641870566531ee7ac92b384f1170f315e8bda3748cc2e0ad2"
+    },
+    {
+      "path": "pages/maze/rank/rank.js",
+      "sha256": "6e8b92303e7ef27ce249d4c3fbb3f46a481e3d47a144ab546233e6b21a5db226"
+    },
+    {
+      "path": "pages/maze/rank/rank.json",
+      "sha256": "aa3e5be4e9178e2b40457027ac88c18ad67f3d14dc1c3e3715c53e46dc28418e"
+    },
+    {
+      "path": "pages/maze/rank/rank.wxml",
+      "sha256": "8e56fdb6e8028d5055fc5abb62cd0f898e2c6efd0e20f41fe1c70ee0814ca42b"
+    },
+    {
+      "path": "pages/maze/rank/rank.wxss",
+      "sha256": "dfa7ec4c67292b39ae6e2caf315d3d364697a175dcf096b3ac13858c113c471e"
+    },
+    {
+      "path": "pages/minesweeper/game/game.js",
+      "sha256": "c93ef1d8901b9987dc0e1c58ba64879db70d6bfa795d19f0c3d083b4104f2bfe"
+    },
+    {
+      "path": "pages/minesweeper/game/game.json",
+      "sha256": "23b2a742d292bb452e63b8f990d49f6c2e35460daae3de7e972185caafbad255"
+    },
+    {
+      "path": "pages/minesweeper/game/game.wxml",
+      "sha256": "6d0059c13eb402ecf39c072ad4cc5195a223de05a84d7efe214d5e23994f84d7"
+    },
+    {
+      "path": "pages/minesweeper/game/game.wxss",
+      "sha256": "7687749dfd1604ae4fa2b8263dbee7e8fe48c34fd7ac3d255b227d664420b46a"
+    },
+    {
+      "path": "pages/minesweeper/index/index.js",
+      "sha256": "f22f619d8bb19888cc633bc63ee798ad5c920174b65092a87e7494431c93027b"
+    },
+    {
+      "path": "pages/minesweeper/index/index.json",
+      "sha256": "56f5bb4abc4cf5b607e6c331fef071d20b85419076c39ebb6b8f8493d27fd811"
+    },
+    {
+      "path": "pages/minesweeper/index/index.wxml",
+      "sha256": "cc7fcefcbfedc0c2fa31c987fad6af64ad836d9682a0e4304fda3fb09c6336c7"
+    },
+    {
+      "path": "pages/minesweeper/index/index.wxss",
+      "sha256": "075d711e37c9aacc8bffe082e0131f1eb4e199e839256dc38411f862b8098f0d"
+    },
+    {
+      "path": "pages/minesweeper/rank/rank.js",
+      "sha256": "c567620e9900d9ed6b8f54689e349e0b01a3cf46b4c96104e8be73b3c1febe4c"
+    },
+    {
+      "path": "pages/minesweeper/rank/rank.json",
+      "sha256": "5d2af59a2630d44f0849bc933eedefac82b0d27fc8a0f2d6c7f4240de442da29"
+    },
+    {
+      "path": "pages/minesweeper/rank/rank.wxml",
+      "sha256": "3526c7b0b4af3ab3bd9bb84527c295c9efc968ce20fe5996d1cf3b2ca02c09c5"
+    },
+    {
+      "path": "pages/minesweeper/rank/rank.wxss",
+      "sha256": "6e5f70585fc70ce089388847f9910807c6b2f9fa183a3376d5879eba6e4b8440"
     },
     {
       "path": "pages/othello/game/game.js",
@@ -305,6 +461,14 @@
       "sha256": "8feaafa473e2a680013fb58f2d1bcff97e054c9d11d74864a5b3db6d328e9686"
     },
     {
+      "path": "utils/arcade.js",
+      "sha256": "2c24af5c05351984bcc04446eb5f3b3ba3b7d6baf33b39768fb5a24f94602e00"
+    },
+    {
+      "path": "utils/arcadeRank.js",
+      "sha256": "e6da47036750f22d2cd841a32296f6e7940439b2c812c29f1e4c7d040fb930ea"
+    },
+    {
       "path": "utils/cloud.js",
       "sha256": "6b551e19adde10d27c68804517f664d772d9037bc91cfa54f7853f5da82becae"
     },
@@ -331,6 +495,18 @@
     {
       "path": "utils/huarongRank.js",
       "sha256": "519b239709d867f3b3bfe245ee45c0cde1bec4aa25d9e90a0facd6d55b0e5e16"
+    },
+    {
+      "path": "utils/linklink.js",
+      "sha256": "c516e3f3b8fc61c68713a1b70aad69fede99aab6ceded24a01605d02969bf1e3"
+    },
+    {
+      "path": "utils/maze.js",
+      "sha256": "76b2b6b27dd36ba0e34dcf4b933919d5de63dedf0a6aca36388927ee28fd1dea"
+    },
+    {
+      "path": "utils/minesweeper.js",
+      "sha256": "2c9364a1a8752510857f0ac2effd1bad0a64ca3264c5ece93c2db7cd7168a719"
     },
     {
       "path": "utils/othello.js",

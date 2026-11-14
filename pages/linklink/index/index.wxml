@@ -1,0 +1,78 @@
+<view class="page lk {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a lk-orb"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">← 游戏中心</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">LINK · 3 档</text>
+      <text class="title">连连看</text>
+      <text class="sub">两个相同图案，拐点不超过两个就能连</text>
+
+      <view class="best-card">
+        <view class="best-item">
+          <text class="best-label">最快用时</text>
+          <text class="best-value">{{bestTime}}</text>
+        </view>
+        <view class="best-split"></view>
+        <view class="best-item">
+          <text class="best-label">最少步数</text>
+          <text class="best-value">{{bestSteps ? bestSteps : '—'}}</text>
+        </view>
+        <text class="best-tag">{{modeLabel}}</text>
+      </view>
+
+      <view class="mini-wrap">
+        <view class="mini" wx:for="{{mini}}" wx:key="index">
+          <text class="mini-t {{item.k}}">{{item.s}}</text>
+        </view>
+      </view>
+
+      <view class="actions">
+        <view class="start-btn" hover-class="start-hover" bindtap="startGame">开始消除</view>
+        <view class="rank-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
+      </view>
+      <view class="foot">点两个相同的图案，连线拐点最多两个</view>
+    </view>
+
+    <view class="col-right">
+      <view class="section-label">选择难度</view>
+      <view class="modes">
+        <view
+          class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
+          wx:for="{{modes}}"
+          wx:key="key"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <view class="mode-head">
+            <text class="mode-name">{{item.name}}</text>
+            <text class="mode-badge">{{item.badge}}</text>
+          </view>
+          <text class="mode-desc">{{item.desc}}</text>
+          <text class="mode-meta">{{item.pairs}} 对</text>
+        </view>
+      </view>
+
+      <view class="section-label">规则</view>
+      <view class="rules">
+        <view class="rule">
+          <text class="rule-k">1</text>
+          <text class="rule-t">两块之间可以直线连，或拐一到两个弯</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">2</text>
+          <text class="rule-t">允许绕到棋盘外面一圈走</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">3</text>
+          <text class="rule-t">无解时自动重排，也可以手动重排（+2 步）</text>
+        </view>
+      </view>
+      <view class="foot foot-right">全部消完即通关 · 比用时也比步数</view>
+    </view>
+  </view>
+</view>

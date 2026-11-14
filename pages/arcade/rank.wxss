@@ -1,0 +1,285 @@
+/* 排行榜页的基础版式。
+   三个游戏各有自己的榜单页（pages/<game>/rank），各自 @import 本文件后，
+   再按主色覆盖 tab / 排序 / 高亮几处（扫雷琥珀、迷宫紫、连连看薄荷）。
+   与 arcade.wxss 分开：那个是三页共用的难度页/对局页骨架，这个是榜单专用。 */
+
+.page {
+  box-sizing: border-box;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  padding: 10px 16px;
+  padding-left: calc(16px + env(safe-area-inset-left));
+  padding-right: calc(16px + env(safe-area-inset-right));
+  overflow: hidden;
+  background: radial-gradient(120% 120% at 40% 0%, #16233a 0%, #0b0d18 55%, #08090f 100%);
+}
+
+.head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.head-left {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  color: #f4f7ff;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.sub {
+  margin-top: 2px;
+  color: #7f8aad;
+  font-size: 9.5px;
+}
+
+.head-right {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.source-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.source-cloud {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+.source-local {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+}
+
+.mini-btn {
+  display: flex;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid rgba(120, 140, 200, 0.24);
+  border-radius: 8px;
+  background: rgba(24, 29, 52, 0.8);
+  color: #cfd7f5;
+  font-size: 10px;
+}
+
+.mini-btn-hover {
+  background: rgba(34, 211, 238, 0.16);
+  border-color: rgba(34, 211, 238, 0.5);
+}
+
+/* 难度 tab：等分，三档 */
+.tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tab {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 6px;
+  border: 1px solid rgba(120, 140, 200, 0.16);
+  border-radius: 10px;
+  background: rgba(22, 27, 48, 0.7);
+  min-width: 0;
+}
+
+.tab-on {
+  border-color: rgba(34, 211, 238, 0.7);
+  background: rgba(34, 211, 238, 0.12);
+}
+
+.tab-name {
+  color: #dfe6ff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tab-meta {
+  margin-top: 1px;
+  color: #7f8aad;
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.back-btn {
+  flex: 0 0 52px;
+  height: 34px;
+}
+
+.sortbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sp {
+  padding: 3px 10px;
+  border: 1px solid rgba(120, 140, 200, 0.2);
+  border-radius: 999px;
+  color: #8b96b8;
+  font-size: 10px;
+}
+
+.sp-on {
+  border-color: rgba(34, 211, 238, 0.6);
+  background: rgba(34, 211, 238, 0.14);
+  color: #a5f3fc;
+}
+
+.done {
+  margin-left: auto;
+  color: #7f8aad;
+  font-size: 9.5px;
+}
+
+.board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 12px;
+  background: rgba(16, 20, 36, 0.82);
+  min-height: 0;
+}
+
+.board-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.board-name {
+  color: #dfe6ff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.board-top {
+  margin-left: 2px;
+  color: #67e8f9;
+  font-size: 9.5px;
+}
+
+.board-top-none {
+  color: #6e7899;
+}
+
+.board-count {
+  margin-left: auto;
+  color: #6e7899;
+  font-size: 9px;
+}
+
+.th {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-top: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(120, 140, 200, 0.12);
+  color: #6e7899;
+  font-size: 9px;
+}
+
+.tr {
+  display: flex;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(120, 140, 200, 0.06);
+  font-size: 10.5px;
+}
+
+.c-rank {
+  flex: 0 0 44px;
+}
+
+.c-time {
+  flex: 1 1 0;
+  text-align: center;
+}
+
+.c-steps {
+  flex: 1 1 0;
+  text-align: center;
+}
+
+.c-date {
+  flex: 1.2 1 0;
+  text-align: center;
+}
+
+.c-on {
+  color: #67e8f9;
+}
+
+.rank-no {
+  color: #8b96b8;
+  font-weight: 600;
+}
+
+.tr-top .rank-no {
+  color: #fbbf24;
+}
+
+.list {
+  flex: 1;
+  height: 0;
+  /* 行数多时只在列表内部滚动，绝不能盖到下面的说明文字上 */
+  overflow: hidden;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding-top: 18px;
+}
+
+.empty-t {
+  color: #8b96b8;
+  font-size: 12px;
+}
+
+.empty-s {
+  margin-top: 3px;
+  color: #5f6b8c;
+  font-size: 9.5px;
+}
+
+.foot {
+  flex: 0 0 auto;
+  padding-top: 5px;
+  text-align: center;
+}
+
+.foot-text {
+  color: #5f6b8c;
+  font-size: 8.5px;
+  line-height: 1.4;
+}

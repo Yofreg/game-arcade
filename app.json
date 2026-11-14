@@ -17,7 +17,16 @@
     "pages/huarong/game/game",
     "pages/huarong/rank/rank",
     "pages/game2048/index/index",
-    "pages/game2048/game/game"
+    "pages/game2048/game/game",
+    "pages/minesweeper/index/index",
+    "pages/minesweeper/game/game",
+    "pages/minesweeper/rank/rank",
+    "pages/maze/index/index",
+    "pages/maze/game/game",
+    "pages/maze/rank/rank",
+    "pages/linklink/index/index",
+    "pages/linklink/game/game",
+    "pages/linklink/rank/rank"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",

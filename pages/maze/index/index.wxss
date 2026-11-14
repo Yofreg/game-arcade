@@ -1,0 +1,91 @@
+@import "../../arcade/arcade.wxss";
+
+.mz .eyebrow {
+  color: #a78bfa;
+}
+
+.mz-orb {
+  background: rgba(167, 139, 250, 0.26);
+}
+
+.mz .best-value {
+  color: #c4b5fd;
+}
+
+.mz .best-tag {
+  background: rgba(167, 139, 250, 0.16);
+  color: #c4b5fd;
+}
+
+.mz .mode-card-on {
+  border-color: rgba(167, 139, 250, 0.7);
+  background: rgba(167, 139, 250, 0.1);
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.22);
+}
+
+.mz .mode-meta {
+  color: #c4b5fd;
+}
+
+.mz .start-btn {
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  color: #120626;
+}
+
+.mini-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  width: 90px;
+  margin-top: 10px;
+  gap: 3px;
+}
+
+.mini {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  background: rgba(120, 140, 200, 0.1);
+}
+
+.mini-path {
+  background: rgba(167, 139, 250, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.4);
+}
+
+.mini-goal {
+  background: rgba(167, 139, 250, 0.62);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rule-k {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(167, 139, 250, 0.18);
+  color: #a78bfa;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.rule-t {
+  flex: 1;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.foot-right {
+  margin-top: auto;
+}
