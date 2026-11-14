@@ -158,7 +158,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "b33108eb80f020243c6b01eb768617d6260d4c07673e091cd971cf91a21d5d02"
+      "sha256": "d2fa998224345709511cf96be5f2ddbf383b61316ff4d95941fe8e248d713b38"
     },
     {
       "path": "pages/home/home.json",
@@ -166,11 +166,11 @@
     },
     {
       "path": "pages/home/home.wxml",
-      "sha256": "79c7b39384d8abe84d52e9f61b8602ef50cfe751d5a056f4fbdb939c9e65a03b"
+      "sha256": "5c2fe32be0232a22bfb6b434473f50a9202c040c03bc8fa723f4f5239637697f"
     },
     {
       "path": "pages/home/home.wxss",
-      "sha256": "08eb57171a3d1a52acc666842801af34fb52e1bfd9c3a33d1593098faf15ff5e"
+      "sha256": "0d46444c3761530f7874808f9301166642b3cd046b823269e09dcd856d05135f"
     },
     {
       "path": "pages/huarong/game/game.js",

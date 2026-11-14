@@ -1,6 +1,7 @@
 const Safe = require('../../utils/safe.js');
 
-const BLOCK = 10; // 预览格子步长（块本身 9px，留 1px 间隙；十张卡时整体要小一号）
+const BLOCK = 10; // 小预览格子步长（块本身 9px，留 1px 间隙），右侧详情栏用 BLOCK_LG
+const BLOCK_LG = 22; // 详情栏里的大预览：块本身 21px，4×4 的盘面 88px，装进 118 的底板刚好
 
 // 预览用的小图案：手工摆几个格子，比放图片轻，也不会有加载失败
 const TETRIS_SHAPE = [
@@ -144,185 +145,208 @@ const SUDOKU_SHAPE = SUDOKU_DEMO.map(function (v, i) {
   };
 });
 
-function layout(shape, cols, rows) {
+// 每个游戏在列表里的位置只由这份表决定；预览图案的列数 / 行数也一起登记
+const SHAPES = {
+  tetris: [TETRIS_SHAPE, 4, 3],
+  columns: [COLUMNS_SHAPE, 3, 3],
+  huarong: [HUARONG_SHAPE, 3, 3],
+  game2048: [GAME2048_SHAPE, 4, 4],
+  snake: [SNAKE_SHAPE, 5, 4],
+  othello: [OTHELLO_SHAPE, 4, 4],
+  minesweeper: [MINES_SHAPE, 3, 3],
+  maze: [MAZE_SHAPE, 3, 3],
+  linklink: [LINK_SHAPE, 3, 3],
+  jump: [JUMP_SHAPE, 3, 3],
+  breakout: [BREAK_SHAPE, 4, 3],
+  sudoku: [SUDOKU_SHAPE, 4, 4],
+};
+
+function layout(shape, cols, rows, block) {
+  const step = block || BLOCK;
   return {
     blocks: shape.map(function (cell, i) {
       return {
         i: i,
-        left: cell.x * BLOCK,
-        top: cell.y * BLOCK,
+        left: cell.x * step,
+        top: cell.y * step,
         cls: cell.cls,
         label: cell.label || '',
       };
     }),
-    pvW: cols * BLOCK,
-    pvH: rows * BLOCK,
+    pvW: cols * step,
+    pvH: rows * step,
   };
 }
 
-const TETRIS_PV = layout(TETRIS_SHAPE, 4, 3);
-const SNAKE_PV = layout(SNAKE_SHAPE, 5, 4);
-const OTHELLO_PV = layout(OTHELLO_SHAPE, 4, 4);
-const COLUMNS_PV = layout(COLUMNS_SHAPE, 3, 3);
-const HUARONG_PV = layout(HUARONG_SHAPE, 3, 3);
-const GAME2048_PV = layout(GAME2048_SHAPE, 4, 4);
-const MINES_PV = layout(MINES_SHAPE, 3, 3);
-const MAZE_PV = layout(MAZE_SHAPE, 3, 3);
-const LINK_PV = layout(LINK_SHAPE, 3, 3);
-const JUMP_PV = layout(JUMP_SHAPE, 3, 3);
-const BREAK_PV = layout(BREAK_SHAPE, 4, 3);
-const SUDOKU_PV = layout(SUDOKU_SHAPE, 4, 4);
+// 主题色要按不同透明度用几次（选中底色、描边、光晕），这里统一转成 rgba
+function hexRgba(hex, alpha) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+}
 
-const GAMES = [
+const GAME_DEFS = [
   {
     key: 'tetris',
     name: '俄罗斯方块',
+    acc: '#22d3ee',
     badge: '24 × 15',
-    desc: '经典、异形、疯狂、上爬四种玩法，各自独立排行。',
+    desc: '经典、异形、疯狂、上爬四种玩法，各自排行。',
     tag: '4 种模式',
     path: '/pages/tetris/index/index',
     chips: ['经典', '娱乐', '疯狂', '搞笑', '倍数分榜'],
-    blocks: TETRIS_PV.blocks,
-    pvW: TETRIS_PV.pvW,
-    pvH: TETRIS_PV.pvH,
   },
   {
     key: 'columns',
     name: '宝石方块',
+    acc: '#a855f7',
     badge: '20 × 12',
-    desc: '两颗一组下落，横竖三颗同色即消，彩虹可顶任意色。',
+    desc: '两颗一组下落，三颗同色即消，彩虹万能。',
     tag: '3 种模式',
     path: '/pages/columns/index/index',
     chips: ['经典', '娱乐 15 颗', '疯狂石头'],
-    blocks: COLUMNS_PV.blocks,
-    pvW: COLUMNS_PV.pvW,
-    pvH: COLUMNS_PV.pvH,
   },
   {
     key: 'huarong',
     name: '数字华容道',
+    acc: '#fbbf24',
     badge: '3–6 阶',
     desc: '滑动数字把 1、2、3… 归位，比步数也比用时。',
     tag: '4 种难度',
     path: '/pages/huarong/index/index',
     chips: ['3×3', '4×4', '5×5', '6×6', '步数 / 用时'],
-    blocks: HUARONG_PV.blocks,
-    pvW: HUARONG_PV.pvW,
-    pvH: HUARONG_PV.pvH,
   },
   {
     key: 'game2048',
     name: '数字合成',
+    acc: '#fb923c',
     badge: '4 × 4',
-    desc: '同数相撞合成两倍，合出 1024 / 2048 / 4096。',
+    desc: '同数相撞合成两倍，一路合到 4096。',
     tag: '3 种难度',
     path: '/pages/game2048/index/index',
     chips: ['1024', '2048', '4096', '全服通关统计'],
-    blocks: GAME2048_PV.blocks,
-    pvW: GAME2048_PV.pvW,
-    pvH: GAME2048_PV.pvH,
   },
   {
     key: 'snake',
     name: '贪吃蛇',
+    acc: '#4ade80',
     badge: '24 × 24',
     desc: '吃食物越吃越长，穿墙、柱子、加速四种吃法。',
     tag: '4 种模式',
     path: '/pages/snake/index/index',
     chips: ['经典', '娱乐', '快乐', '1/1.2/1.5/2 倍速'],
-    blocks: SNAKE_PV.blocks,
-    pvW: SNAKE_PV.pvW,
-    pvH: SNAKE_PV.pvH,
   },
   {
     key: 'othello',
     name: '黑白棋',
+    acc: '#cbd5e1',
     badge: '8 × 8',
     desc: '夹住就翻面，人机三档，也能和好友联机。',
     tag: 'AI / 联机',
     path: '/pages/othello/index/index',
     chips: ['人机对战', '同屏双人', '联机对战'],
-    blocks: OTHELLO_PV.blocks,
-    pvW: OTHELLO_PV.pvW,
-    pvH: OTHELLO_PV.pvH,
   },
   {
     key: 'minesweeper',
     name: '扫雷',
+    acc: '#f87171',
     badge: '9–16 阶',
     desc: '首点必安全，数字标出周围雷数，长按插旗。',
     tag: '3 种难度',
     path: '/pages/minesweeper/index/index',
     chips: ['9×9', '12×12', '16×16', '用时榜'],
-    blocks: MINES_PV.blocks,
-    pvW: MINES_PV.pvW,
-    pvH: MINES_PV.pvH,
   },
   {
     key: 'maze',
     name: '迷宫',
+    acc: '#818cf8',
     badge: '9–17 阶',
     desc: '从左上角走到右下角，每个迷宫只有一条通路。',
     tag: '3 种难度',
     path: '/pages/maze/index/index',
     chips: ['9×9', '13×13', '17×17', '用时 / 步数'],
-    blocks: MAZE_PV.blocks,
-    pvW: MAZE_PV.pvW,
-    pvH: MAZE_PV.pvH,
   },
   {
     key: 'linklink',
     name: '连连看',
+    acc: '#2dd4bf',
     badge: '6–10 列',
     desc: '两个相同图案，拐点不超过两个就能连起来。',
     tag: '3 种难度',
     path: '/pages/linklink/index/index',
     chips: ['6×6', '8×6', '10×8', '自动重排'],
-    blocks: LINK_PV.blocks,
-    pvW: LINK_PV.pvW,
-    pvH: LINK_PV.pvH,
   },
   {
     key: 'jump',
     name: '跳一跳',
+    acc: '#fb7185',
     badge: '1–6 秒',
     desc: '按住蓄力，松手起跳，差得越少分越高。',
     tag: '分数榜',
     path: '/pages/jump/index/index',
     chips: ['30 / 20 / 10 分', '全服分数榜'],
-    blocks: JUMP_PV.blocks,
-    pvW: JUMP_PV.pvW,
-    pvH: JUMP_PV.pvH,
   },
   {
     key: 'breakout',
     name: '打砖块',
+    acc: '#38bdf8',
     badge: '3 档',
     desc: '拖动挡板接住小球，打光一层砖就进下一关。',
     tag: '分数榜',
     path: '/pages/breakout/index/index',
     chips: ['轻松', '标准', '挑战', '分数榜'],
-    blocks: BREAK_PV.blocks,
-    pvW: BREAK_PV.pvW,
-    pvH: BREAK_PV.pvH,
   },
   {
     key: 'sudoku',
     name: '数独',
+    acc: '#a3e635',
     badge: '4–9 阶',
     desc: '每行每列每宫都不重复，题目保证唯一解。',
     tag: '用时榜',
     path: '/pages/sudoku/index/index',
     chips: ['4×4', '6×6', '9×9', '用时榜'],
-    blocks: SUDOKU_PV.blocks,
-    pvW: SUDOKU_PV.pvW,
-    pvH: SUDOKU_PV.pvH,
   },
 ];
+
+// 小预览尺寸也一并留着（列表行太矮放不下图案，但尺寸字段有测试与后续复用），大预览给右侧详情栏
+const GAMES = GAME_DEFS.map(function (def, i) {
+  const s = SHAPES[def.key];
+  const small = layout(s[0], s[1], s[2], BLOCK);
+  const big = layout(s[0], s[1], s[2], BLOCK_LG);
+  return {
+    key: def.key,
+    name: def.name,
+    badge: def.badge,
+    desc: def.desc,
+    tag: def.tag,
+    path: def.path,
+    chips: def.chips,
+    acc: def.acc,
+    no: (i + 1 < 10 ? '0' : '') + (i + 1),
+    // 选中态几处着色都在 js 里拼好，模板里只剩 {{sel === i ? item.xxx : ''}}
+    rowSel: 'background:' + hexRgba(def.acc, 0.11) + ';box-shadow:inset 0 0 0 1px ' + hexRgba(def.acc, 0.4) + ';',
+    barSel: 'background:' + def.acc + ';',
+    txtSel: 'color:' + def.acc + ';',
+    soft: hexRgba(def.acc, 0.1),
+    line: hexRgba(def.acc, 0.45),
+    blocks: small.blocks,
+    pvW: small.pvW,
+    pvH: small.pvH,
+    blocksLg: big.blocks,
+    pvWLg: big.pvW,
+    pvHLg: big.pvH,
+  };
+});
+
+const SEL_KEY = 'home_sel_v1';
 
 Page({
   data: {
     games: GAMES,
+    sel: 0,
+    cur: GAMES[0],
     capRight: 100,
     narrow: false,
   },
@@ -332,14 +356,44 @@ Page({
     this.setData({
       capRight: cap.padRight,
       narrow: cap.width < 620,
+      sel: 0,
+      cur: GAMES[0],
     });
+    // 上次看到哪个游戏，回来还停在哪一行（存档只是锦上添花，读不到就算了）
+    let saved = null;
+    try {
+      saved = wx.getStorageSync(SEL_KEY);
+    } catch (e) {
+      saved = null;
+    }
+    if (saved) {
+      const i = GAMES.findIndex(function (g) {
+        return g.key === saved;
+      });
+      if (i > 0) this.setData({ sel: i, cur: GAMES[i] });
+    }
   },
 
-  openGame(event) {
-    const url = event.currentTarget.dataset.url;
-    if (!url) return;
+  // 左侧点一行：只换右边的内容，不跳页
+  pickGame(event) {
+    const ds = (event && event.currentTarget && event.currentTarget.dataset) || {};
+    const i = Number(ds.i);
+    if (!(i >= 0) || i >= GAMES.length) return;
+    if (i === this.data.sel) return;
+    this.setData({ sel: i, cur: GAMES[i] });
+    try {
+      wx.setStorageSync(SEL_KEY, GAMES[i].key);
+    } catch (e) {
+      // 存不进去不影响使用
+    }
+  },
+
+  // 右侧按钮：进当前选中的那个游戏
+  enterGame() {
+    const cur = this.data.cur;
+    if (!cur || !cur.path) return;
     wx.navigateTo({
-      url: url,
+      url: cur.path,
       fail() {
         wx.showToast({ title: '打开失败，请重试', icon: 'none' });
       },

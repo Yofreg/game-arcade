@@ -8,48 +8,65 @@
       <text class="eyebrow">MINI GAME HUB</text>
       <text class="title">游戏厅</text>
     </view>
-    <text class="head-sub" wx:if="{{!narrow}}">十二个小游戏 · 各自存档，互不影响</text>
+    <text class="head-sub" wx:if="{{!narrow}}">十二个小游戏 · 左边挑，右边进</text>
   </view>
 
-  <view class="cards">
-    <view
-      wx:for="{{games}}"
-      wx:key="key"
-      class="card card-{{item.key}}"
-      hover-class="card-hover"
-      data-url="{{item.path}}"
-      bindtap="openGame"
-    >
-      <view class="card-top">
-        <view class="preview" style="width:{{item.pvW}}px;height:{{item.pvH}}px;">
-          <view
-            wx:for="{{item.blocks}}"
-            wx:for-item="b"
-            wx:key="i"
-            class="pv-block {{b.cls}}"
-            style="left:{{b.left}}px;top:{{b.top}}px;"
-          >
-            <text class="pv-label" wx:if="{{b.label}}">{{b.label}}</text>
-          </view>
-        </view>
-
-        <view class="card-info">
-          <view class="card-head">
-            <text class="card-name">{{item.name}}</text>
-            <text class="card-badge">{{item.badge}}</text>
-          </view>
-          <text class="card-desc">{{item.desc}}</text>
-        </view>
-      </view>
-
-      <view class="card-foot">
-        <text class="card-tag">{{item.tag}}</text>
-        <text class="card-go">进入 ›</text>
+  <view class="body">
+    <!-- 左：游戏名列表，点一行只换右边的内容 -->
+    <view class="list">
+      <view
+        wx:for="{{games}}"
+        wx:key="key"
+        class="item {{sel === index ? 'item-on' : ''}}"
+        style="{{sel === index ? item.rowSel : ''}}"
+        hover-class="item-hover"
+        data-i="{{index}}"
+        bindtap="pickGame"
+      >
+        <view class="item-bar" style="{{sel === index ? item.barSel : ''}}"></view>
+        <text class="item-no" style="{{sel === index ? item.txtSel : ''}}">{{item.no}}</text>
+        <text class="item-name" style="{{sel === index ? item.txtSel : ''}}">{{item.name}}</text>
+        <text class="item-go">›</text>
       </view>
     </view>
-  </view>
 
-  <view class="footer">
-    <text class="footer-line">先选游戏，再挑模式与速度开始</text>
+    <!-- 右：选中游戏的图案、介绍、进入按钮 -->
+    <view class="detail" style="border-color:{{cur.line}}">
+      <view class="d-main">
+        <view class="plate" style="background:{{cur.soft}};box-shadow:inset 0 0 0 1px {{cur.line}};">
+          <view class="preview preview-lg" style="width:{{cur.pvWLg}}px;height:{{cur.pvHLg}}px;">
+            <view
+              wx:for="{{cur.blocksLg}}"
+              wx:for-item="b"
+              wx:key="i"
+              class="pv-block pv-block-lg {{b.cls}}"
+              style="left:{{b.left}}px;top:{{b.top}}px;"
+            >
+              <text class="pv-label pv-label-lg" wx:if="{{b.label}}">{{b.label}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="d-info">
+          <view class="d-head">
+            <text class="d-name" style="color:{{cur.acc}}">{{cur.name}}</text>
+            <text class="d-badge">{{cur.badge}}</text>
+            <text class="d-tag" style="color:{{cur.acc}};background:{{cur.soft}};">{{cur.tag}}</text>
+          </view>
+          <text class="d-desc">{{cur.desc}}</text>
+          <view class="d-chips">
+            <text class="chip" wx:for="{{cur.chips}}" wx:for-item="c" wx:key="*this">{{c}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="d-foot">
+        <text class="d-note">进去之后再选模式与难度</text>
+        <view class="d-btn" hover-class="d-btn-hover" bindtap="enterGame" style="background:{{cur.acc}};">
+          <text class="d-btn-txt">进入游戏</text>
+          <text class="d-btn-arrow">›</text>
+        </view>
+      </view>
+    </view>
   </view>
 </view>
