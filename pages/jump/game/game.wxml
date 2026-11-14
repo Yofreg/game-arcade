@@ -2,9 +2,10 @@
   <view class="topbar" style="padding-right:{{capRight}}px;">
     <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
     <view class="tags">
-      <text class="tag tag-accent">跳一跳</text>
-      <text class="tag">目标 {{holdTip}}s</text>
-      <text class="tag">板长 {{plateTip}}s</text>
+      <!-- 玩家最需要扫一眼的是目标秒数，所以高亮给它，游戏名退成普通灰；
+           板长在板子下面已经标了，顶栏不再重复 -->
+      <text class="tag">跳一跳</text>
+      <text class="tag tag-accent">目标 {{holdTip}}s</text>
     </view>
     <view class="metrics">
       <view class="metric">
@@ -23,21 +24,43 @@
   </view>
 
   <view class="stage" bindtouchstart="onDown" bindtouchend="onUp" bindtouchcancel="onUp">
-    <view class="ground"></view>
+    <!-- 远景：两团光晕 + 几点星 + 两层山影。板子只占左下角，右边大片留白靠这些填成夜景 -->
+    <view class="glow glow-a"></view>
+    <view class="glow glow-b"></view>
+    <view class="star s1"></view>
+    <view class="star s2"></view>
+    <view class="star s3"></view>
+    <view class="star s4"></view>
+    <view class="star s5"></view>
+    <view class="star s6"></view>
+    <view class="moon"></view>
+    <view class="hill hill-a"></view>
+    <view class="hill hill-b"></view>
+
+    <!-- 地面：地平线以下铺一层渐变 + 竖向网格，板子站在线上而不是浮在半空 -->
+    <view class="floor"></view>
 
     <view class="plat" style="left:{{x1}}px;width:{{w1}}px;"></view>
     <view class="plat plat-next" style="left:{{x2}}px;width:{{w2}}px;"></view>
+    <!-- 目标板上的「30 分区」：时间差 ≤ 0.10 秒的那一段，宽度 = 0.2 × 每秒像素 -->
+    <view class="core" style="left:{{x2}}px;width:{{w2}}px;">
+      <view class="core-band" style="width:{{coreW}}px;"></view>
+    </view>
     <view class="plat-label" style="left:{{x2}}px;width:{{w2}}px;">{{plateTip}}s</view>
 
     <view class="goal" style="left:{{goalX}}px;">
       <text class="goal-v">{{holdTip}}</text>
       <text class="goal-k">目标秒数</text>
+      <view class="goal-arrow"></view>
     </view>
 
     <view
       class="hero {{pressing ? 'hero-press' : ''}} {{flying ? 'hero-fly' : ''}} {{fallen ? 'hero-fall' : ''}}"
       style="left:{{heroX}}px;"
-    ></view>
+    >
+      <view class="eye eye-l"></view>
+      <view class="eye eye-r"></view>
+    </view>
 
     <view class="pop" wx:if="{{pop}}">{{pop}}</view>
 
@@ -46,10 +69,11 @@
       <view class="power">
         <view class="power-bar" style="width:{{power}}%;"></view>
       </view>
+      <text class="hud-max">6s</text>
     </view>
   </view>
 
-  <view class="hint">{{pressing ? '松手起跳' : '长按屏幕蓄力，松手起跳'}}</view>
+  <view class="hint">{{pressing ? '松手起跳' : '长按蓄力，松手起跳 · 踩中白条正中得 30 分'}}</view>
 
   <view class="mask" wx:if="{{dlgOpen}}">
     <view class="dialog">

@@ -2,10 +2,13 @@
 
 /* 跳一跳对局页：一条侧视的地平线，两块板，一个小人。
    判定只看时间差，但落点坐标是用同一个比例算出来的，
-   所以「看起来站在板上」和「判定没掉下去」永远一致。 */
+   所以「看起来站在板上」和「判定没掉下去」永远一致。
+
+   画面分三层，从后往前：远景（光晕 / 星 / 山影）→ 地面（地平线 + 网格）→ 板子与小人不远处。
+   原来只有一块板浮在空处，右侧一大片黑，所以这一版重点补「纵深」。 */
 
 .game {
-  background: radial-gradient(120% 120% at 50% 0%, #241a2a 0%, #0d0b14 60%, #08090f 100%);
+  background: radial-gradient(120% 90% at 50% -10%, #2b1f36 0%, #121020 48%, #08090f 100%);
 }
 
 .tag-accent {
@@ -31,84 +34,275 @@
   overflow: hidden;
 }
 
-.ground {
+/* ---------- 远景 ---------- */
+
+.glow {
   position: absolute;
-  right: 0;
-  bottom: 40px;
-  left: 0;
-  height: 1px;
-  background: rgba(120, 140, 200, 0.1);
+  border-radius: 50%;
+  filter: blur(46px);
+  pointer-events: none;
 }
 
-/* 板子：底边对齐同一条线，宽度 = 板长（秒）× 52px */
+.glow-a {
+  top: -70px;
+  right: -40px;
+  width: 300px;
+  height: 240px;
+  background: rgba(251, 113, 133, 0.16);
+}
+
+.glow-b {
+  top: 10px;
+  left: 90px;
+  width: 260px;
+  height: 200px;
+  background: rgba(56, 189, 248, 0.1);
+}
+
+/* 星点写死六个坐标，比一次性 background 更可控，也不会在窄屏挤成一团 */
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(226, 232, 255, 0.62);
+  pointer-events: none;
+}
+
+.s1 {
+  top: 16%;
+  left: 14%;
+}
+
+.s2 {
+  top: 11%;
+  left: 32%;
+  width: 3px;
+  height: 3px;
+  background: rgba(226, 232, 255, 0.8);
+}
+
+.s3 {
+  top: 24%;
+  left: 47%;
+}
+
+.s4 {
+  top: 9%;
+  left: 62%;
+  background: rgba(254, 205, 211, 0.7);
+}
+
+.s5 {
+  top: 20%;
+  left: 78%;
+  width: 3px;
+  height: 3px;
+}
+
+.s6 {
+  top: 30%;
+  left: 90%;
+}
+
+/* 右上角一枚小月亮，给空着的天区一个落点 */
+.moon {
+  position: absolute;
+  top: 13%;
+  right: 20%;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 32%, #fff7f9, #f8c8d4 58%, #e79aae);
+  box-shadow:
+    0 0 20px rgba(251, 113, 133, 0.38),
+    0 0 56px rgba(251, 113, 133, 0.2);
+  pointer-events: none;
+}
+
+/* 两层山影：底边都落在地平线上，把「板子后面」填满 */
+.hill {
+  position: absolute;
+  bottom: 88px;
+  border-radius: 50% 50% 0 0;
+  background: #182138;
+  box-shadow: inset 0 1px 0 rgba(120, 150, 220, 0.14);
+  pointer-events: none;
+}
+
+/* 必须是纯色：两座山各自按自己的高度铺渐变时，同一高度上的颜色并不相同，
+   重叠处就会露出一条弧线硬边。纯色 + 山顶一道微光，接缝彻底消失。 */
+/* 左低右高两段并成一条山脊：右山往左拉长，交接处就被盖在上升段下面，
+   不会出现「两个圆顶相交」那种尖角 */
+.hill-a {
+  left: -120px;
+  width: 390px;
+  height: 50px;
+}
+
+.hill-b {
+  left: 150px;
+  width: 720px;
+  height: 84px;
+}
+
+/* ---------- 地面 ---------- */
+
+/* 高度 = 板子的 bottom，所以板底正好压在地平线上，不再是悬空的一块 */
+.floor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 88px;
+  border-top: 1px solid rgba(160, 180, 230, 0.22);
+  background:
+    linear-gradient(180deg, rgba(96, 116, 178, 0.2) 0%, rgba(10, 13, 24, 0) 92%),
+    repeating-linear-gradient(90deg, rgba(140, 160, 220, 0.07) 0 1px, transparent 1px 48px);
+}
+
+/* ---------- 板子 ---------- */
+
+/* 硬阴影 0 4px 0 做出「厚度」，下面再叠一层软阴影落到地面 */
 .plat {
   position: absolute;
   bottom: 88px;
   height: 14px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #5a648a, #333c5c);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border-radius: 4px 4px 3px 3px;
+  background: linear-gradient(180deg, #5d6a91, #333c5c 62%, #262d45);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    0 4px 0 #1c2237,
+    0 12px 18px rgba(0, 0, 0, 0.5);
 }
 
 .plat-next {
-  background: linear-gradient(180deg, #fda4af, #e11d48);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 14px rgba(251, 113, 133, 0.45);
+  background: linear-gradient(180deg, #ffc2cd, #f1597a 46%, #b3163c);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 4px 0 #7e1030,
+    0 14px 26px rgba(244, 63, 94, 0.4),
+    0 0 22px rgba(251, 113, 133, 0.35);
+}
+
+/* 30 分区：时间差 ≤ 0.10 秒的那一段，宽度 = 0.2 秒 × 每秒像素，
+   铺在目标板上，让「往哪儿落」有个可见的靶心 */
+.core {
+  position: absolute;
+  bottom: 88px;
+  display: flex;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.core-band {
+  height: calc(100% - 2px);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.32));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0 10px rgba(255, 255, 255, 0.55);
 }
 
 .plat-label {
   position: absolute;
   bottom: 70px;
   overflow: hidden;
-  color: #8b96b8;
+  color: #7d88ab;
   font-size: 8.5px;
   text-align: center;
   white-space: nowrap;
 }
 
-/* 目标秒数气泡，钉在目标板中心正上方 */
+/* ---------- 目标气泡 ---------- */
+
+/* 贴住板面（板顶 102，气泡底 108），下面带一个小三角指着板子 */
 .goal {
   position: absolute;
-  bottom: 116px;
+  bottom: 122px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 3px 9px;
-  border: 1px solid rgba(251, 113, 133, 0.4);
-  border-radius: 9px;
-  background: rgba(251, 113, 133, 0.14);
+  padding: 4px 10px 5px;
+  border: 1px solid rgba(251, 113, 133, 0.55);
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(251, 113, 133, 0.28), rgba(88, 14, 34, 0.72));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 8px 18px rgba(0, 0, 0, 0.45);
   transform: translateX(-50%);
   white-space: nowrap;
 }
 
+.goal-arrow {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-top: 5px solid rgba(251, 113, 133, 0.62);
+  border-right: 5px solid transparent;
+  border-left: 5px solid transparent;
+  transform: translateX(-50%);
+}
+
 .goal-v {
-  color: #fecdd3;
-  font-size: 15px;
+  color: #fff1f4;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.1;
+  letter-spacing: 0.5px;
 }
 
 .goal-k {
   margin-top: 1px;
-  color: #b98a97;
+  color: #d79aa9;
   font-size: 8px;
 }
 
 /* ---------- 小人 ---------- */
 
+/* 视觉放大到 18px，靠 margin-left: -2px 让中心仍落在 js 算出的位置（js 按 14px 算 x） */
 .hero {
   position: absolute;
   bottom: 102px;
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  background: linear-gradient(160deg, #fecdd3, #fb7185);
-  box-shadow: 0 0 12px rgba(251, 113, 133, 0.6);
+  width: 18px;
+  height: 18px;
+  margin-left: -2px;
+  border-radius: 6px;
+  background: linear-gradient(165deg, #ffe3e8 0%, #fb7185 44%, #e11d48 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.16),
+    /* 贴板的接触阴影 + 一圈粉色辉光，让人看着是「站在板上」而不是浮着 */
+    0 2px 3px rgba(74, 6, 22, 0.55),
+    0 6px 14px rgba(244, 63, 94, 0.45);
   transform-origin: bottom center;
+}
+
+/* 两只眼睛：小人不再是一个纯色方块 */
+.eye {
+  position: absolute;
+  top: 5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #3a0913;
+}
+
+.eye-l {
+  left: 4px;
+}
+
+.eye-r {
+  left: 11px;
 }
 
 /* 蓄力：蹲一下，让「按住」有反馈 */
 .hero-press {
-  transform: translateY(5px) scaleY(0.68);
+  transform: translateY(4px) scaleY(0.72);
   transition: transform 0.1s ease-out;
 }
 
@@ -126,9 +320,11 @@
   0% {
     transform: translateY(0);
   }
+
   38% {
-    transform: translateY(-30px);
+    transform: translateY(-34px);
   }
+
   100% {
     transform: translateY(0);
   }
@@ -139,6 +335,7 @@
     opacity: 1;
     transform: translateY(0) rotate(0deg);
   }
+
   100% {
     opacity: 0;
     transform: translateY(110px) rotate(48deg);
@@ -148,12 +345,13 @@
 /* 落地得分飘字 */
 .pop {
   position: absolute;
-  top: 26%;
+  top: 24%;
   left: 50%;
   color: #fda4af;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  text-shadow: 0 0 16px rgba(251, 113, 133, 0.6);
+  letter-spacing: 1px;
+  text-shadow: 0 0 18px rgba(251, 113, 133, 0.7);
   animation: popUp 0.7s ease-out forwards;
 }
 
@@ -162,49 +360,66 @@
     opacity: 0;
     transform: translate(-50%, 0) scale(0.8);
   }
+
   30% {
     opacity: 1;
     transform: translate(-50%, -10px) scale(1.12);
   }
+
   100% {
     opacity: 0;
-    transform: translate(-50%, -36px) scale(1);
+    transform: translate(-50%, -38px) scale(1);
   }
 }
 
 /* ---------- 按压时底部的实时秒数 ---------- */
 
+/* 做成深色胶囊浮在地面上，读数、进度条、量程三个元素一行 */
 .hud {
   position: absolute;
-  bottom: 12px;
+  bottom: 10px;
   left: 50%;
   display: flex;
   align-items: center;
+  padding: 5px 12px;
   gap: 9px;
+  border: 1px solid rgba(251, 113, 133, 0.32);
+  border-radius: 999px;
+  background: rgba(10, 13, 22, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 20px rgba(0, 0, 0, 0.5);
   transform: translateX(-50%);
 }
 
 .hud-live {
   min-width: 62px;
-  color: #fecdd3;
+  color: #ffe4e9;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 1px;
   text-align: right;
 }
 
+.hud-max {
+  color: #7d88ab;
+  font-size: 9px;
+}
+
 .power {
-  width: 190px;
+  width: 176px;
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(120, 140, 200, 0.18);
+  background: rgba(120, 140, 200, 0.2);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .power-bar {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #fb7185, #f43f5e);
+  background: linear-gradient(90deg, #fbbf24, #fb7185 58%, #f43f5e);
+  box-shadow: 0 0 10px rgba(251, 113, 133, 0.6);
 }
 
 .hint {
@@ -262,8 +477,29 @@
   color: #fda4af;
 }
 
-/* 窄屏：舞台矮 50px，板子与小人整体上提一点，别贴到提示文案 */
+/* ---------- 窄屏（568×320）----------
+   舞台矮 50px：地面、山影、板子、气泡、小人整体上提，比例保持不变 */
+.page-narrow .floor {
+  height: 76px;
+}
+
+.page-narrow .hill {
+  bottom: 76px;
+}
+
+.page-narrow .hill-a {
+  height: 48px;
+}
+
+.page-narrow .hill-b {
+  height: 70px;
+}
+
 .page-narrow .plat {
+  bottom: 76px;
+}
+
+.page-narrow .core {
   bottom: 76px;
 }
 
@@ -276,11 +512,22 @@
 }
 
 .page-narrow .goal {
-  bottom: 104px;
+  bottom: 110px;
+}
+
+.page-narrow .moon {
+  top: 16%;
+  right: 24%;
+  width: 20px;
+  height: 20px;
+}
+
+.page-narrow .goal-v {
+  font-size: 15px;
 }
 
 .page-narrow .power {
-  width: 150px;
+  width: 128px;
 }
 
 .page-narrow .hud-live {

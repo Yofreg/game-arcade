@@ -174,7 +174,7 @@
     },
     {
       "path": "pages/jump/game/game.js",
-      "sha256": "e94488f77165b0a4475a73dc71c31868913d9195f67b46af41e366275b20e9d3"
+      "sha256": "5deee05dc823cc4970d1420ac224e8b9e1cdbef5ccf1a369d19f3aeb76a55c80"
     },
     {
       "path": "pages/jump/game/game.json",
@@ -182,11 +182,11 @@
     },
     {
       "path": "pages/jump/game/game.wxml",
-      "sha256": "123e1b24202baa449e898ca1a66ab2e1e0d462513597796f8bb17c3137e7058f"
+      "sha256": "d384a3d71ac3d1371de6c319bb5d3412be842ecee5bfb99f302a84214137cf3e"
     },
     {
       "path": "pages/jump/game/game.wxss",
-      "sha256": "24c34eb0cde77f2be67f1f7b1b1a0554f318bd6f3249bd5056ae7854f9aa3e59"
+      "sha256": "f88ae5add7dbdbcaeebd793c2d0029d063ef9663a29f22f786a33e302a794e6e"
     },
     {
       "path": "pages/jump/index/index.js",

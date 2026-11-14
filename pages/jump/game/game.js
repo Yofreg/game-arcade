@@ -50,6 +50,7 @@ Page({
     w2: 41.6,
     heroX: 58,
     goalX: 120,
+    coreW: 14,
     pressing: false,
     flying: false,
     fallen: false,
@@ -154,6 +155,8 @@ Page({
       heroX: x1 + w1 / 2 - HERO / 2,
       holdTip: Jump.formatSec(round.hold),
       plateTip: Jump.formatSec(round.plate),
+      // 30 分区：时间差 ≤ 0.10 秒，对应板上中心 ±0.10 × speed 像素
+      coreW: Math.max(10, Math.round(this.speed * 0.2)),
       flying: false,
       fallen: false,
     });
