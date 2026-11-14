@@ -1,0 +1,26 @@
+@import "../../arcade/rank.wxss";
+
+/* 数独榜单：青柠主色 */
+.sd .tab-on {
+  border-color: rgba(163, 230, 53, 0.7);
+  background: rgba(163, 230, 53, 0.1);
+}
+
+.sd .sp-on {
+  border-color: rgba(163, 230, 53, 0.6);
+  background: rgba(163, 230, 53, 0.14);
+  color: #bef264;
+}
+
+.sd .c-on {
+  color: #bef264;
+}
+
+.sd .board-top {
+  color: #bef264;
+}
+
+.sd .mini-btn-hover {
+  border-color: rgba(163, 230, 53, 0.5);
+  background: rgba(163, 230, 53, 0.16);
+}

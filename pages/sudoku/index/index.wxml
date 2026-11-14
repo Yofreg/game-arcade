@@ -1,0 +1,80 @@
+<view class="page sd {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">← 游戏中心</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">SUDOKU · 3 档</text>
+      <text class="title">数独</text>
+      <text class="sub">每行、每列、每个粗线宫里，1 到 N 各出现一次，不能重复。</text>
+
+      <view class="best-card">
+        <view class="best-item">
+          <text class="best-label">最快用时</text>
+          <text class="best-value">{{bestTime}}</text>
+        </view>
+        <view class="best-split"></view>
+        <view class="best-item">
+          <text class="best-label">那局失误</text>
+          <text class="best-value best-small">{{bestMistakes}}</text>
+        </view>
+        <text class="best-tag">{{modeLabel}}</text>
+      </view>
+
+      <view class="demo">
+        <view
+          class="demo-cell {{item.empty ? 'demo-empty' : ''}} {{item.thickR ? 'demo-tr' : ''}} {{item.thickB ? 'demo-tb' : ''}}"
+          wx:for="{{demoCells}}"
+          wx:key="i"
+        >{{item.v ? item.v : ''}}</view>
+      </view>
+
+      <view class="actions">
+        <view class="start-btn" hover-class="start-hover" bindtap="startGame">开始填数</view>
+        <view class="rank-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
+      </view>
+      <view class="foot">点格子选中，再点数字填入 · 填满且不冲突即通关</view>
+    </view>
+
+    <view class="col-right">
+      <view class="section-label">选择难度</view>
+      <view class="modes">
+        <view
+          class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
+          wx:for="{{modes}}"
+          wx:key="key"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <view class="mode-head">
+            <text class="mode-name">{{item.name}}</text>
+            <text class="mode-badge">{{item.badge}}</text>
+          </view>
+          <text class="mode-desc">{{item.desc}}</text>
+          <text class="mode-meta">{{item.meta}}</text>
+        </view>
+      </view>
+
+      <view class="section-label">规则</view>
+      <view class="rules">
+        <view class="rule">
+          <text class="rule-k">1</text>
+          <text class="rule-t">每道题都验证过「只有一个解」，填错一定是真错</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">2</text>
+          <text class="rule-t">同行 / 同列 / 同宫出现重复会标红，并记一次失误</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">3</text>
+          <text class="rule-t">填满且没有任何重复即通关，用时越短排名越前</text>
+        </view>
+      </view>
+      <view class="foot foot-right">失误只做记录，不影响能不能通关</view>
+    </view>
+  </view>
+</view>

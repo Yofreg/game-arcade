@@ -74,9 +74,9 @@
   white-space: nowrap;
 }
 
-/* 十张卡片：5 列 × 2 行，正好铺满（10 = 5×2）。
-   卡片里只留「图案 + 名称 + 徽标 + 两行描述」，
-   横向 116px 塞不下「图案在左、文字在右」，所以改成上下排列、文字居中。 */
+/* 十二张卡片：4 列 × 3 行，正好铺满（12 = 4×3）。
+   每张 155×80 左右，够放下「左边图案 + 右边名称/描述」的横向排法，
+   所以卡片内部又改回横向：图案在左、文字在右，比上下堆叠省 20px 高度。 */
 .cards {
   position: relative;
   display: flex;
@@ -91,9 +91,9 @@
 .card {
   box-sizing: border-box;
   display: flex;
-  /* 五列两行：横向 4 个 gap、纵向 1 个 gap 都要扣掉 */
-  width: calc(20% - 8px);
-  height: calc(50% - 5px);
+  /* 四列三行：横向 3 个 gap、纵向 2 个 gap 都要扣掉 */
+  width: calc(25% - 7.5px);
+  height: calc(33.333% - 6.67px);
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
@@ -112,8 +112,9 @@
 
 .card-top {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
+  gap: 7px;
   min-height: 0;
 }
 
@@ -122,7 +123,6 @@
   position: relative;
   flex: 0 0 auto;
   align-self: center;
-  margin-bottom: 3px;
 }
 
 .pv-block {
@@ -330,18 +330,58 @@
   box-shadow: 0 0 8px rgba(251, 113, 133, 0.65);
 }
 
+/* 打砖块预览：一排砖、一颗球、一段挡板 */
+.pv-bk {
+  border-radius: 2px;
+}
+
+.pv-bk-a {
+  background: linear-gradient(180deg, #7dd3fc, #0369a1);
+}
+
+.pv-bk-b {
+  background: linear-gradient(180deg, #c4b5fd, #6d28d9);
+}
+
+.pv-bk-ball {
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff, #7dd3fc 60%, #38bdf8);
+  box-shadow: 0 0 6px rgba(125, 211, 252, 0.9);
+}
+
+.pv-bk-pad {
+  border-radius: 2px;
+  background: linear-gradient(180deg, #7dd3fc, #0284c7);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.5);
+}
+
+/* 数独预览：格子暗、填了数字的亮 */
+.pv-sd {
+  border-radius: 1.5px;
+  background: rgba(120, 140, 200, 0.12);
+}
+
+.pv-sd-on {
+  background: rgba(163, 230, 53, 0.26);
+  box-shadow: inset 0 0 0 1px rgba(163, 230, 53, 0.42);
+}
+
+.pv-sd-on .pv-label {
+  color: #d9f99d;
+}
+
 .card-info {
   flex: 1;
   min-width: 0;
-  text-align: center;
+  text-align: left;
 }
 
-/* 名称与徽标分两行居中：五列只有 100px 宽，并排放不下「俄罗斯方块 + 24 × 15」 */
+/* 名称与徽标同一行：155px 宽放得下「数字华容道 + 3–6 阶」，放不下时徽标自然换行 */
 .card-head {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1px;
+  gap: 4px;
 }
 
 .card-name {
@@ -369,8 +409,8 @@
   margin-top: 2px;
   color: #8b95b8;
   font-size: 8px;
-  line-height: 1.2;
-  text-align: center;
+  line-height: 1.25;
+  text-align: left;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -433,10 +473,10 @@
 }
 
 .page-narrow .card {
-  /* gap 换成 8 之后，五列各占「五分之一 - gap」，否则右边会空一条 */
-  width: calc(20% - 6.4px);
-  height: calc(50% - 4px);
-  padding: 4px 5px;
+  /* gap 换成 8 之后，四列各占「四分之一 - gap」，否则右边会空一条 */
+  width: calc(25% - 6px);
+  height: calc(33.333% - 5.33px);
+  padding: 4px 6px;
   border-radius: 12px;
 }
 
@@ -456,10 +496,10 @@
 }
 
 .page-narrow .card-desc {
-  margin-top: 2px;
-  font-size: 8.5px;
-  line-height: 1.24;
-  /* 窄屏没有预览图，空出来的一半高度正好够第二行描述 */
+  margin-top: 1px;
+  font-size: 8px;
+  line-height: 1.2;
+  /* 窄屏没有预览图，腾出来的高度正好够第二行描述 */
   -webkit-line-clamp: 2;
 }
 

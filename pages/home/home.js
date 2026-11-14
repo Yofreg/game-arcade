@@ -121,6 +121,29 @@ const JUMP_SHAPE = [
   { x: 1, y: 1, cls: 'pv-jp-hero' },
 ];
 
+// 打砖块：一排骨砖、一颗球、一段挡板
+const BREAK_SHAPE = [
+  { x: 0, y: 0, cls: 'pv-bk pv-bk-a' },
+  { x: 1, y: 0, cls: 'pv-bk pv-bk-b' },
+  { x: 2, y: 0, cls: 'pv-bk pv-bk-a' },
+  { x: 3, y: 0, cls: 'pv-bk pv-bk-b' },
+  { x: 1, y: 1, cls: 'pv-bk-ball' },
+  { x: 0, y: 2, cls: 'pv-bk-pad' },
+  { x: 1, y: 2, cls: 'pv-bk-pad' },
+  { x: 2, y: 2, cls: 'pv-bk-pad' },
+];
+
+// 数独：4×4 的盘面，填几个数字，空格留黑
+const SUDOKU_DEMO = [1, 0, 0, 4, 0, 4, 1, 0, 4, 1, 0, 0, 0, 0, 4, 1];
+const SUDOKU_SHAPE = SUDOKU_DEMO.map(function (v, i) {
+  return {
+    x: i % 4,
+    y: Math.floor(i / 4),
+    cls: v ? 'pv-sd pv-sd-on' : 'pv-sd',
+    label: v ? String(v) : '',
+  };
+});
+
 function layout(shape, cols, rows) {
   return {
     blocks: shape.map(function (cell, i) {
@@ -147,6 +170,8 @@ const MINES_PV = layout(MINES_SHAPE, 3, 3);
 const MAZE_PV = layout(MAZE_SHAPE, 3, 3);
 const LINK_PV = layout(LINK_SHAPE, 3, 3);
 const JUMP_PV = layout(JUMP_SHAPE, 3, 3);
+const BREAK_PV = layout(BREAK_SHAPE, 4, 3);
+const SUDOKU_PV = layout(SUDOKU_SHAPE, 4, 4);
 
 const GAMES = [
   {
@@ -269,6 +294,30 @@ const GAMES = [
     pvW: JUMP_PV.pvW,
     pvH: JUMP_PV.pvH,
   },
+  {
+    key: 'breakout',
+    name: '打砖块',
+    badge: '3 档',
+    desc: '拖动挡板接住小球，打光一层砖就进下一关。',
+    tag: '分数榜',
+    path: '/pages/breakout/index/index',
+    chips: ['轻松', '标准', '挑战', '分数榜'],
+    blocks: BREAK_PV.blocks,
+    pvW: BREAK_PV.pvW,
+    pvH: BREAK_PV.pvH,
+  },
+  {
+    key: 'sudoku',
+    name: '数独',
+    badge: '4–9 阶',
+    desc: '每行每列每宫都不重复，题目保证唯一解。',
+    tag: '用时榜',
+    path: '/pages/sudoku/index/index',
+    chips: ['4×4', '6×6', '9×9', '用时榜'],
+    blocks: SUDOKU_PV.blocks,
+    pvW: SUDOKU_PV.pvW,
+    pvH: SUDOKU_PV.pvH,
+  },
 ];
 
 Page({
@@ -299,7 +348,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '游戏厅：十个小游戏，跳一跳、扫雷、迷宫都上了',
+      title: '游戏厅：十二个小游戏，打砖块、数独、扫雷都上了',
       path: '/pages/home/home',
     };
   },

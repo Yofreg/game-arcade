@@ -1,17 +1,18 @@
-// 扫雷 / 迷宫 / 连连看的排行榜业务层。
+// 「用时越短越好」类游戏（扫雷 / 迷宫 / 连连看 / 数独）的排行榜业务层。
 //
-// 三个游戏**各自一张表、各自一个页面**（榜单页在各自的 pages/<game>/rank 下）：
-//   minesweeper_rank / maze_rank / linklink_rank
+// 每个游戏**各自一张表、各自一个页面**（榜单页在各自的 pages/<game>/rank 下）：
+//   minesweeper_rank / maze_rank / linklink_rank / sudoku_rank
 // 表分开之后，文档里不再需要 game 字段，只剩：
 //   mode / timeMs / steps / at / ver
+// （数独把「失误次数」记在 steps 里，列名在它自己的模板上写成「失误」，字段语义按游戏解释。）
 //
-// 之所以逻辑仍然共用这一个模块：三个游戏记录形状一致、排序规则一致（用时/步数越小越好）、
+// 之所以逻辑仍然共用这一个模块：几个游戏记录形状一致、排序规则一致（用时/步数越小越好）、
 // 降级策略一致，只是入口多传一个 game，由 collectionOf(game) 决定读写哪张表。
-// 表和页面是分开的，但同一套排序 / 降级 / 文案代码不必抄三份，改一处三个页面同时生效。
+// 表和页面是分开的，但同一套排序 / 降级 / 文案代码不必抄几份，改一处几个页面同时生效。
 //
 // 排序：主维度 asc → 次维度 asc → at asc 兜底，同分记录的名次不会抖动。
 //
-// 三张集合都要在云开发控制台手动新建，权限「所有用户可读，仅创建者可读写」。
+// 几张集合都要在云开发控制台手动新建，权限「所有用户可读，仅创建者可读写」。
 // 不建也能玩：排行榜自动降级成本机记录，并在界面上写明是哪张集合出的问题。
 
 const Cloud = require('./cloud.js');
@@ -21,9 +22,10 @@ const COLLECTIONS = {
   minesweeper: 'minesweeper_rank',
   maze: 'maze_rank',
   linklink: 'linklink_rank',
+  sudoku: 'sudoku_rank',
 };
 
-const GAME_ORDER = ['minesweeper', 'maze', 'linklink'];
+const GAME_ORDER = ['minesweeper', 'maze', 'linklink', 'sudoku'];
 const SCHEMA_VER = 1;
 const CLOUD_LIMIT = 50;
 const LOCAL_LIMIT = 20;
@@ -264,6 +266,8 @@ function toRows(list, source) {
       id: (item.id || source + '-' + i) + '-' + item.at,
       rank: i + 1,
       timeText: formatDuration(item.timeMs),
+      // stepsValue 给需要自己拼文案的页面用（数独写「失误 2」而不是「2 步」）
+      stepsValue: item.steps,
       stepsText: item.steps > 0 ? item.steps + ' 步' : '—',
       dateText: formatDate(item.at),
     };

@@ -1,9 +1,11 @@
 // 排行榜页的共用骨架工厂。
 //
-// 三个游戏**各有自己的榜单页**（pages/minesweeper/rank、pages/maze/rank、
-// pages/linklink/rank），各自独立的 route、标题、配色和数据库表；
-// 页面里真正一模一样的只有「三个难度 tab + 用时/步数排序 + 前 50 条列表」这套交互，
+// 每个游戏**各有自己的榜单页**（pages/<game>/rank），各自独立的 route、标题、配色和数据库表；
+// 页面里真正一模一样的只有「按难度分 tab + 排序切换 + 前 50 条列表」这套交互，
 // 所以把它收在这里，各页只需一行 Page(RankPage.create('minesweeper'))。
+//
+// 排序维度可配：默认「按用时 / 按步数」，数独只有用时一个维度，
+// 传 create('sudoku', { sorts: [{ value: 'time', label: '按用时' }] }) 即可。
 //
 // 每页只认自己那一个 game，不再从 query 里读 game —— 页面和表都是分开的。
 
@@ -22,10 +24,14 @@ function sourceLabel(source, errorText) {
   return '读取中…';
 }
 
-function create(game) {
+function create(game, options) {
   const g = Arcade.gameOf(game);
   // game 传错是代码写错，不是运行时输入，直接抛出来比默默展示别的榜单好
   if (!g) throw new Error('unknown game: ' + game);
+
+  const opts = options || {};
+  const sorts = Array.isArray(opts.sorts) && opts.sorts.length ? opts.sorts : SORT_OPTIONS;
+  const firstSort = sorts[0].value;
 
   const GAME = g.key;
   const COLLECTION = Rank.collectionOf(GAME);
@@ -40,8 +46,8 @@ function create(game) {
       tab: firstMode,
       tabName: g.modes[firstMode].name,
       tabLabel: g.modes[firstMode].label,
-      sorts: SORT_OPTIONS,
-      sort: 'time',
+      sorts: sorts,
+      sort: firstSort,
       rows: [],
       top: '',
       count: 0,
@@ -61,7 +67,7 @@ function create(game) {
 
       this.game = GAME;
       this.mode = mode;
-      this.sort = 'time';
+      this.sort = firstSort;
       this.cache = {};
       this.doneLoaded = false;
       this.doneMap = {};
@@ -81,7 +87,7 @@ function create(game) {
       }
 
       this.fetchDone();
-      this.fetch(mode, 'time');
+      this.fetch(mode, firstSort);
     },
 
     // 一次聚合拿全部难度，切 tab 不用重复请求

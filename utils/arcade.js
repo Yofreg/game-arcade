@@ -1,13 +1,15 @@
-// 三个新游戏（扫雷 / 迷宫 / 连连看）的注册表。
+// 街机类游戏（扫雷 / 迷宫 / 连连看 / 打砖块 / 数独）的注册表。
 //
 // 每个游戏有自己的一套页面：难度页 pages/<game>/index、对局页 pages/<game>/game、
-// 榜单页 pages/<game>/rank，以及自己的一张排行表（见 arcadeRank.js 的 COLLECTIONS）。
+// 榜单页 pages/<game>/rank，以及自己的一张排行表（见 arcadeRank.js / breakoutRank.js）。
 // 这里只收「名字 / 主色 / 难度表 / 难度顺序」这类跨页要用的元信息，
-// 免得三份模式表各写一遍；页面与表本身是各自独立的。
+// 免得几份模式表各写一遍；页面与表本身是各自独立的。
 
 const Mines = require('./minesweeper.js');
 const Maze = require('./maze.js');
 const Link = require('./linklink.js');
+const Break = require('./breakout.js');
+const Sudoku = require('./sudoku.js');
 
 const GAMES = {
   minesweeper: {
@@ -43,9 +45,33 @@ const GAMES = {
     path: '/pages/linklink/index/index',
     tip: '拐点不超过两个就能连',
   },
+  breakout: {
+    key: 'breakout',
+    name: '打砖块',
+    short: 'BREAK',
+    accent: 'sky',
+    unit: '分数',
+    modes: Break.MODES,
+    order: Break.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/breakout/index/index',
+    tip: '打光一层砖就进下一关',
+  },
+  sudoku: {
+    key: 'sudoku',
+    name: '数独',
+    short: 'SUDOKU',
+    accent: 'lime',
+    unit: '用时',
+    modes: Sudoku.MODES,
+    order: Sudoku.MODE_ORDER,
+    defaultMode: 'hard',
+    path: '/pages/sudoku/index/index',
+    tip: '每行、每列、每宫都不重复',
+  },
 };
 
-const GAME_ORDER = ['minesweeper', 'maze', 'linklink'];
+const GAME_ORDER = ['minesweeper', 'maze', 'linklink', 'breakout', 'sudoku'];
 
 function gameOf(game) {
   return GAMES[game] || null;
@@ -70,7 +96,7 @@ function modeName(game, mode) {
 function modeOf(game, mode) {
   const g = gameOf(game);
   if (!g) return '';
-  return g.modes[mode] ? mode : g.order[0];
+  return g.modes[mode] ? mode : g.defaultMode || g.order[0];
 }
 
 // 排行榜页的 tab：每种难度带上尺寸与全服完成局数

@@ -1,0 +1,109 @@
+<view class="game br">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">←</view>
+    <view class="tags">
+      <text class="tag tag-sky">{{modeName}}</text>
+      <text class="tag">{{modeBadge}}</text>
+      <text class="tag" wx:if="{{paused}}">已暂停</text>
+    </view>
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">分数</text>
+        <text class="m-v">{{score}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">关卡</text>
+        <text class="m-v">{{level}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">命</text>
+        <text class="m-v">{{lives}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <view class="stage-wrap">
+      <view class="stage" catchtouchstart="onTouchStart" catchtouchmove="onTouchMove">
+        <view class="court-line"></view>
+        <view
+          class="brick tone-{{item.tone}} {{item.alive ? '' : 'brick-dead'}}"
+          wx:for="{{bricks}}"
+          wx:key="i"
+          style="left:{{item.l}}px;top:{{item.t}}px;width:{{item.w}}px;height:{{item.h}}px;"
+        ></view>
+        <view
+          class="paddle"
+          style="left:{{paddleLeft}}px;bottom:{{paddleBottom}}px;width:{{paddleW}}px;height:{{paddleH}}px;"
+        ></view>
+        <view
+          class="ball"
+          style="left:{{ballX}}px;top:{{ballY}}px;width:{{ballSize}}px;height:{{ballSize}}px;"
+        ></view>
+        <view class="stage-tip" wx:if="{{!launched && !dlgOpen && !paused}}">
+          <text class="stage-tip-t">点一下发球</text>
+          <text class="stage-tip-s">拖动屏幕左右移动挡板</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="dock-right">
+      <view class="panel">
+        <text class="panel-k">剩余砖块</text>
+        <text class="panel-v">{{leftN}}</text>
+        <text class="panel-sub">共 {{needN}} 块</text>
+      </view>
+      <view class="panel">
+        <text class="panel-k">用时</text>
+        <text class="panel-v panel-small">{{timeText}}</text>
+        <text class="panel-sub">离开自动暂停</text>
+      </view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{paused && !dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">已暂停</text>
+        <text class="dlg-badge">小球停住</text>
+      </view>
+      <text class="dlg-tip">切到后台也会自动暂停，回来接着打</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="togglePause">继续</view>
+        <view class="dlg-btn" bindtap="replay">重开</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">这一局结束</text>
+        <text class="dlg-badge dlg-badge-sky">{{modeName}}</text>
+      </view>
+      <view class="dlg-stats">
+        <view class="dlg-stat">
+          <text class="dlg-k">得分</text>
+          <text class="dlg-v">{{dlgScore}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">打到</text>
+          <text class="dlg-v">第 {{dlgLevel}} 关</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">用时</text>
+          <text class="dlg-v">{{dlgTime}}</text>
+        </view>
+      </view>
+      <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="replay">再来一局</view>
+        <view class="dlg-btn" bindtap="goRank">排行榜</view>
+        <view class="dlg-btn" bindtap="goBack">退出</view>
+      </view>
+    </view>
+  </view>
+</view>

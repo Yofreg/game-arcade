@@ -29,7 +29,13 @@
     "pages/linklink/rank/rank",
     "pages/jump/index/index",
     "pages/jump/game/game",
-    "pages/jump/rank/rank"
+    "pages/jump/rank/rank",
+    "pages/breakout/index/index",
+    "pages/breakout/game/game",
+    "pages/breakout/rank/rank",
+    "pages/sudoku/index/index",
+    "pages/sudoku/game/game",
+    "pages/sudoku/rank/rank"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",
