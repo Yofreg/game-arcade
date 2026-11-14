@@ -26,7 +26,10 @@
     "pages/maze/rank/rank",
     "pages/linklink/index/index",
     "pages/linklink/game/game",
-    "pages/linklink/rank/rank"
+    "pages/linklink/rank/rank",
+    "pages/jump/index/index",
+    "pages/jump/game/game",
+    "pages/jump/rank/rank"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",

@@ -74,14 +74,15 @@
   white-space: nowrap;
 }
 
-/* 九张卡片：3 列 × 3 行，正好铺满；卡片里只留「图案 + 名称 + 一行描述」，
-   不再放 chips（三列宽度放不下，会顶到描述上） */
+/* 十张卡片：5 列 × 2 行，正好铺满（10 = 5×2）。
+   卡片里只留「图案 + 名称 + 徽标 + 两行描述」，
+   横向 116px 塞不下「图案在左、文字在右」，所以改成上下排列、文字居中。 */
 .cards {
   position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   min-height: 0;
   margin-top: 10px;
   justify-content: center;
@@ -90,14 +91,14 @@
 .card {
   box-sizing: border-box;
   display: flex;
-  /* 三列三行，行高列宽都要扣掉中间的 gap */
-  width: calc(33.333% - 8px);
-  height: calc(33.333% - 8px);
+  /* 五列两行：横向 4 个 gap、纵向 1 个 gap 都要扣掉 */
+  width: calc(20% - 8px);
+  height: calc(50% - 5px);
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
   overflow: hidden;
-  padding: 6px 9px;
+  padding: 4px 6px;
   border: 1px solid rgba(120, 140, 200, 0.18);
   border-radius: 12px;
   background: rgba(20, 25, 44, 0.78);
@@ -111,7 +112,8 @@
 
 .card-top {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: center;
   min-height: 0;
 }
 
@@ -120,14 +122,14 @@
   position: relative;
   flex: 0 0 auto;
   align-self: center;
-  margin-right: 8px;
+  margin-bottom: 3px;
 }
 
 .pv-block {
   position: absolute;
-  width: 10px;
-  height: 10px;
-  border-radius: 2.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
 }
 
 .pv-tet {
@@ -311,43 +313,64 @@
   background: #a78bfa;
 }
 
+/* 跳一跳预览：两块板，中间半空一颗小人 */
+.pv-jp-plat {
+  border-radius: 2px;
+  background: linear-gradient(180deg, #5a648a, #333c5c);
+}
+
+.pv-jp-next {
+  background: linear-gradient(180deg, #fda4af, #e11d48);
+  box-shadow: 0 0 6px rgba(251, 113, 133, 0.5);
+}
+
+.pv-jp-hero {
+  border-radius: 3px;
+  background: linear-gradient(160deg, #fecdd3, #fb7185);
+  box-shadow: 0 0 8px rgba(251, 113, 133, 0.65);
+}
+
 .card-info {
   flex: 1;
   min-width: 0;
+  text-align: center;
 }
 
+/* 名称与徽标分两行居中：五列只有 100px 宽，并排放不下「俄罗斯方块 + 24 × 15」 */
 .card-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 3px;
+  gap: 1px;
 }
 
 .card-name {
   color: #eef2ff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
   white-space: nowrap;
 }
 
 .card-badge {
-  padding: 1px 5px;
+  padding: 0 5px;
   border-radius: 999px;
   background: rgba(34, 211, 238, 0.14);
   color: #67e8f9;
-  font-size: 7.5px;
+  font-size: 7px;
+  line-height: 11px;
   white-space: nowrap;
 }
 
 .card-desc {
   display: -webkit-box;
-  /* 卡片变矮了，但两行描述仍放得下（预览图撑起了 card-top 的高度） */
+  /* 卡片只有 117px 高，描述固定两行，多的截掉 */
   overflow: hidden;
   margin-top: 2px;
   color: #8b95b8;
-  font-size: 9px;
-  line-height: 1.3;
+  font-size: 8px;
+  line-height: 1.2;
+  text-align: center;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -373,20 +396,20 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
-  margin-top: 4px;
-  padding-top: 6px;
+  margin-top: 2px;
+  padding-top: 3px;
   border-top: 1px solid rgba(120, 140, 200, 0.14);
 }
 
 .card-tag {
   color: #7f8aad;
-  font-size: 9px;
-  letter-spacing: 0.5px;
+  font-size: 8.5px;
+  letter-spacing: 0;
 }
 
 .card-go {
   color: #67e8f9;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 1px;
 }
@@ -403,17 +426,17 @@
 }
 
 /* ---------- 窄屏（< 620px 宽，典型 568×320）----------
-   三张卡并排只剩 160px 左右，图案和长描述都要让位 */
+   五列并排只剩 96px 左右，图案整个让位，只留文字 */
 .page-narrow .cards {
   gap: 8px;
   margin-top: 8px;
 }
 
 .page-narrow .card {
-  /* gap 换成 8 之后，三列各占「三分之一 - gap」，否则右边会空一条 */
-  width: calc(33.333% - 5.5px);
-  height: calc(33.333% - 5.5px);
-  padding: 4px 8px;
+  /* gap 换成 8 之后，五列各占「五分之一 - gap」，否则右边会空一条 */
+  width: calc(20% - 6.4px);
+  height: calc(50% - 4px);
+  padding: 4px 5px;
   border-radius: 12px;
 }
 
@@ -422,21 +445,22 @@
 }
 
 .page-narrow .card-name {
-  font-size: 13px;
-  letter-spacing: 0.5px;
+  font-size: 11.5px;
+  letter-spacing: 0;
 }
 
 .page-narrow .card-badge {
-  padding: 1px 4px;
-  font-size: 7px;
+  padding: 0 4px;
+  font-size: 6.5px;
+  line-height: 10px;
 }
 
 .page-narrow .card-desc {
   margin-top: 2px;
-  font-size: 9px;
+  font-size: 8.5px;
   line-height: 1.24;
-  /* 窄屏卡片只有 70px 高，两行描述会压到底部标签上，只留一行 */
-  -webkit-line-clamp: 1;
+  /* 窄屏没有预览图，空出来的一半高度正好够第二行描述 */
+  -webkit-line-clamp: 2;
 }
 
 .page-narrow .card-body {

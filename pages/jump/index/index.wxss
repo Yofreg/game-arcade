@@ -1,0 +1,131 @@
+@import "../../arcade/arcade.wxss";
+
+/* 跳一跳主色：珊瑚玫瑰。与扫雷琥珀、迷宫紫、连连看薄荷区分开 */
+.page {
+  background: radial-gradient(120% 120% at 40% 0%, #241a2a 0%, #0d0b14 55%, #08090f 100%);
+}
+
+.jp .orb-a {
+  background: rgba(251, 113, 133, 0.2);
+}
+
+.jp .orb-b {
+  background: rgba(129, 140, 248, 0.16);
+}
+
+.jp .eyebrow {
+  color: #fb7185;
+}
+
+.jp .best-value {
+  color: #fda4af;
+}
+
+.jp .best-tag {
+  background: rgba(251, 113, 133, 0.16);
+  color: #fda4af;
+}
+
+.jp .start-btn {
+  background: linear-gradient(135deg, #fb7185, #f43f5e);
+  color: #20050c;
+}
+
+/* 计分规则 */
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 5px 9px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 10px;
+  background: rgba(22, 27, 48, 0.72);
+}
+
+.rule-score {
+  flex: 0 0 34px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-align: center;
+}
+
+.rule-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rule-t {
+  color: #dfe6ff;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rule-s {
+  margin-top: 1px;
+  overflow: hidden;
+  color: #7f8aad;
+  font-size: 9px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rule-p .rule-score {
+  color: #4ade80;
+}
+
+.rule-g .rule-score {
+  color: #67e8f9;
+}
+
+.rule-o .rule-score {
+  color: #a9b4d6;
+}
+
+.rule-d .rule-score {
+  color: #fb7185;
+}
+
+.rule-d .rule-t {
+  color: #fda4af;
+}
+
+/* 窄屏（568×320）：四行规则 + 按钮要塞进 262px，压低每行高度 */
+.page-narrow .rule {
+  padding: 3px 7px;
+}
+
+.page-narrow .rule-score {
+  flex: 0 0 28px;
+  font-size: 13px;
+}
+
+.page-narrow .rule-t {
+  font-size: 9.5px;
+}
+
+.page-narrow .rule-s {
+  font-size: 8.5px;
+}
+
+.page-narrow .rules {
+  gap: 4px;
+}
+
+.page-narrow .section-label {
+  margin-top: 6px;
+  margin-bottom: 4px;
+  font-size: 9px;
+}
+
+.page-narrow .actions {
+  padding-top: 6px;
+}

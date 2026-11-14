@@ -1,6 +1,6 @@
 const Safe = require('../../utils/safe.js');
 
-const BLOCK = 12; // 预览方块边长（含 1px 间隙）
+const BLOCK = 10; // 预览格子步长（块本身 9px，留 1px 间隙；十张卡时整体要小一号）
 
 // 预览用的小图案：手工摆几个格子，比放图片轻，也不会有加载失败
 const TETRIS_SHAPE = [
@@ -114,6 +114,13 @@ const LINK_SHAPE = [
   { x: 2, y: 2, cls: 'pv-lk pv-lk-d' },
 ];
 
+// 跳一跳：两块板 + 半空中的小人
+const JUMP_SHAPE = [
+  { x: 0, y: 2, cls: 'pv-jp-plat' },
+  { x: 2, y: 2, cls: 'pv-jp-plat pv-jp-next' },
+  { x: 1, y: 1, cls: 'pv-jp-hero' },
+];
+
 function layout(shape, cols, rows) {
   return {
     blocks: shape.map(function (cell, i) {
@@ -139,6 +146,7 @@ const GAME2048_PV = layout(GAME2048_SHAPE, 4, 4);
 const MINES_PV = layout(MINES_SHAPE, 3, 3);
 const MAZE_PV = layout(MAZE_SHAPE, 3, 3);
 const LINK_PV = layout(LINK_SHAPE, 3, 3);
+const JUMP_PV = layout(JUMP_SHAPE, 3, 3);
 
 const GAMES = [
   {
@@ -249,6 +257,18 @@ const GAMES = [
     pvW: LINK_PV.pvW,
     pvH: LINK_PV.pvH,
   },
+  {
+    key: 'jump',
+    name: '跳一跳',
+    badge: '1–6 秒',
+    desc: '按住蓄力，松手起跳，差得越少分越高。',
+    tag: '分数榜',
+    path: '/pages/jump/index/index',
+    chips: ['30 / 20 / 10 分', '全服分数榜'],
+    blocks: JUMP_PV.blocks,
+    pvW: JUMP_PV.pvW,
+    pvH: JUMP_PV.pvH,
+  },
 ];
 
 Page({
@@ -279,7 +299,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '游戏厅：九个单机小游戏，扫雷、迷宫、连连看都上了',
+      title: '游戏厅：十个小游戏，跳一跳、扫雷、迷宫都上了',
       path: '/pages/home/home',
     };
   },

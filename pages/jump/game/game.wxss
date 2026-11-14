@@ -1,0 +1,275 @@
+@import "../../arcade/arcade.wxss";
+
+/* 跳一跳对局页：一条侧视的地平线，两块板，一个小人。
+   判定只看时间差，但落点坐标是用同一个比例算出来的，
+   所以「看起来站在板上」和「判定没掉下去」永远一致。 */
+
+.game {
+  background: radial-gradient(120% 120% at 50% 0%, #241a2a 0%, #0d0b14 60%, #08090f 100%);
+}
+
+.tag-accent {
+  background: rgba(251, 113, 133, 0.18);
+  color: #fecdd3;
+}
+
+.ico-hover {
+  background: rgba(251, 113, 133, 0.18);
+  border-color: rgba(251, 113, 133, 0.6);
+}
+
+/* ---------- 舞台 ---------- */
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+  overflow: hidden;
+}
+
+.ground {
+  position: absolute;
+  right: 0;
+  bottom: 40px;
+  left: 0;
+  height: 1px;
+  background: rgba(120, 140, 200, 0.1);
+}
+
+/* 板子：底边对齐同一条线，宽度 = 板长（秒）× 52px */
+.plat {
+  position: absolute;
+  bottom: 88px;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #5a648a, #333c5c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.plat-next {
+  background: linear-gradient(180deg, #fda4af, #e11d48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 14px rgba(251, 113, 133, 0.45);
+}
+
+.plat-label {
+  position: absolute;
+  bottom: 70px;
+  overflow: hidden;
+  color: #8b96b8;
+  font-size: 8.5px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 目标秒数气泡，钉在目标板中心正上方 */
+.goal {
+  position: absolute;
+  bottom: 116px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid rgba(251, 113, 133, 0.4);
+  border-radius: 9px;
+  background: rgba(251, 113, 133, 0.14);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.goal-v {
+  color: #fecdd3;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.goal-k {
+  margin-top: 1px;
+  color: #b98a97;
+  font-size: 8px;
+}
+
+/* ---------- 小人 ---------- */
+
+.hero {
+  position: absolute;
+  bottom: 102px;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(160deg, #fecdd3, #fb7185);
+  box-shadow: 0 0 12px rgba(251, 113, 133, 0.6);
+  transform-origin: bottom center;
+}
+
+/* 蓄力：蹲一下，让「按住」有反馈 */
+.hero-press {
+  transform: translateY(5px) scaleY(0.68);
+  transition: transform 0.1s ease-out;
+}
+
+/* 飞行：横向走过渡，纵向走抛物线，两者互不干扰 */
+.hero-fly {
+  transition: left 0.34s cubic-bezier(0.32, 0, 0.67, 1);
+  animation: hop 0.34s ease-out;
+}
+
+.hero-fall {
+  animation: fall 0.46s cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+}
+
+@keyframes hop {
+  0% {
+    transform: translateY(0);
+  }
+  38% {
+    transform: translateY(-30px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(110px) rotate(48deg);
+  }
+}
+
+/* 落地得分飘字 */
+.pop {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  color: #fda4af;
+  font-size: 22px;
+  font-weight: 700;
+  text-shadow: 0 0 16px rgba(251, 113, 133, 0.6);
+  animation: popUp 0.7s ease-out forwards;
+}
+
+@keyframes popUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -10px) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -36px) scale(1);
+  }
+}
+
+/* ---------- 按压时底部的实时秒数 ---------- */
+
+.hud {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  transform: translateX(-50%);
+}
+
+.hud-live {
+  min-width: 62px;
+  color: #fecdd3;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-align: right;
+}
+
+.power {
+  width: 190px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(120, 140, 200, 0.18);
+}
+
+.power-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fb7185, #f43f5e);
+}
+
+.hint {
+  flex: 0 0 auto;
+  height: 18px;
+  margin-top: 2px;
+  color: #6e7899;
+  font-size: 9.5px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* ---------- 结算 ---------- */
+
+.dlg-badge {
+  background: rgba(251, 113, 133, 0.16);
+  color: #fda4af;
+}
+
+.dlg-btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #fb7185, #f43f5e);
+  color: #20050c;
+}
+
+/* 两句提示各占一行：不加 display:block 时两个 text 会连成一段 */
+.dlg-tip {
+  display: block;
+}
+
+.dlg-tip-2 {
+  margin-top: 2px;
+}
+
+.dlg-rank {
+  display: block;
+  margin-top: 6px;
+  color: #7f8aad;
+  font-size: 9.5px;
+  text-align: center;
+}
+
+.dlg-rank-on {
+  color: #fda4af;
+}
+
+/* 窄屏：舞台矮 50px，板子与小人整体上提一点，别贴到提示文案 */
+.page-narrow .plat {
+  bottom: 76px;
+}
+
+.page-narrow .plat-label {
+  bottom: 58px;
+}
+
+.page-narrow .hero {
+  bottom: 90px;
+}
+
+.page-narrow .goal {
+  bottom: 104px;
+}
+
+.page-narrow .power {
+  width: 150px;
+}
+
+.page-narrow .hud-live {
+  min-width: 54px;
+  font-size: 18px;
+}

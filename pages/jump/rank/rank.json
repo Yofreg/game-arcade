@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "跳一跳排行榜",
+  "navigationBarBackgroundColor": "#0b0d18",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#0b0d18",
+  "disableScroll": true,
+  "usingComponents": {}
+}

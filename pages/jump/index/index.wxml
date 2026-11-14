@@ -1,0 +1,49 @@
+<view class="page jp {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">‹ 返回</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">HOLD &amp; JUMP</text>
+      <text class="title">跳一跳</text>
+      <text class="sub">按住屏幕蓄力，松手起跳。按久了飞过头，按短了够不到——差得越少，分越高。</text>
+
+      <view class="best-card">
+        <view class="best-item">
+          <text class="best-label">本机最佳</text>
+          <text class="best-value">{{hasBest ? bestScore : '—'}}</text>
+        </view>
+        <view class="best-split"></view>
+        <view class="best-item">
+          <text class="best-label">最佳跳数</text>
+          <text class="best-value">{{hasBest ? bestJumps : '—'}}</text>
+        </view>
+        <text class="best-tag">分数榜</text>
+      </view>
+    </view>
+
+    <view class="col-right">
+      <text class="section-label">计分规则</text>
+      <view class="rules">
+        <view class="rule {{item.cls}}" wx:for="{{rules}}" wx:key="key">
+          <text class="rule-score">{{item.score}}</text>
+          <view class="rule-body">
+            <text class="rule-t">{{item.title}}</text>
+            <text class="rule-s">{{item.desc}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="actions">
+        <view class="start-btn" hover-class="start-hover" bindtap="startGame">开始跳跃</view>
+        <view class="rank-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="foot">提示时长 {{holdMin}} ~ {{holdMax}} 秒 · 板长 {{plateMin}} ~ {{plateMax}} 秒 · 分数越高越好</view>
+</view>
