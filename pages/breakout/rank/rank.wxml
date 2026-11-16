@@ -45,7 +45,7 @@
     </view>
 
     <scroll-view class="list" scroll-y>
-      <view class="tr {{row.rank <= 3 ? 'tr-top' : ''}}" wx:for="{{rows}}" wx:key="id">
+      <view class="tr {{row.rank <= 3 ? 'tr-top' : ''}}" wx:for="{{rows}}" wx:for-item="row" wx:key="id">
         <text class="c-rank rank-no">{{row.rank}}</text>
         <text class="c-score">{{row.scoreText}}</text>
         <text class="c-level">{{row.levelText}}</text>

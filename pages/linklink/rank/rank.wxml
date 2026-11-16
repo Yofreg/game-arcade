@@ -51,7 +51,7 @@
     </view>
 
     <scroll-view class="list" scroll-y>
-      <view class="tr {{row.rank <= 3 ? 'tr-top tr-top-' + row.rank : ''}}" wx:for="{{rows}}" wx:key="id">
+      <view class="tr {{row.rank <= 3 ? 'tr-top tr-top-' + row.rank : ''}}" wx:for="{{rows}}" wx:for-item="row" wx:key="id">
         <text class="c-rank rank-no">{{row.rank}}</text>
         <text class="c-time {{sort === 'time' ? 'c-on' : ''}}">{{row.timeText}}</text>
         <text class="c-steps {{sort === 'steps' ? 'c-on' : ''}}">{{row.stepsText}}</text>

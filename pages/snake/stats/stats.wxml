@@ -34,7 +34,7 @@
       <text class="c-total">合计</text>
     </view>
 
-    <view class="tr {{row.bestRow ? 'tr-best' : ''}}" wx:for="{{rows}}" wx:key="mode">
+    <view class="tr {{row.bestRow ? 'tr-best' : ''}}" wx:for="{{rows}}" wx:for-item="row" wx:key="mode">
       <text class="c-mode mode-name">{{row.name}}</text>
       <view class="c-cell" wx:for="{{row.cells}}" wx:for-item="c" wx:key="value">
         <text class="cell-num {{c.top ? 'cell-top' : ''}} {{c.on ? '' : 'cell-none'}}">{{c.text}}</text>

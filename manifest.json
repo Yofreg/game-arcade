@@ -70,7 +70,7 @@
     },
     {
       "path": "pages/breakout/rank/rank.wxml",
-      "sha256": "bd578a45c6c3009a651d17df64ef50c1259246a95f05346420b31c7f511237eb"
+      "sha256": "1e813c179094c39e044b81a634932b4a967ab20b1264e4857a5c4e40a293b6f4"
     },
     {
       "path": "pages/breakout/rank/rank.wxss",
@@ -118,7 +118,7 @@
     },
     {
       "path": "pages/columns/rank/rank.wxml",
-      "sha256": "40f7e39d052705c8e7c2eb9bf2a0690bf2110543163836170bdb7a260ee86dfb"
+      "sha256": "30a4b6acd88b592f48afc8c01f66dd437931b56f015d8bd4efd381574865a619"
     },
     {
       "path": "pages/columns/rank/rank.wxss",
@@ -214,7 +214,7 @@
     },
     {
       "path": "pages/huarong/rank/rank.wxml",
-      "sha256": "97d8217389e7217a4c168e8382bf431a049539ce1e30a694882fe474f894a05e"
+      "sha256": "20734bbcf305a6fdaa6fc8079b75fafe154c1393169868b5508ea3309e72e92b"
     },
     {
       "path": "pages/huarong/rank/rank.wxss",
@@ -262,7 +262,7 @@
     },
     {
       "path": "pages/jump/rank/rank.wxml",
-      "sha256": "2c9710d1e5f3150fd46725239c698c7bd7af81ac38501ec2dd927e3d46cc4222"
+      "sha256": "13229c41e332cf70409c7aa8c7fa7cf6a4601b26085bfbfccac3da429b083f85"
     },
     {
       "path": "pages/jump/rank/rank.wxss",
@@ -310,7 +310,7 @@
     },
     {
       "path": "pages/linklink/rank/rank.wxml",
-      "sha256": "4d9e0853efc89e4839dce17b5316802d9224755f5579381ee682f373125b6f7d"
+      "sha256": "c285b4341fbb4822a6e4fbe56a684a8951a5ad744cea5c73867ecc7837ea9d41"
     },
     {
       "path": "pages/linklink/rank/rank.wxss",
@@ -358,7 +358,7 @@
     },
     {
       "path": "pages/maze/rank/rank.wxml",
-      "sha256": "8e56fdb6e8028d5055fc5abb62cd0f898e2c6efd0e20f41fe1c70ee0814ca42b"
+      "sha256": "ccaaea401320f178a306df4073f6056cba8c430cf204ce251e4b1f03c208d1f5"
     },
     {
       "path": "pages/maze/rank/rank.wxss",
@@ -406,7 +406,7 @@
     },
     {
       "path": "pages/minesweeper/rank/rank.wxml",
-      "sha256": "3526c7b0b4af3ab3bd9bb84527c295c9efc968ce20fe5996d1cf3b2ca02c09c5"
+      "sha256": "ee98dd06fb3293f514c1e180b306bba21b8a54df57784c676d1b0c376bbbdb94"
     },
     {
       "path": "pages/minesweeper/rank/rank.wxss",
@@ -502,7 +502,7 @@
     },
     {
       "path": "pages/snake/stats/stats.wxml",
-      "sha256": "e91937af593fd82502d6f33bb494c000dfdd226567811c6ec5b746d308db99dd"
+      "sha256": "d695ec778672195a7d906b76cede4ca766301725dcf5a0b56305de02ac74d637"
     },
     {
       "path": "pages/snake/stats/stats.wxss",
@@ -550,7 +550,7 @@
     },
     {
       "path": "pages/sudoku/rank/rank.wxml",
-      "sha256": "a243a74b6186568714c8ca26ca498644d6d8cc6e02fc75f1ffc749fd1b31f330"
+      "sha256": "cf3c0f0c7fe1a8c2c88ec395417281c168c3d22a3c910f0a72d84a00d8136979"
     },
     {
       "path": "pages/sudoku/rank/rank.wxss",
@@ -598,7 +598,7 @@
     },
     {
       "path": "pages/tetris/rank/rank.wxml",
-      "sha256": "4c477de87d9dbe05087eef4e1b1cf39ad89fc99fde52223bc5f87e23b4f97753"
+      "sha256": "e715845e845bf4e187dae27fa7a5947a9ecf69a9a99dc9e85ad9c5ebdf5479d1"
     },
     {
       "path": "pages/tetris/rank/rank.wxss",

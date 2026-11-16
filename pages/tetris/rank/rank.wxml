@@ -53,6 +53,7 @@
       <view
         class="tr {{row.rank <= 3 ? 'tr-top tr-top-' + row.rank : ''}}"
         wx:for="{{rows}}"
+        wx:for-item="row"
         wx:key="id"
       >
         <text class="c-rank rank-no">{{row.rank}}</text>
