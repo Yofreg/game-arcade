@@ -12,22 +12,25 @@ const SPEED_MIN = 44;
 const GAP = 26;
 const BASE_X = 72;
 const HERO = 14;
-// 最长一跳 6 秒 + 最宽板 1 秒，一共 7 秒的宽度，必须落在舞台内
-const SPAN_SEC = 7;
+// 最长一跳 5 秒 + 最宽板 1.2 秒，一共 6.2 秒的宽度，必须落在舞台内
+const SPAN_SEC = 6.2;
 
 const FLY_MS = 340; // 起跳飞行时长（和 wxss 里的过渡一致）
 const FALL_MS = 460; // 掉落动画时长
 const POP_MS = 700; // 「+30」飘字停留
+const REVIVE_MS = 1100; // 娱乐模式「还剩一次」提示停留
 
 const START_PLATE = 800; // 起始那块板的宽度（玩家站的地方，不参与判定）
-const STORAGE_BEST = 'jump_best_v1';
+const BEST_PREFIX = 'jump_best_v2_';
 
+function bestKey(mode) {
+  return BEST_PREFIX + Jump.modeOf(mode);
+}
 
-
-function readBest() {
+function readBest(mode) {
   let raw = null;
   try {
-    raw = wx.getStorageSync(STORAGE_BEST);
+    raw = wx.getStorageSync(bestKey(mode));
   } catch (err) {
     raw = null;
   }
@@ -39,11 +42,17 @@ Page({
   data: {
     capRight: 100,
     narrow: false,
+    mode: 'classic',
+    modeName: '经典模式',
+    modeShort: '经典',
+    showBar: true,
     score: 0,
     jumps: 0,
     best: 0,
+    lives: 1,
     holdTip: '1.00',
     plateTip: '0.60',
+    hintText: '',
     x1: BASE_X,
     w1: 41.6,
     x2: 120,
@@ -57,8 +66,10 @@ Page({
     power: 0,
     liveText: '0.00',
     pop: '',
+    notice: '',
     dlgOpen: false,
     dlgTitle: '',
+    dlgMode: '',
     dlgScore: 0,
     dlgJumps: 0,
     dlgBest: 0,
@@ -68,10 +79,12 @@ Page({
     dlgRankOn: false,
   },
 
-  onLoad() {
+  onLoad(query) {
     const cap = Safe.capsule();
+    const mode = Jump.modeOf(query && query.mode);
+    const info = Jump.modeInfo(mode);
     // 舞台宽度 = 屏宽 - 左右各 12px 内边距；再反推 1 秒该画多少像素，
-    // 保证「6.00 秒 + 最宽的 1.00 秒板」也不会跑出屏幕
+    // 保证「5.00 秒 + 最宽的 1.20 秒板」也不会跑出屏幕
     const stageW = Math.max(280, cap.width - 24);
     const fit = (stageW - BASE_X - GAP - 16) / SPAN_SEC;
     this.speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, fit));
@@ -79,8 +92,17 @@ Page({
       return Date.now();
     };
     this.rng = Math.random;
-    this.best = readBest();
-    this.setData({ capRight: cap.padRight, narrow: cap.width < 620, best: this.best });
+    this.mode = mode;
+    this.best = readBest(mode);
+    this.setData({
+      capRight: cap.padRight,
+      narrow: cap.width < 620,
+      mode: mode,
+      modeName: info.name,
+      modeShort: info.short,
+      showBar: info.bar,
+      best: this.best,
+    });
     this.begin();
   },
 
@@ -116,17 +138,19 @@ Page({
     clearTimeout(this.popTimer);
     this.locked = false;
     this.busy = false;
-    this.state = Jump.create(this.rng);
+    this.state = Jump.create(this.rng, this.mode);
     this.setData({
       score: 0,
       jumps: 0,
       best: this.best,
+      lives: this.state.lives,
       pressing: false,
       flying: false,
       fallen: false,
       power: 0,
       liveText: '0.00',
       pop: '',
+      notice: '',
       dlgOpen: false,
       dlgTip: '',
       dlgTip2: '',
@@ -138,6 +162,23 @@ Page({
   // 板长（毫秒）换算成屏幕像素
   platePx(ms) {
     return (ms / 1000) * this.speed;
+  },
+
+  // 底部那行提示：三种模式各自不同，且高手模式要跟着档位走
+  hintOf(round, jumps) {
+    if (this.mode === 'fun') {
+      return '不显示进度条，全凭手感 · 掉两次才结束（还剩 ' + this.state.lives + ' 次）';
+    }
+    if (this.mode === 'expert') {
+      const range = Jump.plateRange(this.mode, jumps);
+      const rank = '第 ' + (range.level + 1) + ' 档';
+      if (range.capped) {
+        return rank + ' · 板长 ' + Jump.rangeText(this.mode, jumps) + ' 秒 · 已经窄到底';
+      }
+      const left = Jump.SHRINK_EVERY - (jumps % Jump.SHRINK_EVERY);
+      return rank + ' · 板长 ' + Jump.rangeText(this.mode, jumps) + ' 秒 · 再跳 ' + left + ' 跳收窄';
+    }
+    return '长按蓄力，松手起跳 · 差 0.01 秒内得 50 分';
   },
 
   // 摆好「当前板 + 目标板」，并把小人放回当前板中间
@@ -157,6 +198,7 @@ Page({
       plateTip: Jump.formatSec(round.plate),
       // 30 分区：时间差 ≤ 0.10 秒，对应板上中心 ±0.10 × speed 像素
       coreW: Math.max(10, Math.round(this.speed * 0.2)),
+      hintText: this.hintOf(round, this.state ? this.state.jumps : 0),
       flying: false,
       fallen: false,
     });
@@ -169,6 +211,8 @@ Page({
     this.locked = true;
     this.downAt = this.now();
     this.setData({ pressing: true, power: 0, liveText: '0.00', pop: '' });
+    // 娱乐模式刻意不显示读数与进度条：只有一个「按住」的动作，全靠手感
+    if (!this.data.showBar) return;
     this.timer = setInterval(() => {
       const ms = Math.max(0, this.now() - this.downAt);
       const pct = Math.min(100, (ms / Jump.HOLD_MAX) * 100);
@@ -203,8 +247,13 @@ Page({
     this.busy = false;
 
     if (out.res.dead) {
-      this.setData({ flying: false, fallen: true, pop: '' });
-      this.fallTimer = setTimeout(() => this.finish(out.res, prev), FALL_MS);
+      this.setData({ flying: false, fallen: true, pop: '', lives: this.state.lives });
+      if (this.state.over) {
+        this.fallTimer = setTimeout(() => this.finish(out.res, prev), FALL_MS);
+        return;
+      }
+      // 娱乐模式：还有一条命，回原地重跳同一块板（目标不换）
+      this.fallTimer = setTimeout(() => this.revive(), FALL_MS);
       return;
     }
 
@@ -220,17 +269,34 @@ Page({
     this.applyRound(prev.plate, this.state.round);
   },
 
+  // 掉下去但还没结束：小人爬回板上，接着跳同一块
+  revive() {
+    const base = this.data.x1 + this.data.w1 / 2 - HERO / 2;
+    this.setData({ fallen: false, flying: true }, () => {
+      this.setData({ heroX: base });
+    });
+    this.flyTimer = setTimeout(() => this.setData({ flying: false }), FLY_MS);
+
+    this.setData({
+      notice: '掉下去一次，还剩 ' + this.state.lives + ' 次机会',
+      hintText: this.hintOf(this.state.round, this.state.jumps),
+    });
+    clearTimeout(this.popTimer);
+    this.popTimer = setTimeout(() => this.setData({ notice: '' }), REVIVE_MS);
+  },
+
   // ---------- 结算 ----------
 
   finish(res, prev) {
     const score = this.state.score;
     const jumps = this.state.jumps;
+    const info = Jump.modeInfo(this.mode);
     let newBest = false;
     if (score > this.best) {
       this.best = score;
       newBest = true;
       try {
-        wx.setStorageSync(STORAGE_BEST, { score: score, jumps: jumps, at: Date.now() });
+        wx.setStorageSync(bestKey(this.mode), { score: score, jumps: jumps, at: Date.now() });
       } catch (err) {
         /* 存不进去不影响游戏 */
       }
@@ -243,9 +309,14 @@ Page({
       '按住 ' + Jump.formatSec(res.actual) + ' 秒，目标 ' + Jump.formatSec(res.hold) + ' 秒，差了 ' + Jump.formatSec(res.diff) + ' 秒。';
     const tip2 = '这块板只容 ±' + Jump.formatSec(tol) + ' 秒，超出去就滑下去了。';
 
+    let title = '这一跳踩空了';
+    if (this.state.misses > 1) title = '两次都踩空了';
+    else if (newBest) title = '新纪录，但踩空了';
+
     this.setData({
       dlgOpen: true,
-      dlgTitle: newBest ? '新纪录，但踩空了' : '这一跳踩空了',
+      dlgTitle: title,
+      dlgMode: info.name + (this.mode === 'expert' ? ' · 第 ' + (Jump.plateRange(this.mode, jumps).level + 1) + ' 档' : ''),
       dlgScore: score,
       dlgJumps: jumps,
       dlgBest: this.best,
@@ -260,10 +331,10 @@ Page({
       return;
     }
 
-    JumpRank.addRecord({ score: score, jumps: jumps }).then((res2) => {
+    JumpRank.addRecord({ score: score, jumps: jumps, mode: this.mode }).then((res2) => {
       let text = '';
       if (res2.source === 'cloud') {
-        text = res2.rank ? '已上传全服榜 · 第 ' + res2.rank + ' 名' : '已上传全服榜';
+        text = res2.rank ? '已上传' + info.short + '榜 · 第 ' + res2.rank + ' 名' : '已上传' + info.short + '榜';
       } else if (res2.source === 'local') {
         text = '已存本机 · 第 ' + res2.rank + ' 名' + (res2.errorText ? '（' + res2.errorText + '）' : '');
       }
@@ -278,7 +349,7 @@ Page({
   },
 
   goRank() {
-    wx.navigateTo({ url: '/pages/jump/rank/rank' });
+    wx.navigateTo({ url: '/pages/jump/rank/rank?mode=' + this.mode });
   },
 
   goBack() {

@@ -8,33 +8,18 @@
 
   <view class="row">
     <view class="col-left">
-      <text class="eyebrow">HOLD &amp; JUMP</text>
+      <text class="eyebrow">HOLD &amp; JUMP · 3 模式</text>
       <text class="title">跳一跳</text>
       <text class="sub">按住屏幕蓄力，松手起跳。按久了飞过头，按短了够不到——差得越少，分越高。</text>
 
-      <view class="best-card">
-        <view class="best-item">
-          <text class="best-label">本机最佳</text>
-          <text class="best-value">{{hasBest ? bestScore : '—'}}</text>
-        </view>
-        <view class="best-split"></view>
-        <view class="best-item">
-          <text class="best-label">最佳跳数</text>
-          <text class="best-value">{{hasBest ? bestJumps : '—'}}</text>
-        </view>
-        <text class="best-tag">分数榜</text>
-      </view>
-    </view>
-
-    <view class="col-right">
-      <text class="section-label">计分规则</text>
-      <view class="rules">
-        <view class="rule {{item.cls}}" wx:for="{{rules}}" wx:key="key">
-          <text class="rule-score">{{item.score}}</text>
-          <view class="rule-body">
-            <text class="rule-t">{{item.title}}</text>
-            <text class="rule-s">{{item.desc}}</text>
-          </view>
+      <text class="section-label">本机最佳 · 三个模式分开记</text>
+      <view class="best-list">
+        <view class="best-row {{mode === item.key ? 'best-row-on' : ''}}" wx:for="{{modeBest}}" wx:key="key">
+          <text class="br-mark"></text>
+          <text class="br-name">{{item.short}}</text>
+          <text class="br-badge">{{item.badge}}</text>
+          <text class="br-score">{{item.has ? item.score : '—'}}</text>
+          <text class="br-jumps">{{item.has ? item.jumps + ' 跳' : ''}}</text>
         </view>
       </view>
 
@@ -43,7 +28,33 @@
         <view class="rank-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
       </view>
     </view>
+
+    <view class="col-right">
+      <text class="section-label">选择模式</text>
+      <view class="seg">
+        <view
+          class="seg-item {{mode === item.key ? 'seg-on' : ''}}"
+          wx:for="{{modes}}"
+          wx:key="key"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <text class="seg-name">{{item.short}}</text>
+          <text class="seg-meta">{{item.badge}}</text>
+        </view>
+      </view>
+      <text class="mode-desc">{{modeDesc}}</text>
+
+      <text class="section-label">计分 · 三个模式同一套</text>
+      <view class="chips">
+        <view class="chip {{item.cls}}" wx:for="{{chips}}" wx:key="key">
+          <text class="chip-v">{{item.v}}</text>
+          <text class="chip-k">{{item.k}}</text>
+        </view>
+      </view>
+      <text class="note">时间差超过板长一半就掉下去，所以容差是 ±0.30 ~ ±0.60 秒。</text>
+    </view>
   </view>
 
-  <view class="foot">提示时长 {{holdMin}} ~ {{holdMax}} 秒 · 板长 {{plateMin}} ~ {{plateMax}} 秒 · 分数越高越好</view>
+  <view class="foot">提示时长 {{holdMin}} ~ {{holdMax}} 秒 · 板长 {{plateMin}} ~ {{plateMax}} 秒 · 分数越高越好 · 三个模式各自一张榜</view>
 </view>

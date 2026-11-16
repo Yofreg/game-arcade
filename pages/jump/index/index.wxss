@@ -31,93 +31,220 @@
   color: #20050c;
 }
 
-/* 计分规则 */
-.rules {
+/* 三个模式各记一条最佳：行高 26px，三行刚好填满左栏留白，
+   又不至于把 320px 高的横屏撑爆 */
+.best-list {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+}
+
+.best-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 3px 9px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 10px;
+  background: rgba(18, 22, 40, 0.8);
+}
+
+/* 当前模式左侧一道竖条，扫一眼就知道在看哪一档 */
+.best-row-on {
+  border-color: rgba(251, 113, 133, 0.5);
+  background: rgba(251, 113, 133, 0.1);
+}
+
+.br-mark {
+  flex: 0 0 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: rgba(120, 140, 200, 0.28);
+}
+
+.best-row-on .br-mark {
+  background: #fb7185;
+  box-shadow: 0 0 8px rgba(251, 113, 133, 0.6);
+}
+
+.br-name {
+  flex: 0 0 auto;
+  color: #dfe6ff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.best-row-on .br-name {
+  color: #fecdd3;
+}
+
+.br-badge {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(120, 140, 200, 0.14);
+  color: #8b96b8;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.br-score {
+  margin-left: auto;
+  color: #fda4af;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.br-jumps {
+  flex: 0 0 auto;
+  min-width: 30px;
+  color: #6e7899;
+  font-size: 8.5px;
+  text-align: right;
+}
+
+/* 模式选择：一行三个小胶囊。横屏高度只有 320px，用整张卡会把计分说明挤没 */
+.seg {
+  display: flex;
+  gap: 6px;
+}
+
+.seg-item {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid rgba(120, 140, 200, 0.16);
+  border-radius: 10px;
+  background: rgba(22, 27, 48, 0.72);
+  transition: all 0.16s ease;
+}
+
+.seg-on {
+  border-color: rgba(251, 113, 133, 0.72);
+  background: rgba(251, 113, 133, 0.14);
+  box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.22);
+}
+
+.seg-name {
+  color: #dfe6ff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.seg-on .seg-name {
+  color: #fecdd3;
+}
+
+.seg-meta {
+  margin-top: 1px;
+  color: #7f8aad;
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.seg-on .seg-meta {
+  color: #d79aa9;
+}
+
+.mode-desc {
+  display: block;
+  margin-top: 5px;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* 计分四档：数字大、条件小，一眼扫完 */
+.chips {
+  display: flex;
   gap: 5px;
 }
 
-.rule {
+.chip {
   display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
   align-items: center;
-  box-sizing: border-box;
-  padding: 5px 9px;
+  min-width: 0;
+  padding: 5px 2px 6px;
   border: 1px solid rgba(120, 140, 200, 0.14);
   border-radius: 10px;
   background: rgba(22, 27, 48, 0.72);
 }
 
-.rule-score {
-  flex: 0 0 34px;
-  font-size: 15px;
+.chip-v {
+  font-size: 17px;
   font-weight: 700;
+  line-height: 1.1;
   letter-spacing: 0.5px;
-  text-align: center;
 }
 
-.rule-body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.rule-t {
-  color: #dfe6ff;
-  font-size: 10.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.rule-s {
-  margin-top: 1px;
-  overflow: hidden;
+.chip-k {
+  margin-top: 2px;
   color: #7f8aad;
-  font-size: 9px;
+  font-size: 8.5px;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
-.rule-p .rule-score {
+.chip-p .chip-v {
+  color: #fbbf24;
+}
+
+.chip-g .chip-v {
   color: #4ade80;
 }
 
-.rule-g .rule-score {
+.chip-o .chip-v {
   color: #67e8f9;
 }
 
-.rule-o .rule-score {
+.chip-o2 .chip-v {
   color: #a9b4d6;
 }
 
-.rule-d .rule-score {
-  color: #fb7185;
+.note {
+  display: block;
+  margin-top: 5px;
+  color: #6e7899;
+  font-size: 9px;
+  line-height: 1.45;
 }
 
-.rule-d .rule-t {
-  color: #fda4af;
+/* 窄屏（568×320）：模式行与计分格各压一档，保证按钮和页脚都在屏内 */
+.page-narrow .seg-item {
+  padding: 3px 4px;
 }
 
-/* 窄屏（568×320）：四行规则 + 按钮要塞进 262px，压低每行高度 */
-.page-narrow .rule {
-  padding: 3px 7px;
+.page-narrow .seg-name {
+  font-size: 11px;
 }
 
-.page-narrow .rule-score {
-  flex: 0 0 28px;
-  font-size: 13px;
-}
-
-.page-narrow .rule-t {
+.page-narrow .mode-desc {
+  margin-top: 4px;
   font-size: 9.5px;
 }
 
-.page-narrow .rule-s {
-  font-size: 8.5px;
+.page-narrow .chip {
+  padding: 4px 2px 5px;
 }
 
-.page-narrow .rules {
-  gap: 4px;
+.page-narrow .chip-v {
+  font-size: 15px;
+}
+
+.page-narrow .chip-k {
+  font-size: 8px;
+}
+
+.page-narrow .note {
+  margin-top: 4px;
+  font-size: 8.5px;
 }
 
 .page-narrow .section-label {
@@ -126,6 +253,24 @@
   font-size: 9px;
 }
 
+/* 左栏内容到按钮为止，不再用 margin-top:auto 顶到页底（会让中间空出一大块） */
+.actions {
+  margin-top: 12px;
+}
+
 .page-narrow .actions {
-  padding-top: 6px;
+  margin-top: 8px;
+  padding-top: 0;
+}
+
+.page-narrow .best-row {
+  padding: 2px 7px;
+}
+
+.page-narrow .br-name {
+  font-size: 10px;
+}
+
+.page-narrow .br-score {
+  font-size: 12px;
 }

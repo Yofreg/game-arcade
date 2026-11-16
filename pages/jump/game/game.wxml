@@ -5,6 +5,7 @@
       <!-- 玩家最需要扫一眼的是目标秒数，所以高亮给它，游戏名退成普通灰；
            板长在板子下面已经标了，顶栏不再重复 -->
       <text class="tag">跳一跳</text>
+      <text class="tag tag-mode">{{modeShort}}</text>
       <text class="tag tag-accent">目标 {{holdTip}}s</text>
     </view>
     <view class="metrics">
@@ -42,9 +43,12 @@
 
     <view class="plat" style="left:{{x1}}px;width:{{w1}}px;"></view>
     <view class="plat plat-next" style="left:{{x2}}px;width:{{w2}}px;"></view>
-    <!-- 目标板上的「30 分区」：时间差 ≤ 0.10 秒的那一段，宽度 = 0.2 × 每秒像素 -->
+    <!-- 目标板上的「30 分区」：时间差 ≤ 0.10 秒的那一段，宽度 = 0.2 × 每秒像素；
+         正中间再压一条白线 = 时间差 ≤ 0.01 秒的 50 分区 -->
     <view class="core" style="left:{{x2}}px;width:{{w2}}px;">
-      <view class="core-band" style="width:{{coreW}}px;"></view>
+      <view class="core-band" style="width:{{coreW}}px;">
+        <view class="core-line"></view>
+      </view>
     </view>
     <view class="plat-label" style="left:{{x2}}px;width:{{w2}}px;">{{plateTip}}s</view>
 
@@ -63,23 +67,26 @@
     </view>
 
     <view class="pop" wx:if="{{pop}}">{{pop}}</view>
+    <!-- 娱乐模式第一次掉下去时的提醒：比得分飘字长，单独一条，不走 pop 的淡出动画 -->
+    <view class="notice" wx:if="{{notice}}">{{notice}}</view>
 
-    <view class="hud" wx:if="{{pressing}}">
+    <!-- 娱乐模式不给进度条：只留小人的下蹲动作，全靠手感 -->
+    <view class="hud" wx:if="{{pressing && showBar}}">
       <text class="hud-live">{{liveText}}</text>
       <view class="power">
         <view class="power-bar" style="width:{{power}}%;"></view>
       </view>
-      <text class="hud-max">6s</text>
+      <text class="hud-max">5s</text>
     </view>
   </view>
 
-  <view class="hint">{{pressing ? '松手起跳' : '长按蓄力，松手起跳 · 踩中白条正中得 30 分'}}</view>
+  <view class="hint">{{pressing ? '松手起跳' : hintText}}</view>
 
   <view class="mask" wx:if="{{dlgOpen}}">
     <view class="dialog">
       <view class="dlg-head">
         <text class="dlg-title">{{dlgTitle}}</text>
-        <text class="dlg-badge">本局 {{dlgScore}} 分</text>
+        <text class="dlg-badge">{{dlgMode}} · 本局 {{dlgScore}} 分</text>
       </view>
       <view class="dlg-stats">
         <view class="dlg-stat">

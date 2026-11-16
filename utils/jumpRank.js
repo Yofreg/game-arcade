@@ -1,21 +1,29 @@
 // 跳一跳的排行榜业务层：一张表 jump_rank、一个榜单页 pages/jump/rank。
 //
-// 文档形状：{ score, jumps, at, ver }
+// 文档形状：{ score, jumps, mode, at, ver }
 //   其他游戏记的是「用时越短越好」，跳一跳记的是「分数越高越好」，
 //   排序方向相反，所以单独一个模块，不去改扫雷/迷宫/连连看那套 asc 逻辑。
 //
+// 榜按模式分开（经典 / 娱乐 / 高手）：查询条件里带 mode，切 tab 只换 mode 不换表。
+// 三个模式一命数、板长区间都不同，混在一张榜上比分数没有意义。
+//
 // 排序：分数 desc → 跳数 desc → 时间 asc 兜底，同分记录的名次不会抖动。
+//
+// 版本：玩法口径变过（长按 6s→5s、板长上限 1.0→1.2s、新增 0.01s / 50 分档），
+// 旧记录是另一套尺子量出来的，所以 SCHEMA_VER 升到 2：旧记录不进新榜，
+// 本机降级存储也换成新 key，免得旧成绩一直压在新成绩上面。
 //
 // 集合要在云开发控制台手动新建（jump_rank，权限「所有用户可读，仅创建者可读写」）。
 // 不建也能玩：自动降级成本机记录，并在界面上写明是哪张集合出的问题。
 
 const Cloud = require('./cloud.js');
+const Jump = require('./jump.js');
 
 const COLLECTION = 'jump_rank';
-const SCHEMA_VER = 1;
+const SCHEMA_VER = 2;
 const CLOUD_LIMIT = 50;
 const LOCAL_LIMIT = 20;
-const LOCAL_KEY = 'jump_rank_v1';
+const LOCAL_PREFIX = 'jump_rank_v2_';
 
 let lastFail = '';
 
@@ -27,9 +35,19 @@ function lastErrorText() {
   return lastFail ? Cloud.explain(lastFail) : '';
 }
 
+function modeOf(mode) {
+  return Jump.modeOf(mode);
+}
+
+// 本机降级存储：一个模式一个 key，互不覆盖
+function localKey(mode) {
+  return LOCAL_PREFIX + modeOf(mode);
+}
+
 function normalizeDoc(doc) {
   return {
     id: doc._id || doc.id || '',
+    mode: doc.mode ? modeOf(doc.mode) : '',
     score: Math.max(0, Math.round(Number(doc.score) || 0)),
     jumps: Math.max(0, Math.round(Number(doc.jumps) || 0)),
     at: Number(doc.at) || 0,
@@ -52,9 +70,14 @@ function compare(a, b) {
 
 // ---------- 云端 ----------
 
-function fetchCloud(limit) {
+// 一张表装三个模式，所以 where 里必须带 mode
+function whereOf(mode) {
+  return { mode: modeOf(mode), score: Cloud.gt(0), ver: SCHEMA_VER };
+}
+
+function fetchCloud(mode, limit) {
   return Cloud.fetch(COLLECTION, {
-    where: { score: Cloud.gt(0), ver: SCHEMA_VER },
+    where: whereOf(mode),
     orderBy: orderBy(),
     limit: limit || CLOUD_LIMIT,
   }).then(function (res) {
@@ -69,6 +92,7 @@ function fetchCloud(limit) {
 
 function addCloud(entry) {
   return Cloud.add(COLLECTION, {
+    mode: entry.mode,
     score: entry.score,
     jumps: entry.jumps,
     at: entry.at,
@@ -82,9 +106,11 @@ function addCloud(entry) {
   });
 }
 
-// 全服挑战次数（一张表就是全部，不用再按 game 过滤）
-function countCloud() {
-  return Cloud.group(COLLECTION, { where: { ver: SCHEMA_VER } }).then(function (res) {
+// 单个模式的挑战次数（聚合不带分组字段 → 只有一个 n）
+function countCloud(mode) {
+  return Cloud.group(COLLECTION, {
+    where: { mode: modeOf(mode), ver: SCHEMA_VER },
+  }).then(function (res) {
     if (!res.ok) {
       noteFail(res.error);
       return null;
@@ -97,11 +123,36 @@ function countCloud() {
   });
 }
 
+// 三个模式一次拿全：切 tab 时数字已经在了，不用再等一次网络
+function countAllCloud() {
+  return Cloud.group(COLLECTION, {
+    fields: ['mode'],
+    where: { ver: SCHEMA_VER },
+  }).then(function (res) {
+    if (!res.ok) {
+      noteFail(res.error);
+      return null;
+    }
+    const out = { total: 0 };
+    Jump.MODE_ORDER.forEach(function (key) {
+      out[key] = 0;
+    });
+    (res.list || []).forEach(function (g) {
+      const key = g && g.key ? g.key : null;
+      const mode = key && key.mode ? key.mode : key;
+      if (!mode) return;
+      out[mode] = (out[mode] || 0) + (g.n || 0);
+      out.total += g.n || 0;
+    });
+    return out;
+  });
+}
+
 // ---------- 本机（降级用） ----------
 
-function readLocal() {
+function readLocal(mode) {
   try {
-    const list = wx.getStorageSync(LOCAL_KEY);
+    const list = wx.getStorageSync(localKey(mode));
     if (!Array.isArray(list)) return [];
     return list
       .map(function (item) {
@@ -115,13 +166,13 @@ function readLocal() {
   }
 }
 
-function addLocal(entry) {
-  const list = readLocal();
+function addLocal(mode, entry) {
+  const list = readLocal(mode);
   list.push(entry);
   list.sort(compare);
   const trimmed = list.slice(0, LOCAL_LIMIT);
   try {
-    wx.setStorageSync(LOCAL_KEY, trimmed);
+    wx.setStorageSync(localKey(mode), trimmed);
   } catch (err) {
     /* 存不进去也不影响游戏 */
   }
@@ -129,11 +180,21 @@ function addLocal(entry) {
   return { rank: index >= 0 ? index + 1 : 0 };
 }
 
+function localCounts() {
+  const out = { total: 0 };
+  Jump.MODE_ORDER.forEach(function (key) {
+    out[key] = readLocal(key).length;
+    out.total += out[key];
+  });
+  return out;
+}
+
 // ---------- 对外 ----------
 
 // 写入一条成绩 → { rank, source, best, errorText }
 function addRecord(record) {
   const entry = {
+    mode: modeOf(record && record.mode),
     score: Math.max(0, Math.round(Number(record.score) || 0)),
     jumps: Math.max(0, Math.round(Number(record.jumps) || 0)),
     at: Number(record.at) || Date.now(),
@@ -146,10 +207,10 @@ function addRecord(record) {
 
   return addCloud(entry).then(function (id) {
     if (!id) {
-      const local = addLocal(entry);
+      const local = addLocal(entry.mode, entry);
       return { rank: local.rank, source: 'local', errorText: lastErrorText() };
     }
-    return fetchCloud(CLOUD_LIMIT).then(function (list) {
+    return fetchCloud(entry.mode, CLOUD_LIMIT).then(function (list) {
       if (!list) return { rank: 0, source: 'cloud', errorText: lastErrorText() };
       let rank = 0;
       for (let i = 0; i < list.length; i++) {
@@ -163,22 +224,32 @@ function addRecord(record) {
   });
 }
 
-function fetchRows() {
-  return fetchCloud(CLOUD_LIMIT).then(function (list) {
+function fetchRows(mode) {
+  const m = modeOf(mode);
+  return fetchCloud(m, CLOUD_LIMIT).then(function (list) {
     if (!list) {
-      const local = readLocal().sort(compare);
+      const local = readLocal(m).sort(compare);
       return { rows: toRows(local, 'local'), source: 'local', errorText: lastErrorText() };
     }
     return { rows: toRows(list, 'cloud'), source: 'cloud' };
   });
 }
 
-function fetchCount() {
-  return countCloud().then(function (total) {
+function fetchCount(mode) {
+  const m = modeOf(mode);
+  return countCloud(m).then(function (total) {
     if (total === null) {
-      return { count: readLocal().length, source: 'local', errorText: lastErrorText() };
+      return { count: readLocal(m).length, mode: m, source: 'local', errorText: lastErrorText() };
     }
-    return { count: total, source: 'cloud' };
+    return { count: total, mode: m, source: 'cloud' };
+  });
+}
+
+// 三个模式各自的挑战次数 + 合计
+function fetchCounts() {
+  return countAllCloud().then(function (counts) {
+    if (!counts) return { counts: localCounts(), source: 'local', errorText: lastErrorText() };
+    return { counts: counts, source: 'cloud' };
   });
 }
 
@@ -213,13 +284,18 @@ module.exports = {
   SCHEMA_VER: SCHEMA_VER,
   CLOUD_LIMIT: CLOUD_LIMIT,
   LOCAL_LIMIT: LOCAL_LIMIT,
-  LOCAL_KEY: LOCAL_KEY,
+  LOCAL_PREFIX: LOCAL_PREFIX,
   addRecord: addRecord,
   fetchRows: fetchRows,
   fetchCount: fetchCount,
+  fetchCounts: fetchCounts,
   readLocal: readLocal,
+  localKey: localKey,
+  localCounts: localCounts,
   compare: compare,
   orderBy: orderBy,
+  whereOf: whereOf,
+  modeOf: modeOf,
   normalizeDoc: normalizeDoc,
   lastErrorText: lastErrorText,
   formatDate: formatDate,

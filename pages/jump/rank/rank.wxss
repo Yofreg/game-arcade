@@ -1,10 +1,25 @@
 @import "../../arcade/rank.wxss";
 
-/* 跳一跳榜单：珊瑚玫瑰主色。没有难度 tab —— 只有一档玩法，
-   排序也只有「分数」一个维度，所以这里省掉 tab 与排序 chip。 */
+/* 跳一跳榜单：珊瑚玫瑰主色。三个模式（经典 / 娱乐 / 高手）各占一张榜，
+   用顶部 tab 切换；排序只有「分数」一个维度，所以没有排序 chip。 */
 
 .page {
   background: radial-gradient(120% 120% at 40% 0%, #241a2a 0%, #0d0b14 55%, #08090f 100%);
+}
+
+/* 模式 tab 换成玫瑰色，和迷宫紫 / 连连看薄荷区分开 */
+.jp .tab-on {
+  border-color: rgba(251, 113, 133, 0.7);
+  background: rgba(251, 113, 133, 0.12);
+  box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.2);
+}
+
+.jp .tab-on .tab-name {
+  color: #fecdd3;
+}
+
+.jp .tab-on .tab-meta {
+  color: #d79aa9;
 }
 
 .jp .source-cloud {
@@ -87,7 +102,24 @@
   color: #fda4af;
 }
 
-/* 窄屏：概览三块压扁一点，别把榜单挤没 */
+/* 窄屏：多了一行模式 tab，概览三块再压扁一点，别把榜单挤没 */
+.page-narrow .tabs {
+  margin-top: 6px;
+  gap: 5px;
+}
+
+.page-narrow .tab {
+  padding: 3px 4px;
+}
+
+.page-narrow .tab-name {
+  font-size: 10px;
+}
+
+.page-narrow .tab-meta {
+  font-size: 8px;
+}
+
 .page-narrow .sum {
   gap: 5px;
   margin-top: 6px;

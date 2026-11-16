@@ -2,12 +2,26 @@
   <view class="head" style="padding-right:{{capRight}}px;">
     <view class="head-left">
       <text class="title">跳一跳排行榜</text>
-      <text class="sub">按总分排序 · 同分看跳数 · 取前 50 条</text>
+      <text class="sub">三个模式各自排名 · 分数越高越好 · 取前 50 条</text>
     </view>
     <view class="head-right">
       <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>
       <view class="mini-btn" hover-class="mini-btn-hover" bindtap="refresh">{{loading ? '加载中' : '刷新'}}</view>
     </view>
+  </view>
+
+  <view class="tabs" style="padding-right:{{capRight}}px;">
+    <view
+      class="tab {{tab === item.key ? 'tab-on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="key"
+      data-mode="{{item.key}}"
+      bindtap="switchTab"
+    >
+      <text class="tab-name">{{item.name}}</text>
+      <text class="tab-meta">{{item.meta}} · {{item.countText}}</text>
+    </view>
+    <view class="mini-btn back-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
   </view>
 
   <view class="sum">
@@ -16,19 +30,18 @@
       <text class="sum-v">{{top ? top : '—'}}</text>
     </view>
     <view class="sum-item">
-      <text class="sum-k">挑战次数</text>
-      <text class="sum-v">{{total}}</text>
+      <text class="sum-k">本模式局数</text>
+      <text class="sum-v">{{modeTotal}}</text>
     </view>
     <view class="sum-item">
-      <text class="sum-k">本页记录</text>
-      <text class="sum-v">{{count}}</text>
+      <text class="sum-k">全部局数</text>
+      <text class="sum-v">{{total}}</text>
     </view>
-    <view class="mini-btn back-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
   </view>
 
   <view class="board">
     <view class="board-head">
-      <text class="board-name">分数榜</text>
+      <text class="board-name">{{tabName}}</text>
       <text class="board-top" wx:if="{{top}}">最高 {{top}}</text>
       <text class="board-top board-top-none" wx:else>暂无记录</text>
       <text class="board-count" wx:if="{{!loading}}">共 {{count}} 条</text>
@@ -50,14 +63,14 @@
       </view>
 
       <view class="empty" wx:if="{{!loading && count === 0}}">
-        <text class="empty-t">还没有记录</text>
-        <text class="empty-s">{{source === 'local' ? '本机还没跳过一局' : '成为第一个上榜的人'}}</text>
+        <text class="empty-t">这个模式还没有记录</text>
+        <text class="empty-s">{{source === 'local' ? '本机还没在这个模式下跳过一局' : '成为这个模式第一个上榜的人'}}</text>
       </view>
     </scroll-view>
   </view>
 
   <view class="foot">
     <text class="foot-text" wx:if="{{source === 'local' && cloudError}}">云端未连通（{{cloudError}}）· 请检查集合 {{collection}} 是否已建、权限是否为「所有用户可读」</text>
-    <text class="foot-text" wx:else>跳一跳独占集合 {{collection}} · 分数高者在前</text>
+    <text class="foot-text" wx:else>{{tabName}}：{{tabDesc}} · 集合 {{collection}} 只统计新版记录 · 分数高者在前</text>
   </view>
 </view>
