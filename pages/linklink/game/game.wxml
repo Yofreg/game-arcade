@@ -27,10 +27,10 @@
       <view class="panel">
         <text class="panel-k">剩余对子</text>
         <text class="panel-v">{{leftPairs}}</text>
-        <text class="panel-sub">消完即通关</text>
+        <text class="panel-sub">冰封 {{iceLeft}} 格 · 连击 ×{{combo}}</text>
       </view>
-      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="manualShuffle">重排 +2</view>
-      <text class="hint">点两个相同的图案</text>
+      <view class="mini-btn {{shufflesLeft > 0 ? '' : 'mini-btn-off'}}" hover-class="mini-btn-hover" bindtap="manualShuffle">重排 {{shufflesLeft}}/3</view>
+      <text class="hint">石块挡路 · 冰封要连两次</text>
     </view>
 
     <view class="board-wrap">
@@ -83,8 +83,8 @@
           <text class="dlg-v">{{dlgSteps}}</text>
         </view>
         <view class="dlg-stat">
-          <text class="dlg-k">难度</text>
-          <text class="dlg-v">{{modeLabel}}</text>
+          <text class="dlg-k">最佳连击</text>
+          <text class="dlg-v">{{dlgCombo > 0 ? '×' + dlgCombo : '—'}}</text>
         </view>
       </view>
       <text class="dlg-tip">{{dlgTip}}</text>

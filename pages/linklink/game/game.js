@@ -25,10 +25,14 @@ Page({
     timeText: '00:00',
     steps: 0,
     leftPairs: 18,
+    iceLeft: 0,
+    shufflesLeft: 3,
+    combo: 0,
     paused: false,
     dlgOpen: false,
     dlgTime: '',
     dlgSteps: 0,
+    dlgCombo: 0,
     dlgTip: '',
   },
 
@@ -43,6 +47,10 @@ Page({
     this.finished = false;
     this.paused = false;
     this.dlgOpen = false;
+    // 连击：4 秒内连续消掉算一段，只用于展示与结算，不进榜
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.lastClearAt = 0;
 
     const info = L.modeInfo(mode);
     this.setData({
@@ -142,10 +150,20 @@ Page({
     const list = [];
     for (let i = 0; i < this.state.cells.length; i++) {
       const v = this.state.cells[i];
+      const blocked = !!(this.state.block && this.state.block[i]);
+      const iced = !blocked && v && this.state.ice[i] > 0;
+      let cls = 'c-empty';
+      let text = '';
+      if (blocked) cls = 'c-block';
+      else if (v) {
+        cls = 'c-k' + v;
+        text = L.symbolOf(v);
+        if (iced) cls += ' c-ice';
+      }
       list.push({
         i: i,
-        text: v ? L.symbolOf(v) : '',
-        cls: v ? 'c-k' + v : 'c-empty',
+        text: text,
+        cls: cls,
         sel: i === this.state.sel,
       });
     }
@@ -153,10 +171,19 @@ Page({
   },
 
   render() {
+    let tiles = 0;
+    let ice = 0;
+    for (let i = 0; i < this.state.cells.length; i++) {
+      if (this.state.cells[i]) tiles++;
+      if (this.state.ice[i] > 0) ice++;
+    }
     this.setData({
       cells: this.buildCells(),
       steps: this.steps,
-      leftPairs: Math.floor((this.state.total - this.state.cleared) / 2),
+      leftPairs: Math.floor(tiles / 2),
+      iceLeft: ice,
+      shufflesLeft: this.state.shuffles,
+      combo: this.combo,
     });
   },
 
@@ -171,14 +198,25 @@ Page({
 
     this.steps++;
     if (!this.timer) this.startClock();
-    this.render();
 
-    if (!res.ok) return;
+    if (res.ok) this.noteClear(res);
+
+    this.render();
+    if (!res.ok) {
+      if (res.reason === 'icy') {
+        wx.showToast({ title: '冰封的只能和冰封的连', icon: 'none', duration: 1000 });
+      }
+      return;
+    }
+
+    if (res.cleared.length === 0 && res.cracked.length > 0) {
+      wx.showToast({ title: '冰碎了 · 再连一次才消掉', icon: 'none', duration: 900 });
+    }
     if (L.isCleared(this.state)) {
       this.finish();
       return;
     }
-    // 消除后可能整盘无解，必须自动重排，否则玩家会卡死
+    // 消除后可能整盘无解，必须自动重排，否则玩家会卡死（自动重排不消耗次数）
     if (!L.hasMove(this.state)) {
       L.shuffle(this.state, null);
       this.render();
@@ -186,13 +224,32 @@ Page({
     }
   },
 
+  // 连击只影响结算上的「最佳连击」，不改变用时/步数口径
+  noteClear(res) {
+    const now = Date.now();
+    if (res.cleared.length === 0 && res.cracked.length === 0) return;
+    if (this.lastClearAt && now - this.lastClearAt <= 4000) this.combo += 1;
+    else this.combo = 1;
+    this.lastClearAt = now;
+    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+  },
+
   manualShuffle() {
     if (this.paused || this.dlgOpen || this.finished) return;
+    if (this.state.shuffles <= 0) {
+      wx.showToast({ title: '重排次数用完了', icon: 'none', duration: 1200 });
+      return;
+    }
     const ok = L.shuffle(this.state, null);
+    if (!ok) {
+      wx.showToast({ title: '重排失败', icon: 'none', duration: 1200 });
+      return;
+    }
+    this.state.shuffles -= 1;
     this.steps += 2;
     this.render();
     wx.showToast({
-      title: ok ? '已重排 · +2 步' : '重排失败',
+      title: '已重排 · +2 步 · 还剩 ' + this.state.shuffles + ' 次',
       icon: 'none',
       duration: 1200,
     });
@@ -230,6 +287,7 @@ Page({
       dlgOpen: true,
       dlgTime: fmt(timeMs),
       dlgSteps: this.steps,
+      dlgCombo: this.maxCombo,
       dlgTip: '正在提交成绩…',
     });
     this.saveBest(timeMs, this.steps);
@@ -248,7 +306,7 @@ Page({
   },
 
   saveBest(timeMs, steps) {
-    const key = 'linklink_best_v1_' + this.mode;
+    const key = 'linklink_best_v2_' + this.mode;
     let prev = null;
     try {
       prev = wx.getStorageSync(key);
@@ -275,8 +333,18 @@ Page({
     this.finished = false;
     this.paused = false;
     this.dlgOpen = false;
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.lastClearAt = 0;
     this.stopClock();
-    this.setData({ timeText: '00:00', steps: 0, paused: false, dlgOpen: false, dlgTip: '' });
+    this.setData({
+      timeText: '00:00',
+      steps: 0,
+      combo: 0,
+      paused: false,
+      dlgOpen: false,
+      dlgTip: '',
+    });
     this.render();
   },
 

@@ -10,7 +10,7 @@
     <view class="col-left">
       <text class="eyebrow">MAZE · 3 档</text>
       <text class="title">迷宫</text>
-      <text class="sub">每个迷宫只有一条通路，走到右下角</text>
+      <text class="sub">先找齐符文，再从右下角出去</text>
 
       <view class="best-card">
         <view class="best-item">
@@ -51,7 +51,7 @@
             <text class="mode-badge">{{item.badge}}</text>
           </view>
           <text class="mode-desc">{{item.desc}}</text>
-          <text class="mode-meta">{{item.cells}} 格</text>
+          <text class="mode-meta">{{item.cells}} 格 · {{item.relics}} 符文</text>
         </view>
       </view>
 
@@ -59,18 +59,22 @@
       <view class="rules">
         <view class="rule">
           <text class="rule-k">1</text>
-          <text class="rule-t">深度优先生成的完美迷宫，一定有解</text>
+          <text class="rule-t">完美迷宫，任意两格之间只有一条通路</text>
         </view>
         <view class="rule">
           <text class="rule-k">2</text>
-          <text class="rule-t">任意两格之间只有一条通路，走错要退回来</text>
+          <text class="rule-t">出口上锁，先找齐散落在死胡同里的 ◆ 符文</text>
         </view>
         <view class="rule">
           <text class="rule-k">3</text>
-          <text class="rule-t">走到右下角的 ★ 就算通关</text>
+          <text class="rule-t">视野只有 2 格，走过的地方会记住，没去过的看不见</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">4</text>
+          <text class="rule-t">集齐符文再走到 ★ 才算通关</text>
         </view>
       </view>
-      <view class="foot foot-right">比用时，也比步数 · 绕路会让步数变多</view>
+      <view class="foot foot-right">符文在死胡同里，绕路必然发生 · 比用时也比步数</view>
     </view>
   </view>
 </view>

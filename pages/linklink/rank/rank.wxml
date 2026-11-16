@@ -67,6 +67,6 @@
 
   <view class="foot">
     <text class="foot-text" wx:if="{{source === 'local' && cloudError}}">云端未连通（{{cloudError}}）· 请检查集合 {{collection}} 是否已建、权限是否为「所有用户可读」</text>
-    <text class="foot-text" wx:else>连连看独占集合 {{collection}} · 榜按当前排序维度取前 50 条</text>
+    <text class="foot-text" wx:else>连连看（石块 + 冰封）· 集合 {{collection}} 只统计新版记录 · 取前 50 条</text>
   </view>
 </view>

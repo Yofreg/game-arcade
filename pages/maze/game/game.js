@@ -25,6 +25,9 @@ Page({
     boardW: 0,
     timeText: '00:00',
     steps: 0,
+    relicGot: 0,
+    relicTotal: 0,
+    exitOpen: false,
     paused: false,
     dlgOpen: false,
     dlgTime: '',
@@ -45,12 +48,16 @@ Page({
     this.paused = false;
     this.dlgOpen = false;
     this.touch = null;
+    // 走过的格子留在记忆里，看不见的地方是黑的
+    this.seen = [];
+    for (let i = 0; i < this.state.size * this.state.size; i++) this.seen.push(false);
 
     const info = Z.modeInfo(mode);
     this.setData({
       modeName: info.name,
       modeLabel: info.label,
       capRight: Safe.capsule().padRight,
+      relicTotal: Z.relicCount(this.state),
     });
     this.render();
   },
@@ -140,22 +147,41 @@ Page({
 
   buildCells() {
     const size = this.state.size;
+    const fog = this.state.fog || 2;
+    const vis = Z.visibleMap(this.state, this.pos, fog);
     const list = [];
     for (let i = 0; i < size * size; i++) {
+      if (vis[i]) this.seen[i] = true;
       const wall = this.state.cells[i];
       const x = i % size;
       const y = Math.floor(i / size);
       const on = i === this.pos;
       const goal = i === this.state.goal;
+      const relic = Z.atRelic(this.state, i);
+      const known = vis[i] || this.seen[i];
       let text = '';
       if (on) text = '●';
-      else if (goal) text = '★';
+      else if (relic && known) text = '◆';
+      else if (goal && known) text = '★';
+
+      let cls = 'cell';
+      if (!known) cls += ' cell-dark';
+      else if (!vis[i]) cls += ' cell-remembered';
+      if (on) cls += ' cell-on';
+      if (goal) cls += ' cell-goal';
+      if (goal && !Z.exitOpen(this.state)) cls += ' cell-lock';
+      if (relic) cls += ' cell-relic';
+
+      // 没走到过的地方连墙都不画：只留一个黑块，
+      // 否则墙的轮廓会把整张迷宫的走向透出去，迷雾就白做了
+      const w = known ? 2 : 0;
       list.push({
         i: i,
-        t: wall & Z.N ? 2 : 0,
-        l: wall & Z.W ? 2 : 0,
-        r: x === size - 1 && wall & Z.E ? 2 : 0,
-        b: y === size - 1 && wall & Z.S ? 2 : 0,
+        cls: cls,
+        t: wall & Z.N ? w : 0,
+        l: wall & Z.W ? w : 0,
+        r: x === size - 1 && wall & Z.E ? w : 0,
+        b: y === size - 1 && wall & Z.S ? w : 0,
         on: on,
         goal: goal,
         text: text,
@@ -165,9 +191,12 @@ Page({
   },
 
   render() {
+    const left = Z.relicsLeft(this.state);
     this.setData({
       cells: this.buildCells(),
       steps: this.steps,
+      relicGot: Z.relicCount(this.state) - left,
+      exitOpen: left === 0,
     });
   },
 
@@ -204,8 +233,27 @@ Page({
     this.pos = next;
     this.steps++;
     if (!this.timer) this.startClock();
+
+    const got = Z.collectRelic(this.state, this.pos);
     this.render();
-    if (Z.atGoal(this.state, this.pos)) this.finish();
+    if (got) {
+      const left = Z.relicsLeft(this.state);
+      wx.showToast({
+        title: left > 0 ? '拾到符文 · 还差 ' + left + ' 枚' : '符文集齐 · 出口已开',
+        icon: 'none',
+        duration: 1100,
+      });
+    }
+    if (Z.atGoal(this.state, this.pos)) {
+      if (Z.exitOpen(this.state)) this.finish();
+      else {
+        wx.showToast({
+          title: '出口还锁着 · 还差 ' + Z.relicsLeft(this.state) + ' 枚符文',
+          icon: 'none',
+          duration: 1200,
+        });
+      }
+    }
   },
 
   togglePause() {
@@ -258,7 +306,7 @@ Page({
   },
 
   saveBest(timeMs, steps) {
-    const key = 'maze_best_v1_' + this.mode;
+    const key = 'maze_best_v2_' + this.mode;
     let prev = null;
     try {
       prev = wx.getStorageSync(key);
@@ -287,7 +335,16 @@ Page({
     this.paused = false;
     this.dlgOpen = false;
     this.stopClock();
-    this.setData({ timeText: '00:00', steps: 0, paused: false, dlgOpen: false, dlgTip: '' });
+    this.seen = [];
+    for (let i = 0; i < this.state.size * this.state.size; i++) this.seen.push(false);
+    this.setData({
+      timeText: '00:00',
+      steps: 0,
+      paused: false,
+      dlgOpen: false,
+      dlgTip: '',
+      relicTotal: Z.relicCount(this.state),
+    });
     this.render();
   },
 

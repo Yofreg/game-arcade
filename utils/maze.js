@@ -7,11 +7,20 @@
 //
 // 三个难度只差尺寸：9 × 9 / 13 × 13 / 17 × 17。尺寸越大，唯一路径越长，
 // 岔路越多，靠的是探索而不是运气。
+//
+// ---------- 玩法：符文 + 迷雾 ----------
+// 只走到终点太单调（完美迷宫贴着右手边一直走总能到），所以：
+//   · 出口上锁，先把散落的「符文」全部捡起才打开；
+//   · 符文一定放在死胡同里 —— 死胡同不在起点到终点的唯一路径上，
+//     必须专门绕进去再退出来，逼着玩家真的探索岔路；
+//   · 视野只有 2 格（沿通道算距离，不会被墙「透视」），走过的格子会留在记忆里，
+//     但看不见的地方是黑的。所以路线要记，绕远路代价很直接。
+// 难度越高，符文越多、迷宫越大：2 / 3 / 4 枚。
 
 const MODES = {
-  easy: { key: 'easy', name: '简单', size: 9, label: '9 × 9', desc: '短路径 · 少岔路' },
-  normal: { key: 'normal', name: '普通', size: 13, label: '13 × 13', desc: '中等路径 · 多岔路' },
-  hard: { key: 'hard', name: '困难', size: 17, label: '17 × 17', desc: '长路径 · 迷宫级' },
+  easy: { key: 'easy', name: '简单', size: 9, label: '9 × 9', relics: 2, fog: 2, desc: '2 符文 · 视野 2 格' },
+  normal: { key: 'normal', name: '普通', size: 13, label: '13 × 13', relics: 3, fog: 2, desc: '3 符文 · 多岔路' },
+  hard: { key: 'hard', name: '困难', size: 17, label: '17 × 17', relics: 4, fog: 2, desc: '4 符文 · 17 阶' },
 };
 
 const MODE_ORDER = ['easy', 'normal', 'hard'];
@@ -37,6 +46,16 @@ function randInt(n, rng) {
   const v = Math.floor((rng || Math.random)() * n);
   if (v < 0) return 0;
   return v >= n ? n - 1 : v;
+}
+
+function shuffleList(list, rng) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = randInt(i + 1, rng);
+    const tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+  }
+  return list;
 }
 
 function modeOf(mode) {
@@ -100,7 +119,108 @@ function generate(mode, rng) {
     start: 0,
     goal: total - 1,
     moves: 0,
+    relics: pickRelics({ size: size, cells: cells, start: 0, goal: total - 1 }, info.relics, rng),
+    taken: [],
+    fog: info.fog,
   };
+}
+
+// 死胡同：三面是墙的格子。完美迷宫里死胡同一定不在起点→终点的唯一通路上，
+// 所以把符文放这儿，玩家必然要绕进去再退回来。
+function deadEnds(state) {
+  const out = [];
+  const total = state.size * state.size;
+  for (let i = 0; i < total; i++) {
+    if (i === state.start || i === state.goal) continue;
+    const c = state.cells[i];
+    let walls = 0;
+    if (c & N) walls++;
+    if (c & E) walls++;
+    if (c & S) walls++;
+    if (c & W) walls++;
+    if (walls === 3) out.push(i);
+  }
+  return out;
+}
+
+// 先塞死胡同；万一死胡同不够（极小尺寸可能出现），再补离起点远的通道格
+function pickRelics(state, count, rng) {
+  const want = Math.max(0, Math.floor(Number(count) || 0));
+  const picked = shuffleList(deadEnds(state), rng).slice(0, want);
+  if (picked.length < want) {
+    const total = state.size * state.size;
+    const rest = [];
+    for (let i = 0; i < total; i++) {
+      if (i === state.start || i === state.goal) continue;
+      if (picked.indexOf(i) >= 0) continue;
+      rest.push(i);
+    }
+    shuffleList(rest, rng);
+    for (let k = 0; picked.length < want && k < rest.length; k++) picked.push(rest[k]);
+  }
+  return picked.sort(function (a, b) {
+    return a - b;
+  });
+}
+
+// 出口是否已解锁（符文全捡完）
+function exitOpen(state) {
+  return relicsLeft(state) === 0;
+}
+
+function relicsLeft(state) {
+  const list = state.relics || [];
+  let left = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (!state.taken[list[i]]) left++;
+  }
+  return left;
+}
+
+function relicCount(state) {
+  return (state.relics || []).length;
+}
+
+// 当前格有没有还没捡的符文
+function atRelic(state, index) {
+  const list = state.relics || [];
+  if (state.taken[index]) return false;
+  return list.indexOf(index) >= 0;
+}
+
+// 捡起符文 → true 表示这一格确实有没捡的
+function collectRelic(state, index) {
+  if (!atRelic(state, index)) return false;
+  state.taken[index] = true;
+  return true;
+}
+
+// 视野：从 index 沿通道 BFS，最多走 radius 步。
+// 不用「曼哈顿距离」是因为那样会隔墙看到隔壁通道，迷雾就没意义了。
+function visibleMap(state, index, radius) {
+  const total = state.size * state.size;
+  const vis = [];
+  for (let i = 0; i < total; i++) vis.push(false);
+  if (!(index >= 0) || index >= total) return vis;
+
+  const stepLimit = Number(radius) > 0 ? Number(radius) : 0;
+  const dist = [];
+  for (let i = 0; i < total; i++) dist.push(-1);
+  dist[index] = 0;
+  vis[index] = true;
+  const queue = [index];
+  for (let head = 0; head < queue.length; head++) {
+    const cur = queue[head];
+    if (dist[cur] >= stepLimit) continue;
+    for (let d = 0; d < DIRS.length; d++) {
+      const next = move(state, cur, DIRS[d].name);
+      if (next < 0 || dist[next] >= 0) continue;
+      dist[next] = dist[cur] + 1;
+      vis[next] = true;
+      queue.push(next);
+    }
+  }
+  return vis;
 }
 
 function canMove(state, index, dirName) {
@@ -174,4 +294,11 @@ module.exports = {
   distanceTo: distanceTo,
   rowOf: rowOf,
   colOf: colOf,
+  deadEnds: deadEnds,
+  exitOpen: exitOpen,
+  relicsLeft: relicsLeft,
+  relicCount: relicCount,
+  atRelic: atRelic,
+  collectRelic: collectRelic,
+  visibleMap: visibleMap,
 };

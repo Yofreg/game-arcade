@@ -10,6 +10,7 @@ const MODES = Z.MODE_ORDER.map(function (key) {
     badge: info.label,
     desc: info.desc,
     cells: cells,
+    relics: info.relics,
   };
 });
 
@@ -33,7 +34,7 @@ function isMode(mode) {
 }
 
 function bestKey(mode) {
-  return 'maze_best_v1_' + mode;
+  return 'maze_best_v2_' + mode;
 }
 
 function readBest(mode) {
@@ -129,7 +130,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '迷宫：9×9 / 13×13 / 17×17 三档，每个迷宫只有一条通路',
+      title: '迷宫：三档尺寸，先找齐符文才能出去，视野只有两格',
       path: '/pages/maze/index/index',
     };
   },

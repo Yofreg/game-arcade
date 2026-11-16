@@ -12,6 +12,10 @@
         <text class="m-v">{{timeText}}</text>
       </view>
       <view class="metric">
+        <text class="m-k">符文</text>
+        <text class="m-v {{exitOpen ? 'm-v-open' : ''}}">{{relicGot}}/{{relicTotal}}</text>
+      </view>
+      <view class="metric">
         <text class="m-k">步数</text>
         <text class="m-v">{{steps}}</text>
       </view>
@@ -37,7 +41,7 @@
     <view class="board-wrap" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
       <view class="board" style="width:{{boardW}}px;">
         <view
-          class="cell {{item.on ? 'cell-on' : ''}} {{item.goal ? 'cell-goal' : ''}}"
+          class="{{item.cls}}"
           wx:for="{{cells}}"
           wx:key="i"
           style="width:{{cell}}px;height:{{cell}}px;font-size:{{fs}}px;border-top-width:{{item.t}}px;border-left-width:{{item.l}}px;border-right-width:{{item.r}}px;border-bottom-width:{{item.b}}px;"
@@ -70,7 +74,7 @@
     <view class="dialog">
       <view class="dlg-head">
         <text class="dlg-title">走出迷宫</text>
-        <text class="dlg-badge">通关</text>
+        <text class="dlg-badge">符文集齐</text>
       </view>
       <view class="dlg-stats">
         <view class="dlg-stat">

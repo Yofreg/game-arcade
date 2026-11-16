@@ -97,3 +97,40 @@
 .c-k10 {
   color: #f87171;
 }
+
+/* ---------- 石块与冰封 ---------- */
+/* 石块：灰岩块，挡路、不可消、不会被重排挪走 */
+.c-block {
+  border-color: rgba(148, 163, 184, 0.5);
+  background: linear-gradient(180deg, #4b5563 0%, #374151 58%, #2b3340 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* 冰封：图案外裹一层霜，第一次连只破冰、图案留下。
+   冰必须一眼看得出来（要连两次），所以除了蓝底还挂一片小雪花。 */
+.c-ice {
+  position: relative;
+  border-color: rgba(147, 197, 253, 0.85);
+  background:
+    linear-gradient(160deg, rgba(191, 219, 254, 0.28) 0%, rgba(96, 165, 250, 0.18) 55%, rgba(59, 130, 246, 0.26) 100%);
+  box-shadow:
+    inset 0 0 8px rgba(219, 234, 254, 0.55),
+    0 0 6px rgba(96, 165, 250, 0.25);
+}
+
+.c-ice::after {
+  content: '❄';
+  position: absolute;
+  top: -1px;
+  right: 2px;
+  color: #eff6ff;
+  font-size: 9px;
+  line-height: 1;
+  text-shadow: 0 0 4px rgba(147, 197, 253, 0.9);
+}
+
+.mini-btn-off {
+  opacity: 0.45;
+}

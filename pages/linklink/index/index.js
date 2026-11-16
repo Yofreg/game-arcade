@@ -8,7 +8,8 @@ const MODES = L.MODE_ORDER.map(function (key) {
     name: info.name,
     badge: info.label,
     desc: info.desc,
-    pairs: (info.cols * info.rows) / 2,
+    // 石块占掉的格子不放图案，实际对子数要按空出来的格子算
+    pairs: (info.cols * info.rows - (info.blocks || 0)) / 2,
   };
 });
 
@@ -32,7 +33,7 @@ function isMode(mode) {
 }
 
 function bestKey(mode) {
-  return 'linklink_best_v1_' + mode;
+  return 'linklink_best_v2_' + mode;
 }
 
 function readBest(mode) {
@@ -128,7 +129,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '连连看：6×6 / 8×6 / 10×8 三档，拐点不超过两个就能连',
+      title: '连连看：三档棋盘，石块挡路、冰封要连两次，重排只有 3 次',
       path: '/pages/linklink/index/index',
     };
   },

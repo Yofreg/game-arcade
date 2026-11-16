@@ -158,7 +158,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "b15f0afc31e434d41ad19aad2b8cc7cbb25a25367f784ae2a55235cf1961b60f"
+      "sha256": "2b7ea9c5f0d1b22a8ce033f8a32eb2b0d37526fe480ab4afba70120a527cba25"
     },
     {
       "path": "pages/home/home.json",
@@ -270,7 +270,7 @@
     },
     {
       "path": "pages/linklink/game/game.js",
-      "sha256": "55513d65d9e91c6887aaefae96a54673c962fe7819f3a09038b4b14168dadcee"
+      "sha256": "c4554dd4821a5e5f9a05f9d13431c4903e0259b561e3619a406ed906ebc4bded"
     },
     {
       "path": "pages/linklink/game/game.json",
@@ -278,15 +278,15 @@
     },
     {
       "path": "pages/linklink/game/game.wxml",
-      "sha256": "7b137ec8c78dd02add90acac3f274aa16029b0082797d1904ed1e51ef6fe162e"
+      "sha256": "557b85d8a0140a23346610812b558437a1c394410ccdde3c5530e90184a53c5e"
     },
     {
       "path": "pages/linklink/game/game.wxss",
-      "sha256": "afbb53e2f152e59a7af729e8e99e9300f83c01875a835371fa37dcf59e54f377"
+      "sha256": "c2dfe6f1030678d9f5b58e16d191b094ebe895451b633cb28d27dadf48d14285"
     },
     {
       "path": "pages/linklink/index/index.js",
-      "sha256": "8881532b154865dac29df7d327a7a59d62247e1e9c3297a8667c12915a6338a9"
+      "sha256": "568eed6cab56ad9fd0c84c1746e71eae46aedde29b2f3a7d832c140a538a065c"
     },
     {
       "path": "pages/linklink/index/index.json",
@@ -294,7 +294,7 @@
     },
     {
       "path": "pages/linklink/index/index.wxml",
-      "sha256": "78c125df2328a74e420cd797edf259478f2b51bd45df0d9661b2250294d06ad2"
+      "sha256": "fd4545d118574dce2e57857337aafc82b5051ca79f00b554e40b90fc25a77fa7"
     },
     {
       "path": "pages/linklink/index/index.wxss",
@@ -310,7 +310,7 @@
     },
     {
       "path": "pages/linklink/rank/rank.wxml",
-      "sha256": "c285b4341fbb4822a6e4fbe56a684a8951a5ad744cea5c73867ecc7837ea9d41"
+      "sha256": "6795419252df51d820acebdee82437b1d2d8c0b4fa0ab6cff7c850c2cea2a6be"
     },
     {
       "path": "pages/linklink/rank/rank.wxss",
@@ -318,7 +318,7 @@
     },
     {
       "path": "pages/maze/game/game.js",
-      "sha256": "107dcde37f4cd9e1be6123319f29eebaa275411ddf7ac16b451e7e65a7dbe9b5"
+      "sha256": "8dfc955849a7f1ee3774025073a2b1977f4103dbd91ae802375ba31bf337780e"
     },
     {
       "path": "pages/maze/game/game.json",
@@ -326,15 +326,15 @@
     },
     {
       "path": "pages/maze/game/game.wxml",
-      "sha256": "8cd0021fb19663db7bd8387673c218fa7d56e6c1a2abb65d83fbe202a89dd030"
+      "sha256": "a998eefb1788903b771dad7fdbbdc6ab1d80e7789d2ade52eead7570092b93b7"
     },
     {
       "path": "pages/maze/game/game.wxss",
-      "sha256": "ddd4d1ca22104007e5d933daea9d0c3f43968588845ed8e97f0d4b02b8fd8976"
+      "sha256": "07f41dd7104809e94262cb52cac0f98ec8b48f5da8886ccd14d2448a0a3ba9f5"
     },
     {
       "path": "pages/maze/index/index.js",
-      "sha256": "f01b71b81c65a506bff656d546eba5bd30b510152ee374fe189d88543fe57550"
+      "sha256": "e21213101dac1df2ce98aeb030894b9c219ced76be94bc01501ff8d28b3d0cfd"
     },
     {
       "path": "pages/maze/index/index.json",
@@ -342,7 +342,7 @@
     },
     {
       "path": "pages/maze/index/index.wxml",
-      "sha256": "117ef88d93bc33619769e0d3d9aeb3b9da20fb6066b5a3ce12894f68e03bfcc6"
+      "sha256": "fec0ffb07df0ad8df57742aa432e9703ee02a890fed40eccd3c5cb1a21af0299"
     },
     {
       "path": "pages/maze/index/index.wxss",
@@ -358,7 +358,7 @@
     },
     {
       "path": "pages/maze/rank/rank.wxml",
-      "sha256": "ccaaea401320f178a306df4073f6056cba8c430cf204ce251e4b1f03c208d1f5"
+      "sha256": "397c5ac5a1e6f592c31c4bcf57abece4531384e8a40231a4640d8514f43b0a41"
     },
     {
       "path": "pages/maze/rank/rank.wxss",
@@ -610,7 +610,7 @@
     },
     {
       "path": "utils/arcadeRank.js",
-      "sha256": "6316a0a83329c5e9a720a06f64e4ba954da5d55adbdaaddd75c7f33e1f136499"
+      "sha256": "65f693db2e7b88756fa47c04f92f2f8dfb712247a8af170e5ef89fc245cf3196"
     },
     {
       "path": "utils/breakout.js",
@@ -658,11 +658,11 @@
     },
     {
       "path": "utils/linklink.js",
-      "sha256": "c516e3f3b8fc61c68713a1b70aad69fede99aab6ceded24a01605d02969bf1e3"
+      "sha256": "55d95837d0f292ce7e516c4cd984004c75ad8b6491bd56935cacccb98ff4319b"
     },
     {
       "path": "utils/maze.js",
-      "sha256": "76b2b6b27dd36ba0e34dcf4b933919d5de63dedf0a6aca36388927ee28fd1dea"
+      "sha256": "7ca441abbdd1fb01d3df8e43dcd85b0132518316625a5b87d2c3fd98a0017022"
     },
     {
       "path": "utils/minesweeper.js",

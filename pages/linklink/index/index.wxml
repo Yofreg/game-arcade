@@ -10,7 +10,7 @@
     <view class="col-left">
       <text class="eyebrow">LINK · 3 档</text>
       <text class="title">连连看</text>
-      <text class="sub">两个相同图案，拐点不超过两个就能连</text>
+      <text class="sub">石块挡路、冰封要连两次，重排只剩 3 次</text>
 
       <view class="best-card">
         <view class="best-item">
@@ -65,14 +65,18 @@
         </view>
         <view class="rule">
           <text class="rule-k">2</text>
-          <text class="rule-t">允许绕到棋盘外面一圈走</text>
+          <text class="rule-t">可以绕棋盘外圈走，但石块挡路、消不掉</text>
         </view>
         <view class="rule">
           <text class="rule-k">3</text>
-          <text class="rule-t">无解时自动重排，也可以手动重排（+2 步）</text>
+          <text class="rule-t">冰封格要连两次：第一下破冰，第二下才消</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">4</text>
+          <text class="rule-t">手动重排每局 3 次（+2 步），死局会自动重排</text>
         </view>
       </view>
-      <view class="foot foot-right">全部消完即通关 · 比用时也比步数</view>
+      <view class="foot foot-right">全部图案消完即通关 · 比用时也比步数</view>
     </view>
   </view>
 </view>

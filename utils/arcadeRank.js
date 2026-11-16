@@ -27,6 +27,13 @@ const COLLECTIONS = {
 
 const GAME_ORDER = ['minesweeper', 'maze', 'linklink', 'sudoku'];
 const SCHEMA_VER = 1;
+// 玩法大改（记分/难度口径变了）的游戏单独升版本：旧记录不进新榜，本机存档也换 key，
+// 否则「旧规则跑出来的成绩」会一直压在新规则的成绩上面。
+const VER_OF = { maze: 2, linklink: 2 };
+
+function verOf(game) {
+  return VER_OF[game] || SCHEMA_VER;
+}
 const CLOUD_LIMIT = 50;
 const LOCAL_LIMIT = 20;
 // 本机降级存储的 key 前缀，和云端表名没有关系；沿用旧前缀是为了保住用户已经攒下的本机记录
@@ -94,8 +101,8 @@ function lastErrorText() {
 }
 
 // 每张表只存本游戏的记录，所以查询条件里没有 game
-function whereOf(mode) {
-  return { mode: mode, timeMs: Cloud.gt(0), ver: SCHEMA_VER };
+function whereOf(game, mode) {
+  return { mode: mode, timeMs: Cloud.gt(0), ver: verOf(game) };
 }
 
 function fetchCloud(game, mode, sort, limit) {
@@ -105,7 +112,7 @@ function fetchCloud(game, mode, sort, limit) {
     return Promise.resolve(null);
   }
   return Cloud.fetch(col, {
-    where: whereOf(mode),
+    where: whereOf(game, mode),
     orderBy: orderBy(sort),
     limit: limit || CLOUD_LIMIT,
   }).then(function (res) {
@@ -129,7 +136,7 @@ function addCloud(game, mode, entry) {
     timeMs: entry.timeMs,
     steps: entry.steps,
     at: entry.at,
-    ver: SCHEMA_VER,
+    ver: verOf(game),
   }).then(function (res) {
     if (!res.ok) {
       noteFail(res.error);
@@ -148,7 +155,7 @@ function fetchDoneCloud(game) {
   }
   return Cloud.group(col, {
     fields: ['mode'],
-    where: { ver: SCHEMA_VER },
+    where: { ver: verOf(game) },
   }).then(function (res) {
     if (!res.ok) {
       noteFail(res.error);
@@ -167,7 +174,8 @@ function fetchDoneCloud(game) {
 // ---------- 本机（降级用，同样按游戏 + 难度分开存） ----------
 
 function localKey(game, mode) {
-  return LOCAL_PREFIX + game + '_' + mode;
+  const ver = verOf(game);
+  return LOCAL_PREFIX + game + '_' + mode + (ver > 1 ? '_v' + ver : '');
 }
 
 function readLocal(game, mode) {
@@ -301,6 +309,8 @@ module.exports = {
   COLLECTIONS: COLLECTIONS,
   GAME_ORDER: GAME_ORDER,
   SCHEMA_VER: SCHEMA_VER,
+  VER_OF: VER_OF,
+  verOf: verOf,
   CLOUD_LIMIT: CLOUD_LIMIT,
   LOCAL_LIMIT: LOCAL_LIMIT,
   SORTS: SORTS,

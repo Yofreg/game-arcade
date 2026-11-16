@@ -99,3 +99,45 @@
   background: rgba(52, 211, 153, 0.34);
   color: #ecfdf5;
 }
+
+/* ---------- 符文与迷雾 ---------- */
+/* 没走到过的格子全黑，只留一点墙的轮廓，看不出通道走向 */
+.cell-dark {
+  background: #070a12;
+  border-color: rgba(70, 82, 118, 0.1);
+}
+
+/* 走过但当前不在视野里的：记着形状，但压暗、看不清有没有东西 */
+.cell-remembered {
+  background: rgba(18, 22, 38, 0.92);
+  border-color: rgba(120, 136, 180, 0.22);
+  color: rgba(200, 210, 245, 0.34);
+}
+
+/* 符文：琥珀色菱形，捡走后恢复普通格 */
+.cell-relic {
+  color: #fcd34d;
+  text-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
+}
+
+.cell-dark.cell-relic,
+.cell-remembered.cell-relic {
+  color: rgba(252, 211, 77, 0.6);
+  text-shadow: none;
+}
+
+/* 站在符文上时别把玩家自己的点染成琥珀色 */
+.cell-relic.cell-on {
+  color: #f3e8ff;
+  text-shadow: none;
+}
+
+/* 出口上锁：绿底压到几乎没有，集齐符文后恢复 */
+.cell-lock {
+  background: rgba(52, 211, 153, 0.06);
+  color: rgba(110, 231, 183, 0.4);
+}
+
+.m-v-open {
+  color: #6ee7b7;
+}
