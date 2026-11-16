@@ -306,7 +306,7 @@ const GAME_DEFS = [
     desc: '每行每列每宫都不重复，题目保证唯一解。',
     tag: '用时榜',
     path: '/pages/sudoku/index/index',
-    chips: ['4×4', '6×6', '9×9', '用时榜'],
+    chips: ['4×4', '6×6', '9×9', '地狱 18 提示', '用时榜'],
   },
 ];
 

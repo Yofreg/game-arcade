@@ -19,6 +19,10 @@
         <text class="m-k">剩余</text>
         <text class="m-v">{{leftN}}</text>
       </view>
+      <view class="metric" wx:if="{{marks > 0}}">
+        <text class="m-k">预设</text>
+        <text class="m-v m-v-mark">{{marks}}</text>
+      </view>
     </view>
   </view>
 
@@ -26,12 +30,13 @@
     <view class="board-wrap">
       <view class="board" style="width:{{boardW}}px;height:{{boardW}}px;">
         <view
-          class="cell {{item.given ? 'cell-given' : ''}} {{item.sel ? 'cell-sel' : ''}} {{item.bad ? 'cell-bad' : ''}} {{item.hl ? 'cell-hl' : ''}} {{item.thickR ? 'cell-tr' : ''}} {{item.thickB ? 'cell-tb' : ''}}"
+          class="cell {{item.given ? 'cell-given' : ''}} {{item.sel ? 'cell-sel' : ''}} {{item.bad ? 'cell-bad' : ''}} {{item.hl ? 'cell-hl' : ''}} {{item.thickR ? 'cell-tr' : ''}} {{item.thickB ? 'cell-tb' : ''}} {{item.marked ? 'cell-mark' : ''}}"
           wx:for="{{cells}}"
           wx:key="i"
           style="width:{{cell}}px;height:{{cell}}px;font-size:{{fs}}px;"
           data-i="{{item.i}}"
           bindtap="tapCell"
+          bindlongpress="longPressCell"
         >{{item.v}}</view>
       </view>
     </view>

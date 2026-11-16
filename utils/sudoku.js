@@ -1,14 +1,16 @@
 // 数独的纯逻辑：出题、判冲突、判完成，不依赖 wx.*。
 //
-// 三档难度按阶数区分：4×4（2×2 宫）、6×6（3×2 宫）、9×9（3×3 宫）。
+// 四档难度：4×4（2×2 宫）、6×6（3×2 宫）、9×9 挖 45、9×9 挖 63。
 // 宫不是正方形的（6×6 是 3 宽 2 高），所以宫格一律用 boxW / boxH 两个参数算，
 // 不写死「3×3」——否则 6×6 会出一堆无解的题。
 //
-// 出题分两步：
+// 前两档与「经典」的出题分两步：
 //   1. 随机回溯填出一个完整解；
 //   2. 随机顺序逐格尝试挖空，每挖一格都用求解器数一次解，**只保留唯一解的挖法**。
 // 第 2 步保证了玩家看到的题一定有且只有一个答案，不会出现「我填的也合法却被判错」。
-// 9×9 挖 48 空时要数几十次解，所以带时间预算，超时就停下（宁可少挖两格，也不卡死）。
+// 9×9 挖几十空时要数几十次解，所以带时间预算，超时就停下（宁可少挖两格，也不卡死）。
+//
+// 「地狱」挖 63 空（只留 18 个提示）走的是另一条路，见 SEED_17 上面的说明。
 
 const MODES = {
   mini: {
@@ -16,7 +18,7 @@ const MODES = {
     name: '入门',
     badge: '4 × 4',
     meta: '挖 8 空',
-    desc: '2 × 2 宫，十六格，先把规则认全',
+    desc: '先认全规则',
     size: 4,
     boxW: 2,
     boxH: 2,
@@ -27,7 +29,7 @@ const MODES = {
     name: '进阶',
     badge: '6 × 6',
     meta: '挖 20 空',
-    desc: '3 × 2 宫，宫不是正方形，开始费脑',
+    desc: '宫不是正方形',
     size: 6,
     boxW: 3,
     boxH: 2,
@@ -37,21 +39,41 @@ const MODES = {
     key: 'hard',
     name: '经典',
     badge: '9 × 9',
-    meta: '挖 48 空',
-    desc: '3 × 3 宫，标准九宫格，最耗时间',
+    meta: '挖 45 空',
+    desc: '留 36 个提示',
     size: 9,
     boxW: 3,
     boxH: 3,
-    blanks: 48,
+    blanks: 45,
+  },
+  hell: {
+    key: 'hell',
+    name: '地狱',
+    badge: '9 × 9',
+    meta: '挖 63 空',
+    desc: '只留 18 个提示',
+    size: 9,
+    boxW: 3,
+    boxH: 3,
+    blanks: 63,
+    seed: true,
   },
 };
 
-const MODE_ORDER = ['mini', 'mid', 'hard'];
+const MODE_ORDER = ['mini', 'mid', 'hard', 'hell'];
 
 // 单次出题的时间预算：超过就停止挖空，保证点进来不会卡住
 const DEFAULT_BUDGET_MS = 700;
 // 求解器的搜索节点上限：超了当作「多解」，保守地把这一格填回去
 const NODE_CAP = 200000;
+
+// 63 空（18 提示）靠随机挖空是挖不出来的：实测在「唯一解」的约束下，
+// 随机挖空的上界大约 59 空（22 提示），再往上属于人工构造的领域。
+// 所以「地狱」改用一道经典的 17 提示题做骨架，每次做行 / 列 / 数字的等价变换
+// （等价变换不改变解的结构，所以仍然唯一解），再随机补回一个提示数 ——
+// 稳定得到 18 提示 / 63 空，而且每局长得都不一样。
+const SEED_17 =
+  '000000010400000000020000000000050407008000300001090000300400200050100000000806000';
 
 function clamp(v, lo, hi) {
   if (v < lo) return lo;
@@ -224,10 +246,197 @@ function isSolvable(grid, mode) {
   return countSolutions(grid, mode, 1) >= 1;
 }
 
+// 解出题面的一个解（同样按候选最少的格子先试）；无解返回 null
+function solveOne(gridIn, mode) {
+  const n = mode.size;
+  const total = n * n;
+  const grid = gridIn.slice();
+  const rows = new Array(n).fill(0);
+  const cols = new Array(n).fill(0);
+  const boxes = new Array(n).fill(0);
+
+  for (let i = 0; i < total; i++) {
+    const v = grid[i];
+    if (!v) continue;
+    const r = Math.floor(i / n);
+    const c = i % n;
+    const b = boxIndex(mode, r, c);
+    const bit = 1 << v;
+    if ((rows[r] | cols[c] | boxes[b]) & bit) return null;
+    rows[r] |= bit;
+    cols[c] |= bit;
+    boxes[b] |= bit;
+  }
+
+  const full = (1 << (n + 1)) - 2;
+  let answer = null;
+
+  function dfs() {
+    let best = -1;
+    let bestAvail = 0;
+    let bestCount = n + 1;
+    for (let i = 0; i < total; i++) {
+      if (grid[i]) continue;
+      const r = Math.floor(i / n);
+      const c = i % n;
+      const b = boxIndex(mode, r, c);
+      const avail = full & ~(rows[r] | cols[c] | boxes[b]);
+      let cnt = 0;
+      for (let v = 1; v <= n; v++) {
+        if (avail & (1 << v)) cnt++;
+      }
+      if (cnt === 0) return false;
+      if (cnt < bestCount) {
+        bestCount = cnt;
+        best = i;
+        bestAvail = avail;
+        if (cnt === 1) break;
+      }
+    }
+
+    if (best < 0) {
+      answer = grid.slice();
+      return true;
+    }
+
+    const r = Math.floor(best / n);
+    const c = best % n;
+    const b = boxIndex(mode, r, c);
+    for (let v = 1; v <= n; v++) {
+      if (!(bestAvail & (1 << v))) continue;
+      const bit = 1 << v;
+      grid[best] = v;
+      rows[r] |= bit;
+      cols[c] |= bit;
+      boxes[b] |= bit;
+      if (dfs()) return true;
+      grid[best] = 0;
+      rows[r] &= ~bit;
+      cols[c] &= ~bit;
+      boxes[b] &= ~bit;
+    }
+    return false;
+  }
+
+  dfs();
+  return answer;
+}
+
+// ---------- 地狱档：种子题做等价变换 ----------
+
+function perm3(rng) {
+  const p = [0, 1, 2];
+  shuffle(p, rng);
+  return p;
+}
+
+// 9×9 的合法行（列）置换：三个宫带之间可以整体互换，带内三行也可以互换。
+// 别的换法会让宫里的数字重复，题就不成立了，所以只放这两种。
+function lineOrder(rng) {
+  const bands = perm3(rng);
+  const inner = [perm3(rng), perm3(rng), perm3(rng)];
+  const out = [];
+  for (let b = 0; b < 3; b++) {
+    const base = bands[b] * 3;
+    for (let k = 0; k < 3; k++) out.push(base + inner[b][k]);
+  }
+  return out;
+}
+
+// 等价变换：行置换 + 列置换 + 转置 + 数字重命名，四种都保持「解的结构」。
+// 返回一个变换函数 —— 题面和解必须用**同一个**变换，否则给出的提示数会跟解对不上。
+function makeMorph(rng) {
+  const n = 9;
+  const rows = lineOrder(rng);
+  const cols = lineOrder(rng);
+  const rename = [0].concat(shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng));
+  const flip = rand(rng) < 0.5;
+
+  return function (grid) {
+    const moved = new Array(n * n).fill(0);
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        moved[rows[r] * n + cols[c]] = grid[r * n + c];
+      }
+    }
+
+    const out = new Array(n * n).fill(0);
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const v = flip ? moved[c * n + r] : moved[r * n + c];
+        out[r * n + c] = v ? rename[v] : 0;
+      }
+    }
+    return out;
+  };
+}
+
+function morph(grid, rng) {
+  return makeMorph(rng)(grid);
+}
+
+// 种子题只在第一次用到时校验一遍：不唯一解就整条路放弃，绝不能给玩家出错题
+let seedBase = null;
+let seedChecked = false;
+
+function loadSeed() {
+  if (seedChecked) return seedBase;
+  seedChecked = true;
+  const mode = MODES.hell;
+  const grid = [];
+  for (let i = 0; i < 81; i++) grid.push(Number(SEED_17.charAt(i)) || 0);
+  if (countSolutions(grid, mode, 2) !== 1) return null;
+  const solution = solveOne(grid, mode);
+  if (!solution) return null;
+  seedBase = { puzzle: grid, solution: solution };
+  return seedBase;
+}
+
+function generateSeeded(mode, rng) {
+  const base = loadSeed();
+  if (!base) return null;
+
+  const apply = makeMorph(rng);
+  const puzzle = apply(base.puzzle);
+  const solution = apply(base.solution);
+
+  // 从空格里补回一个提示数：多加一个正确的给定不影响唯一性，正好 18 提示 / 63 空
+  const holes = [];
+  for (let i = 0; i < puzzle.length; i++) {
+    if (!puzzle[i]) holes.push(i);
+  }
+  if (holes.length > 1) {
+    const pick = holes[Math.floor(rand(rng) * holes.length) % holes.length];
+    puzzle[pick] = solution[pick];
+  }
+
+  let blanks = 0;
+  for (let i = 0; i < puzzle.length; i++) {
+    if (!puzzle[i]) blanks++;
+  }
+
+  return {
+    mode: mode.key,
+    size: mode.size,
+    boxW: mode.boxW,
+    boxH: mode.boxH,
+    puzzle: puzzle,
+    solution: solution,
+    blanks: blanks,
+  };
+}
+
 // 出题 → { size, boxW, boxH, puzzle, solution, blanks }
 function generate(modeKey, rng, budgetMs) {
   const key = MODES[modeKey] ? modeKey : 'hard';
   const mode = MODES[key];
+
+  if (mode.seed) {
+    const seeded = generateSeeded(mode, rng);
+    if (seeded) return seeded;
+    // 种子题没通过校验（理论上不会发生）：退回随机挖空，挖到多少算多少
+  }
+
   const budget = budgetMs == null ? DEFAULT_BUDGET_MS : budgetMs;
   const clock = function () {
     return Date.now();
@@ -273,7 +482,8 @@ function generate(modeKey, rng, budgetMs) {
 
 function createState(gen) {
   const cells = gen.puzzle.map(function (v) {
-    return { v: v, given: v > 0 };
+    // mark = 玩家自己打的「预设」标记，纯粹是个记号，不参与任何判定
+    return { v: v, given: v > 0, mark: false };
   });
   return {
     mode: gen.mode,
@@ -371,6 +581,9 @@ function setValue(state, index, value) {
   if (v < 0 || v > state.size) return { ok: false, reason: 'value', conflict: false, solved: false };
 
   cell.v = v;
+  // 擦掉数字，标记也就没有意义了
+  if (!v) cell.mark = false;
+
   const bad = conflictMask(state);
   const conflict = !!bad[i];
   if (v > 0 && conflict) state.mistakes += 1;
@@ -385,10 +598,31 @@ function erase(state, index) {
   return setValue(state, index, 0);
 }
 
+// 长按打「预设」标记：只是提醒自己「这个数是猜的，先别当真」。
+// 故意不参与任何判定 —— 不算冲突、不算失误、不影响能不能通关，纯粹是个记号。
+function toggleMark(state, index) {
+  const i = Math.round(Number(index));
+  if (!(i >= 0 && i < state.cells.length)) return { ok: false, reason: 'range', mark: false };
+  const cell = state.cells[i];
+  if (cell.given) return { ok: false, reason: 'given', mark: false };
+  if (!cell.v) return { ok: false, reason: 'empty', mark: false };
+  cell.mark = !cell.mark;
+  return { ok: true, reason: '', mark: cell.mark };
+}
+
+function markedCount(state) {
+  let n = 0;
+  for (let i = 0; i < state.cells.length; i++) {
+    if (state.cells[i].mark) n++;
+  }
+  return n;
+}
+
 module.exports = {
   MODES: MODES,
   MODE_ORDER: MODE_ORDER,
   DEFAULT_BUDGET_MS: DEFAULT_BUDGET_MS,
+  SEED_17: SEED_17,
   modeOf: modeOf,
   boxIndex: boxIndex,
   rowOf: rowOf,
@@ -397,6 +631,8 @@ module.exports = {
   fillFull: fillFull,
   countSolutions: countSolutions,
   isSolvable: isSolvable,
+  solveOne: solveOne,
+  morph: morph,
   createState: createState,
   groupsOf: groupsOf,
   conflictMask: conflictMask,
@@ -404,4 +640,6 @@ module.exports = {
   isSolved: isSolved,
   setValue: setValue,
   erase: erase,
+  toggleMark: toggleMark,
+  markedCount: markedCount,
 };

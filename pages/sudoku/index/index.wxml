@@ -8,7 +8,7 @@
 
   <view class="row">
     <view class="col-left">
-      <text class="eyebrow">SUDOKU · 3 档</text>
+      <text class="eyebrow">SUDOKU · 4 档</text>
       <text class="title">数独</text>
       <text class="sub">每行、每列、每个粗线宫里，1 到 N 各出现一次，不能重复。</text>
 
@@ -42,7 +42,7 @@
 
     <view class="col-right">
       <view class="section-label">选择难度</view>
-      <view class="modes">
+      <view class="modes modes-4">
         <view
           class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
           wx:for="{{modes}}"
@@ -72,6 +72,10 @@
         <view class="rule">
           <text class="rule-k">3</text>
           <text class="rule-t">填满且没有任何重复即通关，用时越短排名越前</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">4</text>
+          <text class="rule-t">长按已填的格子可标成「预设」：只是记号，不计失误也不影响通关</text>
         </view>
       </view>
       <view class="foot foot-right">失误只做记录，不影响能不能通关</view>

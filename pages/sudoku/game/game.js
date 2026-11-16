@@ -51,6 +51,7 @@ Page({
     blanks: 48,
     leftN: 48,
     mistakes: 0,
+    marks: 0,
     timeText: '00:00',
     paused: false,
     dlgOpen: false,
@@ -167,6 +168,8 @@ Page({
         i: i,
         v: c.v ? c.v : '',
         given: c.given,
+        // 预设标记：长按打上去的「这数是猜的」，只影响长相，不参与任何判定
+        marked: !!c.mark,
         sel: i === sel,
         bad: !!bad[i],
         hl: sel >= 0 && (r === selRow || col === selCol || box === selBox),
@@ -181,6 +184,7 @@ Page({
       filled: Sudoku.filledCount(s),
       leftN: Math.max(0, s.cells.length - Sudoku.filledCount(s)),
       mistakes: s.mistakes,
+      marks: Sudoku.markedCount(s),
     });
   },
 
@@ -249,6 +253,28 @@ Page({
       return;
     }
     if (res.solved) this.finish();
+  },
+
+  // 长按格子：给已填的数字打上「预设」标记（再长按取消）。
+  // 标记纯粹是给自己看的记号 —— 不计失误、不判冲突、不影响通关。
+  longPressCell(event) {
+    if (this.paused || this.finished) return;
+    const s = this.state;
+    const ds = (event && event.currentTarget && event.currentTarget.dataset) || {};
+    const i = Number(ds.i);
+    if (!(i >= 0) || i >= s.cells.length) return;
+
+    // 长按也顺手选中，视觉上才不会「点了别处却标了这一格」
+    s.sel = i;
+    const res = Sudoku.toggleMark(s, i);
+    this.render();
+
+    if (res.ok) return;
+    if (res.reason === 'empty') {
+      wx.showToast({ title: '先填个数字，再长按标记', icon: 'none' });
+    } else if (res.reason === 'given') {
+      wx.showToast({ title: '题目给的数字不用标', icon: 'none' });
+    }
   },
 
   erase() {

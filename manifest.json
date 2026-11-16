@@ -22,7 +22,7 @@
     },
     {
       "path": "pages/arcade/rank.wxss",
-      "sha256": "672d037a931544458048ddba33f1aa2a4ea749f2deb4ac88ea7b6377564e6ca5"
+      "sha256": "27be2fead4a2b2a5cffa52d25958034d39a1ba6c3765111b7d327ee8628df4d1"
     },
     {
       "path": "pages/arcade/rankPage.js",
@@ -102,7 +102,7 @@
     },
     {
       "path": "pages/columns/index/index.wxml",
-      "sha256": "52d9ef969626a418c4335bf8053cf63d7242f1188aebe1bd8e699adea3e7da4a"
+      "sha256": "071a10758fcb72c01f4416ab0b8aa16306fd788776017384c92b61bf752316d9"
     },
     {
       "path": "pages/columns/index/index.wxss",
@@ -158,7 +158,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "d2fa998224345709511cf96be5f2ddbf383b61316ff4d95941fe8e248d713b38"
+      "sha256": "b15f0afc31e434d41ad19aad2b8cc7cbb25a25367f784ae2a55235cf1961b60f"
     },
     {
       "path": "pages/home/home.json",
@@ -510,7 +510,7 @@
     },
     {
       "path": "pages/sudoku/game/game.js",
-      "sha256": "0690fad47eac1e7b95d10b3b1d21fed8557fff38c8978f435f257b80f7dc042c"
+      "sha256": "d0ae3f8c97af6bb7d17c7a30a7f82b177e36eadeaadcab66e597ecd5b1525c4c"
     },
     {
       "path": "pages/sudoku/game/game.json",
@@ -518,11 +518,11 @@
     },
     {
       "path": "pages/sudoku/game/game.wxml",
-      "sha256": "24e13e5ca02b384d24b4612c2bc98f6c19a307a3ce80090da805956ff338014d"
+      "sha256": "735dfdbc1300c28b3994a88adcc1bf8769721e75192345262f34f38aef641524"
     },
     {
       "path": "pages/sudoku/game/game.wxss",
-      "sha256": "f4a438c2fbb00a0d4506d9fa0d1a9ccb0987487f95cb4b57d531e07d9399c98f"
+      "sha256": "4aca630d0c8263d49c21a499daf9940a23e21b644a027efc52393e90bc82d852"
     },
     {
       "path": "pages/sudoku/index/index.js",
@@ -534,11 +534,11 @@
     },
     {
       "path": "pages/sudoku/index/index.wxml",
-      "sha256": "dcbc7686ae2ee0cd6652d62ecae2179156d5bab56c128a695fa366fd8a7bc63b"
+      "sha256": "6edb675462557863c88835605e7b229427e3631968bc9d9eaf897bac2da4c75d"
     },
     {
       "path": "pages/sudoku/index/index.wxss",
-      "sha256": "6f4c9990152cd23a4991d434a0666ee1487181df299f34acb41c72acab358cd8"
+      "sha256": "5bc4df8bfac3f6b9e5edbe295abb3580dda2ed475a84a8890696f8b85ba237ec"
     },
     {
       "path": "pages/sudoku/rank/rank.js",
@@ -550,7 +550,7 @@
     },
     {
       "path": "pages/sudoku/rank/rank.wxml",
-      "sha256": "4ffd9ca5a15d3ae258a9aade609ef47162445edf46da76108564286952325b7b"
+      "sha256": "a243a74b6186568714c8ca26ca498644d6d8cc6e02fc75f1ffc749fd1b31f330"
     },
     {
       "path": "pages/sudoku/rank/rank.wxss",
@@ -582,7 +582,7 @@
     },
     {
       "path": "pages/tetris/index/index.wxml",
-      "sha256": "436bb257091063c9dbf6d1be5ac5237ec86617776223c0637c6eb17cdf659769"
+      "sha256": "7a9de5ca76630471fe96bc493430b7964df3d69a2d1dc4cbd9a433278972be2a"
     },
     {
       "path": "pages/tetris/index/index.wxss",
@@ -626,7 +626,7 @@
     },
     {
       "path": "utils/columns.js",
-      "sha256": "111947853a2c29481fac48b8e1880355da4fc9e01091075e65de30f28d6157ef"
+      "sha256": "b66db5e9fd83df2c6bf19b55d4cf7d750087454d2f9bea4402e7c8051eb16ce4"
     },
     {
       "path": "utils/columnsRank.js",
@@ -694,11 +694,11 @@
     },
     {
       "path": "utils/sudoku.js",
-      "sha256": "93018ba453275f1f621b4025945df1905c5edea869bfdb75b31a79b806ab7293"
+      "sha256": "0f3ba8332331b99cc492eeca997cf47086a5cbde2bd3cfff0a6b182456d5b085"
     },
     {
       "path": "utils/tetris.js",
-      "sha256": "4651e970e34fe50db85b2bdc40067d8207bc892c9399a505a973a7e0c1e21246"
+      "sha256": "a07a27863b9da45a44883a7df6995703d4564b3493289d1bd58583f8c0c8a854"
     }
   ]
 }

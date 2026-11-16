@@ -35,6 +35,7 @@
 }
 
 .cell {
+  position: relative;
   display: flex;
   box-sizing: border-box;
   align-items: center;
@@ -44,6 +45,40 @@
   font-weight: 600;
   line-height: 1;
   box-shadow: inset -1px -1px 0 rgba(120, 140, 200, 0.13);
+}
+
+/* 预设标记（长按打的记号）：数字压暗 + 斜体 + 右上角一个小点。
+   只是一个「这数是猜的」的提醒，不参与任何判定，所以只动颜色不动逻辑。 */
+.cell-mark {
+  color: rgba(163, 230, 53, 0.52);
+  font-style: italic;
+}
+
+.cell-mark::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #d9f99d;
+  box-shadow: 0 0 4px rgba(217, 249, 157, 0.7);
+}
+
+.cell-mark.cell-bad {
+  color: rgba(251, 113, 133, 0.6);
+}
+
+.cell-mark.cell-bad::after {
+  background: #fecdd3;
+  box-shadow: 0 0 4px rgba(254, 205, 211, 0.7);
+}
+
+/* 预设数在顶栏也要有个数，玩家才知道自己标了几格 */
+.m-v-mark {
+  color: #bef264;
+  font-weight: 700;
 }
 
 .cell-given {

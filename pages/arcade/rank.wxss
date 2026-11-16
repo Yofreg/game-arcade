@@ -83,7 +83,7 @@
   border-color: rgba(34, 211, 238, 0.5);
 }
 
-/* 难度 tab：等分，三档 */
+/* 难度 tab：等分，档数由各游戏自己定（三档 / 四档） */
 .tabs {
   display: flex;
   flex: 0 0 auto;

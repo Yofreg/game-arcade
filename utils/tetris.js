@@ -30,13 +30,13 @@ const CASUAL_PALETTE = [
   '#f87171', '#60a5fa', '#fb923c', '#f472b6',
 ];
 
-// 消行得分：一次消 1/2/3/4/5 行分别得 1/3/6/10/15 分（三角形数）
-const LINE_SCORE = [0, 1, 3, 6, 10, 15];
+// 消行得分：一次消 1/2/3/4/5 行分别得 2/5/9/14/20 分（逐行加成 3/4/5/6）
+const LINE_SCORE = [0, 2, 5, 9, 14, 20];
 
 function lineScore(cleared) {
   if (!cleared || cleared <= 0) return 0;
   if (cleared < LINE_SCORE.length) return LINE_SCORE[cleared];
-  return (cleared * (cleared + 1)) / 2;
+  return (cleared * (cleared + 3)) / 2;
 }
 
 // ---------- 速度模型 ----------

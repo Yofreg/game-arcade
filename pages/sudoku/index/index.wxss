@@ -38,6 +38,27 @@
   color: #a3e635;
 }
 
+/* 四档难度：一行挤四张卡会窄到「经典」和「9 × 9」都放不下，改成两行两列 */
+.sd .modes-4 {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sd .modes-4 .mode-card {
+  flex: 1 1 calc(50% - 3px);
+  padding: 6px 8px;
+}
+
+.sd .modes-4 .mode-desc {
+  margin-top: 3px;
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+.sd .modes-4 .mode-meta {
+  margin-top: 2px;
+}
+
 /* 左侧示意：4×4 的盘面，宫线加粗 */
 .demo {
   display: flex;
@@ -128,6 +149,15 @@
 /* 一屏 320 高，底部这句要和按钮一起露出来 */
 .page-narrow .foot {
   padding-top: 2px;
+}
+
+/* 窄屏右列本来就矮：四张卡再瘦一圈，第四条规则才不会把底栏挤出屏幕 */
+.sd.page-narrow .modes-4 .mode-card {
+  padding: 5px 6px;
+}
+
+.sd.page-narrow .modes-4 .mode-desc {
+  font-size: 9px;
 }
 
 .page-narrow .best-small {
