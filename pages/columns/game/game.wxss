@@ -559,6 +559,13 @@
   font-weight: 700;
 }
 
+/* 结束原因：被顶行挤爆 / 堆到出生点 */
+.over-reason {
+  margin-top: 6px;
+  color: #8b96b8;
+  font-size: 11px;
+}
+
 .dialog-actions {
   display: flex;
   width: 100%;

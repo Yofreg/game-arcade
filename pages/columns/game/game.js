@@ -294,6 +294,7 @@ Page({
     hardCap: '直落到底',
     paused: false,
     over: false,
+    overTip: '',
     best: 0,
     finalScore: 0,
     finalGems: 0,
@@ -359,7 +360,7 @@ Page({
     this.setData({
       mode: mode,
       modeName: MODE_NAMES[mode],
-      modeHint: mode === 'fun' ? '开局 15 颗' : mode === 'crazy' ? '10 块石头' : '',
+      modeHint: mode === 'fun' ? '开局两行' : mode === 'crazy' ? '10 块石头' : '',
       speed: speed,
       speedText: speed.toFixed(1),
       // 右上角胶囊避让；窄屏再收起次要标签
@@ -433,8 +434,8 @@ Page({
 
   resetGame() {
     this.board = C.newBoard();
-    // 娱乐模式：下方 16 行的范围里预先落 15 颗宝石
-    if (this.mode === 'fun') C.fillFunBoard(this.board);
+    // 娱乐模式：最下面两行（24 格）整行铺满随机宝石
+    if (this.mode === 'fun') C.fillFunRows(this.board);
     // 疯狂模式：底部 10 行里随机撒 10 块不可消的石头
     if (this.mode === 'crazy') C.fillCrazyBoard(this.board);
     this.score = 0;
@@ -455,6 +456,7 @@ Page({
     this.setData({
       over: false,
       paused: false,
+      overTip: '',
       score: 0,
       gems: 0,
       comboText: '',
@@ -485,7 +487,7 @@ Page({
     this.updateNextPreview(this.next);
     this.needDraw = true;
     if (C.collide(this.board, this.piece, this.px, this.py)) {
-      this.gameOver();
+      this.gameOver('stacked');
     }
   },
 
@@ -519,7 +521,7 @@ Page({
     }
 
     if (locked.overflow) {
-      this.gameOver();
+      this.gameOver('stacked');
       return;
     }
     this.spawn();
@@ -548,6 +550,38 @@ Page({
     if (!silent) this.flashText('加倍色 → ' + C.gemName(this.bonusColor), 1500);
   },
 
+  // 底部顶起一行（每 3 分钟一次）：棋盘整体上抬，正在下落的这一组也跟着抬
+  // 返回 true = 顶起来了；false = 顶部被挤爆，本局已经结束
+  riseBoard() {
+    const res = C.riseBoard(this.board);
+    this.needDraw = true;
+    if (res.overflow) {
+      this.gameOver('topped');
+      return false;
+    }
+    if (this.piece) {
+      // 盘面整体上升了几行，半空中的这一组也同步上抬，否则会跟棋盘错位
+      this.py -= res.rows;
+      let guard = 0;
+      while (C.collide(this.board, this.piece, this.px, this.py) && guard < 4) {
+        this.py--;
+        guard++;
+      }
+      if (C.collide(this.board, this.piece, this.px, this.py)) {
+        this.gameOver('topped');
+        return false;
+      }
+    }
+    return true;
+  },
+
+  // 每满 3 分钟：顶起一行 + 换一种加倍色（同一时刻发生，提示并成一句）
+  onPeriod(index) {
+    if (!this.riseBoard()) return;
+    this.rollBonus(index, true);
+    this.flashText('顶起 1 行 · 加倍色 → ' + C.gemName(this.bonusColor), 1800);
+  },
+
   clearCombo() {
     if (this.comboTimer) {
       clearTimeout(this.comboTimer);
@@ -555,7 +589,8 @@ Page({
     }
   },
 
-  gameOver() {
+  // reason: 'topped' = 被每 3 分钟的顶行挤爆，'stacked' = 堆到出生点
+  gameOver(reason) {
     if (this.over) return;
     this.over = true;
     this.piece = null;
@@ -564,9 +599,12 @@ Page({
     this.stopBoost();
     this.clearCombo();
     const bestInfo = this.saveBest();
+    const tip =
+      reason === 'topped' ? '盘面被顶出棋盘' : reason === 'stacked' ? '宝石堆到了出生点' : '';
     // 成绩不自动入库，等玩家在弹窗里确认后再写排行榜
     this.setData({
       over: true,
+      overTip: tip,
       comboText: '',
       finalScore: this.score,
       finalGems: this.gems,
@@ -917,9 +955,14 @@ Page({
 
     if (!this.paused && !this.over && this.piece) {
       this.elapsed += dt;
-      // 每满 3 分钟换一次加倍色（只按游戏内时间走，暂停 / 结算都不会推进）
-      const period = C.bonusPeriodIndex(this.elapsed);
-      if (period !== this.bonusIndex) this.rollBonus(period);
+      // 每满 3 分钟：底部顶起一行 + 换一次加倍色（只按游戏内时间走，暂停 / 结算都不推进）
+      let period = C.bonusPeriodIndex(this.elapsed);
+      let guardPeriod = 0;
+      while (period !== this.bonusIndex && guardPeriod < 8) {
+        guardPeriod++;
+        this.onPeriod(this.bonusIndex + 1);
+        if (this.over) break;
+      }
       this.acc += dt;
       let guard = 0;
       while (this.acc >= this.interval() && guard < 20) {

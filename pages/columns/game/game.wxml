@@ -173,6 +173,7 @@
       <text class="bonus-line-k">其中加倍色多拿</text>
       <text class="bonus-line-v">+{{finalBonus}}</text>
     </view>
+    <text class="over-reason" wx:if="{{overTip}}">{{overTip}}</text>
     <text class="save-prompt">是否保存此次记录到排行榜？（本模式最高 {{best}}）</text>
     <view class="dialog-actions">
       <view class="dlg-btn dlg-primary" bindtap="onSaveAndExit">{{saving ? '保存中…' : '保存并退出'}}</view>

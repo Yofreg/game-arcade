@@ -10,8 +10,8 @@ const MODES = [
   {
     key: 'fun',
     name: '娱乐模式',
-    badge: '15 颗',
-    desc: '下方先撒 15 颗宝石，开局就能消。',
+    badge: '两行',
+    desc: '最下面两行先铺满随机宝石，直接从中局开打。',
   },
   {
     key: 'crazy',
@@ -136,7 +136,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '宝石方块 20×12，两颗一组往下掉，三颗同色就能消；彩虹可补位，但每段至少 2 颗真色',
+      title: '宝石方块 20×12，三颗同色就能消；每 3 分钟顶起一行、换一种加倍色',
       path: '/pages/columns/index/index',
     };
   },

@@ -12,6 +12,9 @@
 //     一侧被别的宝石托住时，另一侧不会自己往下溜，整组停住
 //   · 只有组里被消掉一颗，剩下那颗才解除绑定、单独继续下落
 //   · 疯狂模式在底部 10 行随机撒 10 块石头：挡路、不可消、不会被重力推走
+//   · 娱乐模式开局就把最下面两行（24 格）铺满随机宝石，直接从中局开打
+//   · 每过 3 分钟（和换加倍色同一时刻），底部顶起一行新宝石：
+//     整盘上抬一行，顶上那行被挤出屏幕就结束；新行同样保证不会立刻三连
 //   · 计分：一次消 n 颗 = 3 + (n-3)*2 分（3 颗 3 分、4 颗 5 分、5 颗 7 分…），
 //     因上一次消除后宝石下坠才凑出的消除，每一段再加 1 分
 //   · 下落速度曲线复用 utils/tetris.js，保证两个游戏手感一致
@@ -67,9 +70,11 @@ const SPAWN_TOTAL = 100;
 const PAIR_SAME_PERCENT = 20;
 const PAIR_TOTAL = 100;
 
-// 娱乐模式：棋盘下方 16 行里预先撒 15 颗宝石
-const FILL_COUNT = 15;
-const FILL_ROWS = 16;
+// 娱乐模式：开局铺满最下面两行（12 列 × 2 行 = 24 颗）
+const FILL_ROWS = 2;
+
+// 每满一个 3 分钟区间，底部顶起几行新宝石
+const RISE_ROWS = 1;
 
 // 石块（疯狂模式）：格子值取宝石之后的下一个整数，永远不会被当成颜色。
 // 它不可消、不会被重力推走，只负责挡住宝石。
@@ -699,21 +704,34 @@ function resolve(board, opts) {
   };
 }
 
-// ---------- 娱乐模式的初始盘面 ----------
+// ---------- 随机铺盘：娱乐模式开局 / 每 3 分钟顶行 ----------
 
-// 在 (x, y) 放 color 会不会立刻形成 3 连
+// 从 (x, y) 放下一颗 color 出发，沿 (dx, dy) 方向这一段多长、含几颗真色
+// 彩虹和 findRuns 里一样只算补位，所以「彩 彩 红」这种不会被当成一条有效段
+function runFrom(board, x, y, color, dx, dy) {
+  let len = 1;
+  let exact = 1;
+  for (let i = x + dx, j = y + dy; inBounds(i, j) && joinable(board[j][i], color); i += dx, j += dy) {
+    len++;
+    if (board[j][i] === color) exact++;
+  }
+  for (let i = x - dx, j = y - dy; inBounds(i, j) && joinable(board[j][i], color); i -= dx, j -= dy) {
+    len++;
+    if (board[j][i] === color) exact++;
+  }
+  return { len: len, exact: exact };
+}
+
+// 在 (x, y) 放 color 会不会立刻形成一条有效连线
+//
+// 判定口径必须和 findRuns 完全一致（≥3 颗、其中至少 2 颗真色、彩虹只补位），
+// 否则会出现「摆的时候觉得没事、一眨眼却三连了」：
+// 比如竖着已有 红 彩，再放一颗红，落下去就是 红 彩 红 → 该消；只按纯色判断会漏掉。
 function makesMatch(board, x, y, color) {
-  // 横向：左右各数一段
-  let run = 1;
-  for (let i = x - 1; i >= 0 && board[y][i] === color; i--) run++;
-  for (let i = x + 1; i < COLS && board[y][i] === color; i++) run++;
-  if (run >= MIN_MATCH) return true;
-
-  // 纵向
-  run = 1;
-  for (let i = y - 1; i >= 0 && board[i][x] === color; i--) run++;
-  for (let i = y + 1; i < ROWS && board[i][x] === color; i++) run++;
-  return run >= MIN_MATCH;
+  const h = runFrom(board, x, y, color, 1, 0);
+  if (h.len >= MIN_MATCH && h.exact >= MIN_SAME_COLOR) return true;
+  const v = runFrom(board, x, y, color, 0, 1);
+  return v.len >= MIN_MATCH && v.exact >= MIN_SAME_COLOR;
 }
 
 // 在指定格子放一颗「不会马上三连」的随机宝石，挑不出来返回 0
@@ -728,30 +746,90 @@ function pickQuiet(board, x, y, rng) {
   return 0;
 }
 
-// 娱乐模式：棋盘下方 16 行（12 列）的范围里预先落 15 颗宝石
-// 做法是随机挑一列「从空中丢下去」——自然堆成高低不平的一堆，
-// 且每颗都有支撑、开局不会立刻消除。
-function fillFunBoard(board, rng, count) {
+// 娱乐模式：把最下面 rows 行整行铺满随机宝石
+// 逐格用 pickQuiet 挑色，所以横竖都不会一开局就凑出三连（不用再跑一次消除）
+function fillFunRows(board, rng, rows) {
   const r = typeof rng === 'function' ? rng : Math.random;
-  const want = Math.max(0, Math.floor(count == null ? FILL_COUNT : count));
-  const topRow = ROWS - FILL_ROWS;
+  const raw = rows == null ? FILL_ROWS : Math.floor(rows);
+  const n = Math.max(0, Math.min(ROWS, raw >= 0 ? raw : 0));
   let placed = 0;
-  let guard = 0;
-
-  while (placed < want && guard < want * 60) {
-    guard++;
-    const x = Math.floor(r() * COLS);
-    if (x < 0 || x >= COLS) continue;
-    // 从底往上找这一列第一个空格
-    let y = ROWS - 1;
-    while (y >= 0 && board[y][x]) y--;
-    if (y < topRow) continue; // 超出下方 16 行的范围就换一列
-    const color = pickQuiet(board, x, y, r);
-    if (!color) continue;
-    board[y][x] = color;
-    placed++;
+  for (let y = ROWS - n; y < ROWS; y++) {
+    if (y < 0) continue;
+    for (let x = 0; x < COLS; x++) {
+      if (board[y][x]) continue;
+      // 挑不出「不三连」的颜色时随便给一颗真色（宁可偶尔凑一段，也不留空洞，
+      // 更不会塞彩虹——彩虹当万能色会把问题放大）
+      let color = pickQuiet(board, x, y, r);
+      if (!color) color = Math.min(COLOR_COUNT, 1 + Math.floor(r() * COLOR_COUNT));
+      board[y][x] = color;
+      placed++;
+    }
   }
   return placed;
+}
+
+// ---------- 每 3 分钟顶起一行 ----------
+
+// 整盘上抬 rows 行，底部补 rows 行新宝石（就地改 board）
+//
+// 返回 { overflow, added, rows }：
+//   · overflow = 顶上那几行原来有东西，被挤出屏幕（页面上按游戏结束处理）
+//   · added    = 底部实际补了多少颗
+//
+// 两个细节：
+//   · 上移是「整列一起挪」，横竖相邻关系不变，不会凭空凑出新的消除；
+//     只有新补的这一行可能和上方连成段，所以照样用 pickQuiet 挑色避开三连
+//   · 一组两颗的绑定表存的是坐标，要跟着一起上抬；被挤出屏幕、
+//     或者目标格已经不在了的组一律散伙（当成两颗单颗处理）
+function riseBoard(board, rng, rows) {
+  const r = typeof rng === 'function' ? rng : Math.random;
+  const raw = rows == null ? RISE_ROWS : Math.floor(rows);
+  const n = Math.max(1, Math.min(ROWS, raw > 0 ? raw : 1));
+
+  let overflow = false;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (board[y][x]) overflow = true;
+    }
+  }
+
+  const L = linksOf(board);
+  const oldPairs = L.pairs;
+
+  // 从上往下搬：源行（y + n）永远在这一轮还没被覆盖的位置
+  for (let y = 0; y < ROWS; y++) {
+    const dst = board[y];
+    const src = y + n;
+    if (src < ROWS) {
+      const row = board[src];
+      for (let x = 0; x < COLS; x++) dst[x] = row[x];
+    } else {
+      for (let x = 0; x < COLS; x++) dst[x] = EMPTY;
+    }
+  }
+  const added = fillFunRows(board, r, n);
+
+  // 绑定表按新坐标重建
+  for (let y = 0; y < ROWS; y++) L.ids[y].fill(0);
+  L.pairs = {};
+  Object.keys(oldPairs).forEach(function (key) {
+    const arr = oldPairs[key];
+    if (!arr || arr.length !== 2) return;
+    const kept = [];
+    for (let i = 0; i < 2; i++) {
+      const c = arr[i];
+      const ny = c.y - n;
+      if (ny < 0) continue;
+      if (!inBounds(c.x, ny) || !board[ny][c.x]) continue;
+      kept.push({ x: c.x, y: ny });
+    }
+    if (kept.length !== 2) return;
+    L.pairs[key] = kept;
+    L.ids[kept[0].y][kept[0].x] = Number(key);
+    L.ids[kept[1].y][kept[1].x] = Number(key);
+  });
+
+  return { overflow: overflow, added: added, rows: n };
 }
 
 // ---------- 疯狂模式的初始盘面 ----------
@@ -808,8 +886,8 @@ module.exports = {
   PAIR_TOTAL: PAIR_TOTAL,
   MIN_MATCH: MIN_MATCH,
   MIN_SAME_COLOR: MIN_SAME_COLOR,
-  FILL_COUNT: FILL_COUNT,
   FILL_ROWS: FILL_ROWS,
+  RISE_ROWS: RISE_ROWS,
   WALL: WALL,
   CRAZY_COUNT: CRAZY_COUNT,
   CRAZY_ROWS: CRAZY_ROWS,
@@ -862,7 +940,8 @@ module.exports = {
   resolve: resolve,
   makesMatch: makesMatch,
   pickQuiet: pickQuiet,
-  fillFunBoard: fillFunBoard,
+  fillFunRows: fillFunRows,
+  riseBoard: riseBoard,
   fillCrazyBoard: fillCrazyBoard,
   wallRun: wallRun,
 };
