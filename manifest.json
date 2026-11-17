@@ -94,7 +94,7 @@
     },
     {
       "path": "pages/columns/index/index.js",
-      "sha256": "ce270b0f587b052e31b34433ff6bffbd881cae2534dfb5cd3945517504981458"
+      "sha256": "a484679d6dd5560531225d8ac3b390f4d8221e45879acb643ad8bc9c5483138d"
     },
     {
       "path": "pages/columns/index/index.json",
@@ -102,7 +102,7 @@
     },
     {
       "path": "pages/columns/index/index.wxml",
-      "sha256": "0be8f3c13f9b8cabfad2d72d21ef44357603b0beba46d6b386f7dd24aa7abca3"
+      "sha256": "53189691481259bf812b01cc37ad52a2132df9d43370c335a81144f01aeb7a13"
     },
     {
       "path": "pages/columns/index/index.wxss",
@@ -158,7 +158,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "44fba7fae1e9ec1bccfc101f92ca61d305cb132b2c8a6724db00eb01b88a8c1a"
+      "sha256": "fa379dea93dda6d517a252960ce7878948e55c5492fc39db822de0e97b324a4b"
     },
     {
       "path": "pages/home/home.json",
@@ -642,7 +642,7 @@
     },
     {
       "path": "utils/columns.js",
-      "sha256": "aa104d5ee42e5eec07253a2ff5927cfecddd230f9f41f783f26f3f898f7af88b"
+      "sha256": "ef6d2099496aef96f4d1ff4df518e4e1f79c8f357bc66888924ad29a3ddd68ac"
     },
     {
       "path": "utils/columnsRank.js",

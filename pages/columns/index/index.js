@@ -136,7 +136,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '宝石方块 20×12，两颗一组往下掉，三颗同色就能消，彩虹还能顶任意色',
+      title: '宝石方块 20×12，两颗一组往下掉，三颗同色就能消；彩虹可补位，但每段至少 2 颗真色',
       path: '/pages/columns/index/index',
     };
   },

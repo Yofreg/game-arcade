@@ -6,7 +6,8 @@
 //   · 一组两颗里 20% 同色、80% 不同色
 //   · ⟳ 旋转：竖 ⇄ 横，同时交换两颗的上下/左右顺序（4 个朝向循环）
 //   · ← → 左右移动，按住 ⇓ 加速下落（间隔 ÷3，下限同俄罗斯方块）
-//   · 横向或竖向连续 ≥3 颗同色即消除，消除后逐列下落补位，可连锁
+//   · 横向或竖向连续 ≥3 颗同色即消除（彩虹可以补位，但一段里至少要有
+//     2 颗「同一个真实色」，所以 彩彩红 不消、红红彩 才消），消除后逐列下落补位，可连锁
 //   · 落地后两颗仍然「绑」在一起（画面上是一粒胶囊）：
 //     一侧被别的宝石托住时，另一侧不会自己往下溜，整组停住
 //   · 只有组里被消掉一颗，剩下那颗才解除绑定、单独继续下落
@@ -50,6 +51,13 @@ const COLOR_COUNT = GEMS.length - 1;
 // 彩虹的值：能顶替 1..COLOR_COUNT 里的任意一种
 const RAINBOW = GEMS.length;
 const MIN_MATCH = 3;
+// 一段里至少要有这么多颗「同一个真实色」才算成段。
+// 彩虹只能补位，不能自己撑起一整段，所以：
+//   红 红 彩   → 消（两颗真色 + 一颗补位）
+//   红 彩 彩   → 不消（只有 1 颗红，剩下两颗都是补位）
+//   彩 彩 彩   → 不消（一颗真色都没有）
+//   红 彩 彩 红 → 消（两颗红中间夹两颗彩）
+const MIN_SAME_COLOR = 2;
 
 // 出场权重：七色各 13 份（各 13%），彩虹 9 份（9%），合计 100
 const SPAWN_WEIGHTS = [13, 13, 13, 13, 13, 13, 13, 9];
@@ -76,7 +84,12 @@ const CRAZY_MAX_RUN = 2;
 // ---------- 加倍色 ----------
 //
 // 每 BONUS_PERIOD_MS（3 分钟，只计游戏中流逝的时间，暂停不算）随机换一种颜色当「加倍色」。
-// 某一步消除里只要含这颗颜色的宝石，这一步的分数 ×2（连锁那 +1 分不加倍）。
+// 某一步消除里只要含这颗颜色的宝石，这一步的「整段得分」×2 ——
+// 整段 = 基础分 + 连锁奖励，所以：
+//   · 3 颗红（红为加倍色）= 3 × 2 = 6 分
+//   · 同一段里 3 红 + 3 绿 = (9) × 2 = 18 分（不是只把 3 颗红翻倍）
+//   · 连锁后 3 黄（无红）= 3 + 1 = 4 分
+//   · 连锁后 3 红 = (3 + 1) × 2 = 8 分
 // 彩虹是万能色，本身不是任何一种颜色，所以只按「真实色」判定。
 const BONUS_PERIOD_MS = 3 * 60 * 1000;
 const BONUS_FACTOR = 2;
@@ -524,11 +537,15 @@ function joinable(value, color) {
 // 找出所有「横向或竖向 ≥3 连」的宝石（同一颗只算一次）
 //
 // 彩虹是万能色，所以不能只按「相邻同色」扫一遍：以 7 种真实颜色为基准各扫一遍，
-// 把彩虹当成该色参与连段，最后取并集。于是：
+// 把彩虹当成该色参与连段，最后取并集。
+//
+// 但彩虹只能「补位」，一段里必须至少有 MIN_SAME_COLOR（2）颗真色，否则不算：
+//   · 红 红 彩   → 消（2 颗红 + 1 颗补位）
+//   · 红 彩 彩   → 不消（只有 1 颗红，剩下两颗全是补位）
+//   · 彩 彩 彩   → 不消（一颗真色都没有，彩虹不能自己凑一对）
+//   · 红 彩 彩 红 → 消（4 颗，2 颗红）
 //   · 红 彩 蓝   → 不消（一颗彩没法同时当红又当蓝）
-//   · 红 彩 彩   → 消（两颗彩都当红）
 //   · 红 红 彩 蓝 蓝 → 两段都消（两颗各顶一边），合并成 5 颗
-//   · 彩 彩 彩   → 消（彩当任意一色都是三连）
 function findRuns(board) {
   const mark = new Uint8Array(ROWS * COLS);
   let count = 0;
@@ -540,6 +557,11 @@ function findRuns(board) {
     count++;
   }
 
+  // 一段 [from, to] 是否成立：长度够 + 真色够
+  function valid(from, to, exact) {
+    return to - from + 1 >= MIN_MATCH && exact >= MIN_SAME_COLOR;
+  }
+
   for (let color = 1; color <= COLOR_COUNT; color++) {
     // 横向
     for (let y = 0; y < ROWS; y++) {
@@ -549,9 +571,13 @@ function findRuns(board) {
           x++;
           continue;
         }
-        let end = x + 1;
-        while (end < COLS && joinable(board[y][end], color)) end++;
-        if (end - x >= MIN_MATCH) {
+        let end = x;
+        let exact = 0;
+        while (end < COLS && joinable(board[y][end], color)) {
+          if (board[y][end] === color) exact++;
+          end++;
+        }
+        if (valid(x, end - 1, exact)) {
           for (let i = x; i < end; i++) tag(i, y);
         }
         x = end;
@@ -566,9 +592,13 @@ function findRuns(board) {
           y++;
           continue;
         }
-        let end = y + 1;
-        while (end < ROWS && joinable(board[end][x], color)) end++;
-        if (end - y >= MIN_MATCH) {
+        let end = y;
+        let exact = 0;
+        while (end < ROWS && joinable(board[end][x], color)) {
+          if (board[end][x] === color) exact++;
+          end++;
+        }
+        if (valid(y, end - 1, exact)) {
           for (let i = y; i < end; i++) tag(x, i);
         }
         y = end;
@@ -616,7 +646,7 @@ const CHAIN_BONUS = 1;
 // 就地修改 board，返回这一手的结果
 //
 // opts 是加倍色（可传数字，也可传 { bonusColor }）：某一步里只要含加倍色宝石，
-// 这一步的分数 ×2。连锁的 +1 分属于奖励，不跟着加倍。
+// 这一步的「基础分 + 连锁奖励」整体 ×2（连锁的 +1 分也一起翻倍）。
 function resolve(board, opts) {
   const bonusColor = bonusColorOf(opts);
   const steps = [];
@@ -636,8 +666,11 @@ function resolve(board, opts) {
     const cleared = clearCells(board, runs.cells);
     const base = scoreFor(cleared);
     // 第 2 段起都是「消完再掉下来」凑出来的，补 1 分
-    const doubled = hit > 0 ? base * (BONUS_FACTOR - 1) : 0;
-    const gained = base + doubled + (chain > 1 ? CHAIN_BONUS : 0);
+    const chainBonus = chain > 1 ? CHAIN_BONUS : 0;
+    // 加倍看的是「整段」：基础分和连锁奖励一起翻，所以 (3+1)*2 = 8 而不是 3*2+1
+    const plain = base + chainBonus;
+    const gained = hit > 0 ? plain * BONUS_FACTOR : plain;
+    const doubled = gained - plain;
     gems += cleared;
     score += gained;
     bonusGems += hit;
@@ -647,6 +680,7 @@ function resolve(board, opts) {
       gems: cleared,
       score: gained,
       base: base,
+      chainBonus: chainBonus,
       bonusGems: hit,
       doubled: doubled > 0,
     });
@@ -773,6 +807,7 @@ module.exports = {
   PAIR_SAME_PERCENT: PAIR_SAME_PERCENT,
   PAIR_TOTAL: PAIR_TOTAL,
   MIN_MATCH: MIN_MATCH,
+  MIN_SAME_COLOR: MIN_SAME_COLOR,
   FILL_COUNT: FILL_COUNT,
   FILL_ROWS: FILL_ROWS,
   WALL: WALL,
