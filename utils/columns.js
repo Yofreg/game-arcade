@@ -15,6 +15,7 @@
 //   · 娱乐模式开局就把最下面两行（24 格）铺满随机宝石，直接从中局开打
 //   · 每过 3 分钟（和换加倍色同一时刻），底部顶起一行新宝石：
 //     整盘上抬一行，顶上那行被挤出屏幕就结束；新行同样保证不会立刻三连
+//   · 「开局两行」和「顶起的一行」都只用七种真实颜色，不出彩虹
 //   · 计分：一次消 n 颗 = 3 + (n-3)*2 分（3 颗 3 分、4 颗 5 分、5 颗 7 分…），
 //     因上一次消除后宝石下坠才凑出的消除，每一段再加 1 分
 //   · 下落速度曲线复用 utils/tetris.js，保证两个游戏手感一致
@@ -734,9 +735,12 @@ function makesMatch(board, x, y, color) {
   return v.len >= MIN_MATCH && v.exact >= MIN_SAME_COLOR;
 }
 
-// 在指定格子放一颗「不会马上三连」的随机宝石，挑不出来返回 0
-// 开局铺盘只用 7 种普通色，不放彩虹——否则开局就可能凑出神仙盘面
-function pickQuiet(board, x, y, rng) {
+// 铺盘专用挑色：只从七种真实颜色里挑一颗「不会立刻凑成段」的
+//
+// 永远不返回彩虹（RAINBOW）：彩虹能顶替任意颜色，随机铺出来等于凭空帮玩家
+// 凑一段消除。所以「娱乐模式开局两行」和「每 3 分钟顶起的一行」都只用七色。
+// 真的挑不出来时才返回 0，由调用方兜一颗真色。
+function pickPlain(board, x, y, rng) {
   const r = typeof rng === 'function' ? rng : Math.random;
   const start = Math.floor(r() * COLOR_COUNT);
   for (let i = 0; i < COLOR_COUNT; i++) {
@@ -747,7 +751,8 @@ function pickQuiet(board, x, y, rng) {
 }
 
 // 娱乐模式：把最下面 rows 行整行铺满随机宝石
-// 逐格用 pickQuiet 挑色，所以横竖都不会一开局就凑出三连（不用再跑一次消除）
+// 逐格用 pickPlain 挑色：只出七色、且横竖都不会一开局就凑出三连
+// （所以铺完不用再跑一次消除）
 function fillFunRows(board, rng, rows) {
   const r = typeof rng === 'function' ? rng : Math.random;
   const raw = rows == null ? FILL_ROWS : Math.floor(rows);
@@ -759,7 +764,7 @@ function fillFunRows(board, rng, rows) {
       if (board[y][x]) continue;
       // 挑不出「不三连」的颜色时随便给一颗真色（宁可偶尔凑一段，也不留空洞，
       // 更不会塞彩虹——彩虹当万能色会把问题放大）
-      let color = pickQuiet(board, x, y, r);
+      let color = pickPlain(board, x, y, r);
       if (!color) color = Math.min(COLOR_COUNT, 1 + Math.floor(r() * COLOR_COUNT));
       board[y][x] = color;
       placed++;
@@ -778,7 +783,7 @@ function fillFunRows(board, rng, rows) {
 //
 // 两个细节：
 //   · 上移是「整列一起挪」，横竖相邻关系不变，不会凭空凑出新的消除；
-//     只有新补的这一行可能和上方连成段，所以照样用 pickQuiet 挑色避开三连
+//     只有新补的这一行可能和上方连成段，所以照样用 pickPlain 挑色避开三连
 //   · 一组两颗的绑定表存的是坐标，要跟着一起上抬；被挤出屏幕、
 //     或者目标格已经不在了的组一律散伙（当成两颗单颗处理）
 function riseBoard(board, rng, rows) {
@@ -939,7 +944,7 @@ module.exports = {
   scoreFor: scoreFor,
   resolve: resolve,
   makesMatch: makesMatch,
-  pickQuiet: pickQuiet,
+  pickPlain: pickPlain,
   fillFunRows: fillFunRows,
   riseBoard: riseBoard,
   fillCrazyBoard: fillCrazyBoard,

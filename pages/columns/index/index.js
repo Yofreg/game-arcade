@@ -11,7 +11,7 @@ const MODES = [
     key: 'fun',
     name: '娱乐模式',
     badge: '两行',
-    desc: '最下面两行先铺满随机宝石，直接从中局开打。',
+    desc: '最下面两行先铺满七色宝石，直接从中局开打。',
   },
   {
     key: 'crazy',

@@ -94,7 +94,7 @@
     },
     {
       "path": "pages/columns/index/index.js",
-      "sha256": "eb65cdd9206082be8976e76e649fc95e2a2bea8ff68931deae136dd62eef68fe"
+      "sha256": "8779a470bf1adc34fff1ca3800b37a0594ac8f5f80b31702c1aa5cbfd6c3aff9"
     },
     {
       "path": "pages/columns/index/index.json",
@@ -102,7 +102,7 @@
     },
     {
       "path": "pages/columns/index/index.wxml",
-      "sha256": "1998d11e59a8e2d9df78b0ab6489c404274000c48e5b49db309f69057a4bf37d"
+      "sha256": "be4bac460eecc9451f7d55c3fea1968adb874ba21be752b29609d8bcb9af4caa"
     },
     {
       "path": "pages/columns/index/index.wxss",
@@ -642,7 +642,7 @@
     },
     {
       "path": "utils/columns.js",
-      "sha256": "6eb7088fe569a8fc1a954996a786f41ec83dafac94200bfdc138875ab983e383"
+      "sha256": "09b5b078d6d634cf31a4b1d7d0a66e0307bc43a6afaa1152f58362fda436e641"
     },
     {
       "path": "utils/columnsRank.js",
