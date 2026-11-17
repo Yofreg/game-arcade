@@ -121,16 +121,26 @@
   min-width: 84px;
 }
 
-/* 左侧：暂停在最上方，← → 左右并排居中；右侧：⟳ ⇓ 左右并排 */
+/* 左侧：暂停在最上方，← → 贴底对齐（拇指自然落点）；右侧：下一个 + 三个操作键 */
 .dock-left {
   position: relative;
-  align-items: center;
+  align-items: flex-end;
   flex-direction: row;
   justify-content: center;
+  padding-bottom: 16px;
 }
 
 .dock-left .dock-row {
   width: 100%;
+}
+
+/* ← → 的高度 = 右侧「上排 88 + 间距 8 + 到底条 44」，两边上下沿都能对齐 */
+.dock-left .key {
+  height: 140px;
+}
+
+.dock-left .key-glyph {
+  font-size: 30px;
 }
 
 /* 右上角胶囊占了位置，暂停挪到左侧操作区顶部 */
@@ -149,9 +159,11 @@
   text-align: center;
 }
 
+/* 操作区整体贴着底部：横屏时拇指就在这个位置，键位抬高会一直够不到 */
 .dock-right {
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-end;
+  padding-bottom: 16px;
 }
 
 .dock-row {
@@ -165,44 +177,131 @@
   margin-left: 8px;
 }
 
+/* 上排两个竖键 + 下面一条通栏到底键 */
+.pad {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+}
+
+.pad-row {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+}
+
+.pad-row .key + .key {
+  margin-left: 8px;
+}
+
+.pad-row + .hardbar {
+  margin-top: 8px;
+}
+
 .key {
   display: flex;
   flex: 1 1 0;
-  height: 104px;
+  height: 88px;
+  min-width: 0;
   align-items: center;
+  box-sizing: border-box;
   flex-direction: column;
-  border: 1px solid rgba(120, 140, 200, 0.18);
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(32, 39, 68, 0.95) 0%, rgba(20, 25, 44, 0.95) 100%);
+  border: 1px solid rgba(120, 140, 200, 0.2);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(42, 51, 86, 0.96) 0%, rgba(18, 23, 42, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 6px 16px rgba(0, 0, 0, 0.26);
   color: #dbe3ff;
-  font-size: 30px;
+  font-size: 28px;
   justify-content: center;
   line-height: 1;
 }
 
 .key-glyph {
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1;
 }
 
-/* 疯狂模式：旋转键下面加一行「换形」说明 */
+/* 疯狂模式：旋转键下面写「换形」；其余模式写「旋转」 */
 .key-cap {
-  margin-top: 4px;
-  color: #67e8f9;
+  margin-top: 5px;
+  color: #8f9ac0;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.key-accent {
+  border-color: rgba(99, 102, 241, 0.55);
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.52) 0%, rgba(67, 36, 132, 0.62) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 6px 18px rgba(79, 70, 229, 0.28);
+  color: #ffffff;
+}
+
+.key-accent .key-cap {
+  color: #c7d2fe;
+}
+
+.key-hover {
+  opacity: 0.7;
+  transform: scale(0.96);
+}
+
+/* 直落到底：按一下就锁定，所以给它最强的视觉（实心渐变），
+   并用底部那条线暗示「落到地面」 */
+.hardbar {
+  position: relative;
+  display: flex;
+  height: 44px;
+  align-items: center;
+  box-sizing: border-box;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(112deg, #22d3ee 0%, #6366f1 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 20px rgba(34, 211, 238, 0.24);
+  color: #05101c;
+}
+
+.hardbar::after {
+  position: absolute;
+  right: 14px;
+  bottom: 6px;
+  left: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(5, 16, 28, 0.34);
+  content: '';
+}
+
+/* 搞笑模式是往上爬，地面线翻到上面 */
+.hardbar-up::after {
+  top: 6px;
+  bottom: auto;
+}
+
+.hard-glyph {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hard-text {
+  margin-left: 5px;
   font-size: 11px;
+  font-weight: 700;
   letter-spacing: 1px;
   line-height: 1;
 }
 
-.key-accent {
-  border-color: rgba(99, 102, 241, 0.6);
-  background: linear-gradient(180deg, rgba(99, 102, 241, 0.5) 0%, rgba(76, 29, 149, 0.55) 100%);
-  color: #ffffff;
-}
-
-.key-hover {
-  opacity: 0.66;
-  transform: scale(0.97);
+.hardbar-hover {
+  opacity: 0.82;
+  transform: scale(0.98);
 }
 
 .stage {

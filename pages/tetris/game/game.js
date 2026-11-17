@@ -72,7 +72,10 @@ Page({
     rotateCap: '',
     flipHint: '',
     dropGlyph: '⇓',
-    dropCap: '长按加速',
+    dropCap: '按住加速',
+    hardGlyph: '↓',
+    hardCap: '直落到底',
+    hardUp: false,
     capRight: 100,
     narrow: false,
     speed: 1,
@@ -155,6 +158,10 @@ Page({
       rotateCap: mode === 'crazy' ? '换形' : '',
       flipHint: this.rise ? '↑ 上爬 · 反向' : '',
       dropGlyph: this.rise ? '⇑' : '⇓',
+      // 一键到底：搞笑模式是往上爬，箭头和说明都要跟着翻
+      hardGlyph: this.rise ? '↑' : '↓',
+      hardCap: this.rise ? '直冲到顶' : '直落到底',
+      hardUp: this.rise,
       // 右上角胶囊避让；窄屏再收起次要标签
       capRight: cap.padRight,
       narrow: cap.width < 620,
@@ -596,6 +603,25 @@ Page({
 
   releaseDrop() {
     this.boost = false;
+  },
+
+  // ↓ / ↑：一键直落到底，落点立刻锁定
+  // 刻意不加分：加分口径一变，排行榜的历史成绩就跟着失真，这里只做「省时间」
+  hardDrop() {
+    if (!this.canAct()) return;
+    const m = this.piece.matrix;
+    const dist = this.rise
+      ? T.riseDistance(this.board, m, this.px, this.py)
+      : T.dropDistance(this.board, m, this.px, this.py);
+    if (dist > 0) this.py += this.rise ? -dist : dist;
+    this.needDraw = true;
+    this.lockPiece();
+    this.updateHud();
+    try {
+      wx.vibrateShort({ type: 'light' });
+    } catch (err) {
+      /* 忽略 */
+    }
   },
 
   stopBoost() {

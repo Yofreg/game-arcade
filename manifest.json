@@ -78,7 +78,7 @@
     },
     {
       "path": "pages/columns/game/game.js",
-      "sha256": "86effb4b97fecefaf40c6c6832d82f7987b6d96f43ff2e95516085465952b707"
+      "sha256": "798f841e3be7e5706c529040cf45a76e24bd1c048b77288e8eef84dc76597ed8"
     },
     {
       "path": "pages/columns/game/game.json",
@@ -86,11 +86,11 @@
     },
     {
       "path": "pages/columns/game/game.wxml",
-      "sha256": "0b5769de768251bd133b5ee635fb6852eb86abadabeac97844a8f625168ca5df"
+      "sha256": "a2bb0863150213aa2a1a144bf4f690f025d1780073fb2fb9ce347d1af8bd2fea"
     },
     {
       "path": "pages/columns/game/game.wxss",
-      "sha256": "62acf1d215eeffa84a1e6114526ff68d55c5e8d4ca8c8a71bf034e1a8dcd4901"
+      "sha256": "59b5f23ba559b3605e9c54f0f46c1e35742cbb5c76c44faf48fdbc37f3202dd5"
     },
     {
       "path": "pages/columns/index/index.js",
@@ -102,7 +102,7 @@
     },
     {
       "path": "pages/columns/index/index.wxml",
-      "sha256": "071a10758fcb72c01f4416ab0b8aa16306fd788776017384c92b61bf752316d9"
+      "sha256": "cf44f18d967ad37dde6b05999035871106a3d1159965a143a47bd100c44a0e24"
     },
     {
       "path": "pages/columns/index/index.wxss",
@@ -558,7 +558,7 @@
     },
     {
       "path": "pages/tetris/game/game.js",
-      "sha256": "d24ef32b37901364f009a85847ddbbd8db7a4f2aec0e1443b2078bc2934934e8"
+      "sha256": "cd76cea64c2a2f0341d34cea3e2a295b65babeec7f3cdd6cbc3e35b7bf2bc833"
     },
     {
       "path": "pages/tetris/game/game.json",
@@ -566,11 +566,11 @@
     },
     {
       "path": "pages/tetris/game/game.wxml",
-      "sha256": "bec4d01fcfdfbb1b36f899d74987e3bc4ce48334c4ba9ef955f96209aa3626a0"
+      "sha256": "5adf5c944ffd772532085bb87bc5936e41c439ae2ebc1900d6513d76566772c4"
     },
     {
       "path": "pages/tetris/game/game.wxss",
-      "sha256": "bf183451d30c033bd7e79d51261f6c4e7e7daa3664c837d097a27a68b2993eb8"
+      "sha256": "9d63fc5123caae43137f6322d75c147451055a8964ac63e9aea518e7aa24e57a"
     },
     {
       "path": "pages/tetris/index/index.js",
@@ -582,7 +582,7 @@
     },
     {
       "path": "pages/tetris/index/index.wxml",
-      "sha256": "7a9de5ca76630471fe96bc493430b7964df3d69a2d1dc4cbd9a433278972be2a"
+      "sha256": "b4bc6fe3c0c3b695a4c158edfdcf23d510206065846061cd3bea352e105daf19"
     },
     {
       "path": "pages/tetris/index/index.wxss",

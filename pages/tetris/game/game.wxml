@@ -42,7 +42,10 @@
           bindtouchstart="pressMove"
           bindtouchend="releaseMove"
           bindtouchcancel="releaseMove"
-        >←</view>
+        >
+          <text class="key-glyph">←</text>
+          <text class="key-cap">左</text>
+        </view>
         <view
           class="key"
           hover-class="key-hover"
@@ -50,7 +53,10 @@
           bindtouchstart="pressMove"
           bindtouchend="releaseMove"
           bindtouchcancel="releaseMove"
-        >→</view>
+        >
+          <text class="key-glyph">→</text>
+          <text class="key-cap">右</text>
+        </view>
       </view>
     </view>
 
@@ -58,7 +64,7 @@
       <canvas type="2d" id="board" class="board" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
     </view>
 
-    <!-- 右侧：⟳ ⇓ 并排 -->
+    <!-- 右侧：下一个 + 旋转 / 加速（一排） + 直落到底（通栏） -->
     <view class="dock dock-right">
       <view class="next-wrap">
         <text class="next-label">下一个</text>
@@ -71,20 +77,28 @@
           ></view>
         </view>
       </view>
-      <view class="dock-row">
-        <view class="key" hover-class="key-hover" bindtouchstart="onRotate">
-          <text class="key-glyph">⟳</text>
-          <text class="key-cap" wx:if="{{rotateCap}}">{{rotateCap}}</text>
+
+      <!-- 到底键做成通栏而不是第三个竖键：它一按就锁定，跟「按住加速」拉开距离才不容易误触 -->
+      <view class="pad">
+        <view class="pad-row">
+          <view class="key" hover-class="key-hover" bindtouchstart="onRotate">
+            <text class="key-glyph">⟳</text>
+            <text class="key-cap">{{rotateCap || '旋转'}}</text>
+          </view>
+          <view
+            class="key key-accent"
+            hover-class="key-hover"
+            bindtouchstart="pressDrop"
+            bindtouchend="releaseDrop"
+            bindtouchcancel="releaseDrop"
+          >
+            <text class="key-glyph">{{dropGlyph}}</text>
+            <text class="key-cap" wx:if="{{dropCap}}">{{dropCap}}</text>
+          </view>
         </view>
-        <view
-          class="key key-accent"
-          hover-class="key-hover"
-          bindtouchstart="pressDrop"
-          bindtouchend="releaseDrop"
-          bindtouchcancel="releaseDrop"
-        >
-          <text class="key-glyph">{{dropGlyph}}</text>
-          <text class="key-cap" wx:if="{{dropCap}}">{{dropCap}}</text>
+        <view class="hardbar {{hardUp ? 'hardbar-up' : ''}}" hover-class="hardbar-hover" bindtap="hardDrop">
+          <text class="hard-glyph">{{hardGlyph}}</text>
+          <text class="hard-text">{{hardCap}}</text>
         </view>
       </view>
     </view>

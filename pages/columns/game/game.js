@@ -284,6 +284,8 @@ Page({
     nextCells: [],
     nextW: NEXT_UNIT,
     nextH: NEXT_UNIT * 2,
+    hardGlyph: '↓',
+    hardCap: '直落到底',
     paused: false,
     over: false,
     best: 0,
@@ -761,6 +763,24 @@ Page({
 
   releaseDrop() {
     this.boost = false;
+  },
+
+  // ↓：一键直落到底，落地立刻结算（补位 + 连锁照常走）
+  // 刻意不加分：计分口径一变，榜单的历史成绩就跟着失真
+  hardDrop() {
+    if (!this.canAct()) return;
+    const dist = C.dropDistance(this.board, this.piece, this.px, this.py);
+    if (dist > 0) {
+      this.py += dist;
+      this.needDraw = true;
+    }
+    this.lock();
+    this.updateHud();
+    try {
+      wx.vibrateShort({ type: 'light' });
+    } catch (err) {
+      /* 忽略 */
+    }
   },
 
   stopBoost() {
