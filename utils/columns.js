@@ -24,16 +24,24 @@ const COLS = 12;
 const EMPTY = 0;
 
 // 七种普通宝石：红 橙 黄 绿 青 蓝 紫；第 8 种是彩虹（万能色）
+//
+// 配色要满足「相邻色在 12~16px 的小圆上也分得开」，所以不只拉开色相，
+// 还刻意拉开明度：
+//   · 橙更亮更红（#ff8c1a）、黄偏柠檬（#ffe94a），不再是一对橙黄糊
+//   · 青是亮的 aqua（#26dffa），蓝往「纯蓝」收（#3d7bff），不再偏紫
+//   · 紫用更纯的品红紫（#bb44f0），和蓝拉开
+// 这七色两两之间 CIE ΔE 都不低于 44（旧配色最小只有 40，橙黄、青蓝这两对
+// 正是玩家说「不好区分」的位置）；测试里有一条断言守着这个下限。
 const GEMS = [
-  { key: 'red', name: '红', color: '#f87171' },
-  { key: 'orange', name: '橙', color: '#fb923c' },
-  { key: 'yellow', name: '黄', color: '#facc15' },
-  { key: 'green', name: '绿', color: '#34d399' },
-  { key: 'cyan', name: '青', color: '#22d3ee' },
-  { key: 'blue', name: '蓝', color: '#60a5fa' },
-  { key: 'purple', name: '紫', color: '#a855f7' },
+  { key: 'red', name: '红', color: '#ff5050' },
+  { key: 'orange', name: '橙', color: '#ff8c1a' },
+  { key: 'yellow', name: '黄', color: '#ffe94a' },
+  { key: 'green', name: '绿', color: '#25d97f' },
+  { key: 'cyan', name: '青', color: '#26dffa' },
+  { key: 'blue', name: '蓝', color: '#3d7bff' },
+  { key: 'purple', name: '紫', color: '#bb44f0' },
   // 彩虹不写死单色，绘制时另做渐变；这里给个兜底色，方便任何只认颜色的地方兜住
-  { key: 'rainbow', name: '彩', color: '#ff8ad4' },
+  { key: 'rainbow', name: '彩', color: '#ff9ee0' },
 ];
 
 const GEM_COUNT = GEMS.length;
@@ -65,6 +73,19 @@ const CRAZY_COUNT = 10;
 const CRAZY_ROWS = 10;
 const CRAZY_MAX_RUN = 2;
 
+// ---------- 加倍色 ----------
+//
+// 每 BONUS_PERIOD_MS（3 分钟，只计游戏中流逝的时间，暂停不算）随机换一种颜色当「加倍色」。
+// 某一步消除里只要含这颗颜色的宝石，这一步的分数 ×2（连锁那 +1 分不加倍）。
+// 彩虹是万能色，本身不是任何一种颜色，所以只按「真实色」判定。
+const BONUS_PERIOD_MS = 3 * 60 * 1000;
+const BONUS_FACTOR = 2;
+
+// 彩虹球的渐变停靠点：跟着 GEMS 走，换配色时不用再改绘制层
+const RAINBOW_STOPS = GEMS.slice(0, COLOR_COUNT).map(function (g) {
+  return g.color;
+});
+
 function isWall(value) {
   return Number(value) === WALL;
 }
@@ -82,6 +103,62 @@ function gemName(value) {
 // 是不是彩虹（万能色）
 function isRainbow(value) {
   return Number(value) === RAINBOW;
+}
+
+// ---------- 加倍色 ----------
+
+// 玩法时间落在第几个加倍色区间（从 0 开始）
+function bonusPeriodIndex(elapsedMs) {
+  const ms = Number(elapsedMs);
+  if (!(ms > 0)) return 0;
+  return Math.floor(ms / BONUS_PERIOD_MS);
+}
+
+// 本区间还剩多少毫秒换色（刚开局 = 满 3 分钟）
+function bonusRemain(elapsedMs) {
+  const ms = Number(elapsedMs);
+  if (!(ms > 0)) return BONUS_PERIOD_MS;
+  const left = BONUS_PERIOD_MS - (ms % BONUS_PERIOD_MS);
+  return left > 0 ? left : BONUS_PERIOD_MS;
+}
+
+// 抽一种加倍色：只在 1..COLOR_COUNT 里抽，彩虹不参与；
+// avoid 用来「别和上一轮同色」，抽不出来（只剩一种）时退回全色池
+function pickBonusColor(rng, avoid) {
+  const r = typeof rng === 'function' ? rng : Math.random;
+  const skip = Number(avoid) || 0;
+  const pool = [];
+  for (let c = 1; c <= COLOR_COUNT; c++) {
+    if (c === skip) continue;
+    pool.push(c);
+  }
+  const list = pool.length ? pool : [1];
+  let i = Math.floor(r() * list.length);
+  if (!(i >= 0)) i = 0;
+  if (i >= list.length) i = list.length - 1;
+  return list[i];
+}
+
+// resolve 的第二个参数：数字 / 字符串 = 加倍色本身（0、越界值、空 = 不启用），
+// 对象 = { bonusColor }。彩虹（8）不能当加倍色，越界一律当「不启用」
+function bonusColorOf(opts) {
+  if (opts == null) return 0;
+  const raw = typeof opts === 'object' ? opts.bonusColor : opts;
+  const c = Number(raw);
+  return c >= 1 && c <= COLOR_COUNT ? c : 0;
+}
+
+// 这批格子里有多少颗是指定颜色（彩虹不算）
+function countColor(board, cells, color) {
+  const want = Number(color) || 0;
+  if (!want) return 0;
+  let n = 0;
+  for (let i = 0; i < cells.length; i++) {
+    const c = cells[i];
+    const row = board[c.y];
+    if (row && row[c.x] === want) n++;
+  }
+  return n;
 }
 
 // ---------- 棋盘 ----------
@@ -537,28 +614,55 @@ const CHAIN_BONUS = 1;
 
 // 落子之后的全过程：先补位，再反复「消除 → 补位」直到没有可消的（连锁）
 // 就地修改 board，返回这一手的结果
-function resolve(board) {
+//
+// opts 是加倍色（可传数字，也可传 { bonusColor }）：某一步里只要含加倍色宝石，
+// 这一步的分数 ×2。连锁的 +1 分属于奖励，不跟着加倍。
+function resolve(board, opts) {
+  const bonusColor = bonusColorOf(opts);
   const steps = [];
   let chain = 0;
   let gems = 0;
   let score = 0;
+  let bonusGems = 0;
+  let bonusScore = 0;
 
   gravity(board);
   for (;;) {
     const runs = findRuns(board);
     if (!runs.count) break;
     chain++;
+    // 先数加倍色，再清格（清完棋盘上就查不到了）
+    const hit = countColor(board, runs.cells, bonusColor);
     const cleared = clearCells(board, runs.cells);
+    const base = scoreFor(cleared);
     // 第 2 段起都是「消完再掉下来」凑出来的，补 1 分
-    const gained = scoreFor(cleared) + (chain > 1 ? CHAIN_BONUS : 0);
+    const doubled = hit > 0 ? base * (BONUS_FACTOR - 1) : 0;
+    const gained = base + doubled + (chain > 1 ? CHAIN_BONUS : 0);
     gems += cleared;
     score += gained;
-    steps.push({ chain: chain, gems: cleared, score: gained });
+    bonusGems += hit;
+    bonusScore += doubled;
+    steps.push({
+      chain: chain,
+      gems: cleared,
+      score: gained,
+      base: base,
+      bonusGems: hit,
+      doubled: doubled > 0,
+    });
     gravity(board);
     if (chain > 64) break; // 安全阀，正常棋局不会到这里
   }
 
-  return { chain: chain, gems: gems, score: score, steps: steps };
+  return {
+    chain: chain,
+    gems: gems,
+    score: score,
+    steps: steps,
+    bonusColor: bonusColor,
+    bonusGems: bonusGems,
+    bonusScore: bonusScore,
+  };
 }
 
 // ---------- 娱乐模式的初始盘面 ----------
@@ -683,6 +787,14 @@ module.exports = {
   BOOST_RATIO: T.BOOST_RATIO,
   MIN_BOOST_INTERVAL: T.MIN_BOOST_INTERVAL,
   CHAIN_BONUS: CHAIN_BONUS,
+  BONUS_PERIOD_MS: BONUS_PERIOD_MS,
+  BONUS_FACTOR: BONUS_FACTOR,
+  RAINBOW_STOPS: RAINBOW_STOPS,
+  bonusPeriodIndex: bonusPeriodIndex,
+  bonusRemain: bonusRemain,
+  pickBonusColor: pickBonusColor,
+  bonusColorOf: bonusColorOf,
+  countColor: countColor,
   stageTier: T.stageTier,
   stageFactor: T.stageFactor,
   speedFactor: T.speedFactor,

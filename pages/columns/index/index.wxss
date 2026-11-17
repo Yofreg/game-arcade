@@ -157,37 +157,37 @@
 }
 
 .gem-red {
-  background: #f87171;
+  background: #ff5050;
 }
 
 .gem-orange {
-  background: #fb923c;
+  background: #ff8c1a;
 }
 
 .gem-yellow {
-  background: #facc15;
+  background: #ffe94a;
 }
 
 .gem-green {
-  background: #34d399;
+  background: #25d97f;
 }
 
 .gem-cyan {
-  background: #22d3ee;
+  background: #26dffa;
 }
 
 .gem-blue {
-  background: #60a5fa;
+  background: #3d7bff;
 }
 
 .gem-purple {
-  background: #a855f7;
+  background: #bb44f0;
 }
 
 /* 彩虹：七色渐变小球，和普通色一眼分开 */
 .gem-rainbow {
   margin-right: 0;
-  background: linear-gradient(135deg, #f87171 0%, #fb923c 18%, #facc15 34%, #34d399 52%, #22d3ee 68%, #60a5fa 82%, #a855f7 100%);
+  background: linear-gradient(135deg, #ff5050 0%, #ff8c1a 18%, #ffe94a 34%, #25d97f 52%, #26dffa 68%, #3d7bff 82%, #bb44f0 100%);
   box-shadow: inset -1px -2px 3px rgba(0, 0, 0, 0.28), inset 1px 1px 2px rgba(255, 255, 255, 0.5),
     0 0 7px rgba(168, 85, 247, 0.55);
 }
@@ -214,7 +214,7 @@
   padding: 0 0 0 6px;
   border: none;
   border-radius: 22px;
-  background: linear-gradient(100deg, #a855f7 0%, #6366f1 55%, #22d3ee 100%);
+  background: linear-gradient(100deg, #bb44f0 0%, #6366f1 55%, #26dffa 100%);
   color: #060915;
   font-size: 16px;
   font-weight: 700;

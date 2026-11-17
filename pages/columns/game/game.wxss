@@ -72,11 +72,22 @@
   color: #fdba74;
 }
 
-/* 连锁提示 */
-.tag-combo {
-  background: rgba(250, 204, 21, 0.18);
-  color: #fde68a;
+/* 加倍色：色点让「哪一种颜色」一眼可辨，后面的倒计时说明还能双倍多久 */
+.tag-bonus {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e8ecff;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.bonus-dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.55), inset 0 0 2px rgba(0, 0, 0, 0.35);
 }
 
 .metrics {
@@ -85,6 +96,21 @@
   align-items: center;
   margin-left: auto;
   margin-right: 4px;
+}
+
+/* 568 窄屏：顶栏要同时塞下模式、加倍色、倍速和四个指标，
+   挤一点就把间距和字号收一档，否则最后一个指标会滑到胶囊底下 */
+.game-narrow .metric {
+  margin-left: 8px;
+}
+
+.game-narrow .m-v {
+  font-size: 14px;
+}
+
+.game-narrow .tag {
+  margin-right: 4px;
+  padding: 3px 7px;
 }
 
 .metric {
@@ -304,10 +330,44 @@
 
 .stage {
   display: flex;
+  position: relative;
   flex: 1;
   align-items: center;
   justify-content: center;
   min-width: 0;
+}
+
+/* 飘字：连锁 / 双倍 / 换加倍色。原来放在顶栏里，加了「加倍色」标签后
+   顶栏塞满，overflow:hidden 会把它裁成「连锁」两个字，挪到棋盘上更醒目 */
+.flash {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  z-index: 3;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.94);
+  color: #2b1c00;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: flashIn 0.18s ease-out;
+}
+
+@keyframes flashIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
 }
 
 .board {
@@ -379,7 +439,7 @@
 
 /* 彩虹：万能色，预览里也画成七色渐变，一眼认出来 */
 .next-rainbow {
-  background: linear-gradient(135deg, #f87171 0%, #fb923c 18%, #facc15 34%, #34d399 52%, #22d3ee 68%, #60a5fa 82%, #a855f7 100%);
+  background: linear-gradient(135deg, #ff5050 0%, #ff8c1a 18%, #ffe94a 34%, #25d97f 52%, #26dffa 68%, #3d7bff 82%, #bb44f0 100%);
   box-shadow: inset -1px -2px 3px rgba(0, 0, 0, 0.28), inset 1px 1px 2px rgba(255, 255, 255, 0.5),
     0 0 6px rgba(168, 85, 247, 0.55);
 }
@@ -478,6 +538,25 @@
   margin-top: 3px;
   color: #6e7899;
   font-size: 10px;
+}
+
+/* 结算里补一句「加倍色贡献了多少」，让双倍机制看得见 */
+.bonus-line {
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.bonus-line-k {
+  color: #8b96b8;
+  font-size: 10px;
+}
+
+.bonus-line-v {
+  margin-left: 4px;
+  color: #fbbf24;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .dialog-actions {

@@ -75,10 +75,11 @@
         </view>
       </view>
       <text class="hint">速度曲线同俄罗斯方块：每过 3 分钟时间倍率 +0.1，再乘以所选倍速</text>
+      <text class="hint">加倍色：每 3 分钟随机换色，消除该色当步得分 ×2（顶部有色点和倒计时）</text>
     </view>
   </view>
 
   <view class="footer">
-    <text class="footer-line">← → 移动 · ⟳ 旋转（竖横互换）· 按住 ⇓ 加速 · 点 ↓ 直落到底 · 3 颗同色即消 · 彩虹顶任意色 · 3/4/5 颗 = 3/5/7 分，连锁再 +1</text>
+    <text class="footer-line">← → 移动 · ⟳ 旋转 · 按住 ⇓ 加速 · 点 ↓ 直落到底 · 3 颗同色即消 · 彩虹万能 · 3/4/5 颗 = 3/5/7 分，连锁 +1，加倍色 ×2</text>
   </view>
 </view>

@@ -78,7 +78,7 @@
     },
     {
       "path": "pages/columns/game/game.js",
-      "sha256": "798f841e3be7e5706c529040cf45a76e24bd1c048b77288e8eef84dc76597ed8"
+      "sha256": "3d910aefea2281291141160a27721d0b396b5bdd159a0a681040885da1ea408b"
     },
     {
       "path": "pages/columns/game/game.json",
@@ -86,11 +86,11 @@
     },
     {
       "path": "pages/columns/game/game.wxml",
-      "sha256": "a2bb0863150213aa2a1a144bf4f690f025d1780073fb2fb9ce347d1af8bd2fea"
+      "sha256": "6c365d5da25c2269faa5cc803cc6c852b820815ca8f73febd51cd69b6473f338"
     },
     {
       "path": "pages/columns/game/game.wxss",
-      "sha256": "59b5f23ba559b3605e9c54f0f46c1e35742cbb5c76c44faf48fdbc37f3202dd5"
+      "sha256": "906317f7070472c9f41b61db2ebfad2a02e3e50b7cbb1f67240a064292ac2b31"
     },
     {
       "path": "pages/columns/index/index.js",
@@ -102,11 +102,11 @@
     },
     {
       "path": "pages/columns/index/index.wxml",
-      "sha256": "cf44f18d967ad37dde6b05999035871106a3d1159965a143a47bd100c44a0e24"
+      "sha256": "0be8f3c13f9b8cabfad2d72d21ef44357603b0beba46d6b386f7dd24aa7abca3"
     },
     {
       "path": "pages/columns/index/index.wxss",
-      "sha256": "b172c6b33226bba8ccc9f166b7c8a8d5ad88310b6733024e5b3afa8cff98e60b"
+      "sha256": "3745dd78c4d8a4bc21201493f21fec592ad93a013a80bcaafbf92b1eef1e0679"
     },
     {
       "path": "pages/columns/rank/rank.js",
@@ -158,7 +158,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "274f08bd0f136b93f9e928152d71874ef346fba400441c062bb537fd722d2624"
+      "sha256": "44fba7fae1e9ec1bccfc101f92ca61d305cb132b2c8a6724db00eb01b88a8c1a"
     },
     {
       "path": "pages/home/home.json",
@@ -642,7 +642,7 @@
     },
     {
       "path": "utils/columns.js",
-      "sha256": "b66db5e9fd83df2c6bf19b55d4cf7d750087454d2f9bea4402e7c8051eb16ce4"
+      "sha256": "aa104d5ee42e5eec07253a2ff5927cfecddd230f9f41f783f26f3f898f7af88b"
     },
     {
       "path": "utils/columnsRank.js",

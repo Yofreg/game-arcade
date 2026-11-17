@@ -1,14 +1,18 @@
-<view class="game">
+<view class="game {{narrow ? 'game-narrow' : ''}}">
   <!-- 右上角要给小程序胶囊让位，顶栏右侧只排指标 -->
   <view class="topbar" style="padding-right:{{capRight}}px;">
     <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
 
     <view class="tags">
       <text class="tag tag-violet">{{modeName}}</text>
+      <!-- 加倍色：色点 + 名字 + 距离换色，放在最前面，窄屏被裁也先保住它 -->
+      <view class="tag tag-bonus" wx:if="{{bonusName}}">
+        <view class="bonus-dot" style="background:{{bonusHex}};"></view>
+        <text>加倍 {{bonusName}} {{bonusLeft}}</text>
+      </view>
       <text class="tag">{{speedText}}×</text>
       <text class="tag" wx:if="{{!narrow}}">阶段 {{stageFactor}}×</text>
       <text class="tag tag-warn" wx:if="{{modeHint && !narrow}}">{{modeHint}}</text>
-      <text class="tag tag-combo" wx:if="{{comboText}}">{{comboText}}</text>
     </view>
 
     <view class="metrics">
@@ -24,7 +28,8 @@
         <text class="m-k">用时</text>
         <text class="m-v">{{timeText}}</text>
       </view>
-      <view class="metric">
+      <!-- 间隔(ms) 和倍速标签信息重复，窄屏让位给加倍色 -->
+      <view class="metric" wx:if="{{!narrow}}">
         <text class="m-k">间隔</text>
         <text class="m-v">{{intervalText}}<text class="m-unit">ms</text></text>
       </view>
@@ -63,6 +68,8 @@
 
     <view class="stage">
       <canvas type="2d" id="board" class="board" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
+      <!-- 连锁 / 双倍 / 换加倍色：飘在棋盘顶上，不占顶栏的位子（顶栏塞不下会被裁成两个字） -->
+      <view class="flash" wx:if="{{comboText}}">{{comboText}}</view>
     </view>
 
     <!-- 右侧：下一个 + ⟳ ⇓（一排） + 直落到底（通栏） -->
@@ -161,6 +168,10 @@
         <text class="result-v">{{finalTime}}</text>
         <text class="result-k">坚持时长</text>
       </view>
+    </view>
+    <view class="bonus-line" wx:if="{{finalBonus > 0}}">
+      <text class="bonus-line-k">其中加倍色多拿</text>
+      <text class="bonus-line-v">+{{finalBonus}}</text>
     </view>
     <text class="save-prompt">是否保存此次记录到排行榜？（本模式最高 {{best}}）</text>
     <view class="dialog-actions">

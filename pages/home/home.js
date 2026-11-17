@@ -203,10 +203,10 @@ const GAME_DEFS = [
     name: '宝石方块',
     acc: '#a855f7',
     badge: '20 × 12',
-    desc: '两颗一组下落，三颗同色即消，彩虹万能。',
+    desc: '两颗一组下落，三颗同色即消；每 3 分钟随机一种加倍色。',
     tag: '3 种模式',
     path: '/pages/columns/index/index',
-    chips: ['经典', '娱乐 15 颗', '疯狂石头'],
+    chips: ['经典', '娱乐 15 颗', '疯狂石头', '加倍色 ×2'],
   },
   {
     key: 'huarong',

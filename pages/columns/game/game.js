@@ -26,7 +26,9 @@ function formatTime(ms) {
 
 // 单颗宝石画成圆（和俄罗斯方块的方块形态区分开）；落地的一组成一粒胶囊，
 // 见下面的 drawCapsule
-const RAINBOW_STOPS = ['#f87171', '#fb923c', '#facc15', '#34d399', '#22d3ee', '#60a5fa', '#a855f7'];
+// 七彩停靠点直接取核心模块的配色表：换配色只改 utils/columns.js 一处，
+// 否则这里会悄悄留一套旧色（彩虹球跟普通球对不上）
+const RAINBOW_STOPS = C.RAINBOW_STOPS;
 
 function drawGem(ctx, x, y, size, value) {
   const cx = x + size / 2;
@@ -276,6 +278,10 @@ Page({
     score: 0,
     gems: 0,
     comboText: '',
+    // 加倍色：名字 / 色值 / 距离换色的剩余时间
+    bonusName: '',
+    bonusHex: '',
+    bonusLeft: '03:00',
     timeText: '00:00',
     stageFactor: '1.00',
     intervalText: '1000',
@@ -292,6 +298,7 @@ Page({
     finalScore: 0,
     finalGems: 0,
     finalChain: 0,
+    finalBonus: 0,
     finalTime: '00:00',
     isNewBest: false,
     rankText: '',
@@ -333,6 +340,10 @@ Page({
     this.canvas = null;
     this.ctx = null;
     this.comboTimer = null;
+    // 加倍色：本区间的颜色值 / 已经进入第几个区间 / 本局靠加倍色多拿的分
+    this.bonusColor = 0;
+    this.bonusIndex = 0;
+    this.bonusScore = 0;
 
     let dpr = 2;
     try {
@@ -457,6 +468,12 @@ Page({
       exitOpen: false,
       exitSaving: false,
     });
+
+    // 第一轮的加倍色也要抽：开局 3 分钟内就有一个颜色是双倍的
+    this.bonusColor = 0;
+    this.bonusIndex = 0;
+    this.bonusScore = 0;
+    this.rollBonus(0, true);
   },
 
   spawn() {
@@ -482,18 +499,23 @@ Page({
     }
   },
 
-  // 落地：写进棋盘 → 补位 + 反复消除（可连锁）
+  // 落地：写进棋盘 → 补位 + 反复消除（可连锁），加倍色参与计分
   lock() {
     const locked = C.lockPiece(this.board, this.piece, this.px, this.py);
-    const result = C.resolve(this.board);
+    const result = C.resolve(this.board, this.bonusColor);
     this.piece = null;
     this.needDraw = true;
 
     if (result.gems > 0) {
       this.gems += result.gems;
       this.score += result.score;
+      this.bonusScore += result.bonusScore;
       if (result.chain > this.maxChain) this.maxChain = result.chain;
-      if (result.chain >= 2) this.flashCombo(result.chain);
+      // 连锁 / 双倍共用顶部那一条提示：同时发生就并成一句
+      const parts = [];
+      if (result.chain >= 2) parts.push('连锁 ×' + result.chain);
+      if (result.bonusScore > 0) parts.push('双倍 +' + result.bonusScore);
+      if (parts.length) this.flashText(parts.join(' · '));
     }
 
     if (locked.overflow) {
@@ -503,13 +525,27 @@ Page({
     this.spawn();
   },
 
-  flashCombo(chain) {
-    this.setData({ comboText: '连锁 ×' + chain });
+  // 顶部提示：连锁 / 双倍 / 换加倍色共用同一个位置，后来的顶掉前面的
+  flashText(text, ms) {
+    this.setData({ comboText: text });
     if (this.comboTimer) clearTimeout(this.comboTimer);
     this.comboTimer = setTimeout(() => {
       this.comboTimer = null;
       this.setData({ comboText: '' });
-    }, 1200);
+    }, ms || 1200);
+  },
+
+  flashCombo(chain) {
+    this.flashText('连锁 ×' + chain);
+  },
+
+  // 换成另一种加倍色（每 3 分钟一次）；index 是本局第几个区间，silent 用于开局第一轮
+  rollBonus(index, silent) {
+    const prev = this.bonusColor;
+    this.bonusIndex = index == null ? C.bonusPeriodIndex(this.elapsed) : index;
+    this.bonusColor = C.pickBonusColor(Math.random, prev);
+    this.updateHud();
+    if (!silent) this.flashText('加倍色 → ' + C.gemName(this.bonusColor), 1500);
   },
 
   clearCombo() {
@@ -535,6 +571,7 @@ Page({
       finalScore: this.score,
       finalGems: this.gems,
       finalChain: this.maxChain,
+      finalBonus: this.bonusScore,
       finalTime: formatTime(this.elapsed),
       best: bestInfo.best,
       isNewBest: this.score > bestInfo.prev && this.score > 0,
@@ -695,6 +732,9 @@ Page({
       timeText: formatTime(this.elapsed),
       stageFactor: C.stageFactor(this.tier()).toFixed(2),
       intervalText: String(Math.round(this.interval())),
+      bonusName: this.bonusColor ? C.gemName(this.bonusColor) : '',
+      bonusHex: this.bonusColor ? C.gemColor(this.bonusColor) : '',
+      bonusLeft: formatTime(C.bonusRemain(this.elapsed)),
     });
   },
 
@@ -877,6 +917,9 @@ Page({
 
     if (!this.paused && !this.over && this.piece) {
       this.elapsed += dt;
+      // 每满 3 分钟换一次加倍色（只按游戏内时间走，暂停 / 结算都不会推进）
+      const period = C.bonusPeriodIndex(this.elapsed);
+      if (period !== this.bonusIndex) this.rollBonus(period);
       this.acc += dt;
       let guard = 0;
       while (this.acc >= this.interval() && guard < 20) {
