@@ -7,7 +7,7 @@
       <text class="tag tag-cyan">{{modeName}}</text>
       <text class="tag">{{speedText}}×</text>
       <text class="tag" wx:if="{{!narrow}}">阶段 {{stageFactor}}×</text>
-      <text class="tag tag-warn" wx:if="{{flipHint}}">{{flipHint}}</text>
+      <text class="tag tag-warn" wx:if="{{modeHint}}">{{modeHint}}</text>
     </view>
 
     <view class="metrics">
@@ -96,7 +96,7 @@
             <text class="key-cap" wx:if="{{dropCap}}">{{dropCap}}</text>
           </view>
         </view>
-        <view class="hardbar {{hardUp ? 'hardbar-up' : ''}}" hover-class="hardbar-hover" bindtap="hardDrop">
+        <view class="hardbar" hover-class="hardbar-hover" bindtap="hardDrop">
           <text class="hard-glyph">{{hardGlyph}}</text>
           <text class="hard-text">{{hardCap}}</text>
         </view>

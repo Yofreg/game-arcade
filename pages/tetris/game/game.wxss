@@ -66,7 +66,7 @@
   color: #67e8f9;
 }
 
-/* 搞笑模式的规则提示 */
+/* 模式规则提示（疯狂模式的「固定 5 格」） */
 .tag-warn {
   background: rgba(251, 146, 60, 0.16);
   color: #fdba74;
@@ -277,12 +277,6 @@
   border-radius: 2px;
   background: rgba(5, 16, 28, 0.34);
   content: '';
-}
-
-/* 搞笑模式是往上爬，地面线翻到上面 */
-.hardbar-up::after {
-  top: 6px;
-  bottom: auto;
 }
 
 .hard-glyph {

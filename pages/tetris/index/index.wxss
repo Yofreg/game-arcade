@@ -228,6 +228,11 @@
   box-shadow: 0 0 20px rgba(34, 211, 238, 0.2);
 }
 
+/* 模式是奇数个时最后一张通栏：三档不会在右下角留半格空 */
+.mode-card:last-child:nth-child(odd) {
+  width: 100%;
+}
+
 .mode-head {
   display: flex;
   align-items: center;

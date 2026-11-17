@@ -199,22 +199,51 @@ function randomPolyomino(size) {
   return matrix;
 }
 
-// 娱乐模式 5 格方块只允许这几类（生成时随机朝向）
+// 标准五格异形（12 种自由五格骨牌）：疯狂模式的形状池。
+// 每种都恰好 5 格，出生时随机转 0~3 次，所以实际出现的朝向远多于 12 种。
 const PENTOMINOES = [
-  // 长条
+  // F：唯一一个「像字母 F」的斜折块
+  [[0, 1, 1], [1, 1, 0], [0, 1, 0]],
+  // I：长条
   [[1, 1, 1, 1, 1]],
-  // 十字
+  // L：四长腿加一只脚
+  [[1, 0, 0, 0], [1, 1, 1, 1]],
+  // P：2×2 加一格
+  [[1, 1], [1, 1], [1, 0]],
+  // N：两行错开的阶梯（和 Z 只差一格平移）
+  [[0, 1], [0, 1], [1, 1], [1, 0]],
+  // T
+  [[1, 1, 1], [0, 1, 0], [0, 1, 0]],
+  // U
+  [[1, 0, 1], [1, 1, 1]],
+  // V：直角两边
+  [[1, 0, 0], [1, 0, 0], [1, 1, 1]],
+  // W：三级台阶
+  [[1, 0, 0], [1, 1, 0], [0, 1, 1]],
+  // X：十字
   [[0, 1, 0], [1, 1, 1], [0, 1, 0]],
-  // L 族三种朝向
+  // Y：长腿加一肩
+  [[0, 1], [1, 1], [0, 1], [0, 1]],
+  // Z
+  [[1, 1, 0], [0, 1, 0], [0, 1, 1]],
+];
+
+// 娱乐模式的白名单：5 格只放行长条 / 十字 / L / T 这几种好放的形状。
+// 疯狂模式走完整的 PENTOMINOES，所以这里单独留一份，别合并 ——
+// 娱乐模式的手感（和榜上历史成绩）都依赖这个偏简单的池子。
+const CASUAL_PENTOMINOES = [
+  [[1, 1, 1, 1, 1]],
+  [[0, 1, 0], [1, 1, 1], [0, 1, 0]],
   [[1, 1, 1], [1, 0, 0], [1, 0, 0]],
   [[1, 1, 1, 1], [1, 0, 0, 0]],
   [[1, 1, 1, 1], [0, 0, 0, 1]],
-  // T 形
   [[1, 1, 1], [0, 1, 0], [0, 1, 0]],
 ];
 
-function randomPentomino() {
-  const base = PENTOMINOES[Math.floor(Math.random() * PENTOMINOES.length)];
+// 从形状池里随机取一个，并随机转到某个朝向
+function randomPentomino(pool) {
+  const list = pool && pool.length ? pool : PENTOMINOES;
+  const base = list[Math.floor(Math.random() * list.length)];
   let matrix = base.map(function (row) {
     return row.slice();
   });
@@ -228,15 +257,25 @@ function randomColor() {
   return CASUAL_PALETTE[Math.floor(Math.random() * CASUAL_PALETTE.length)];
 }
 
-// 随机生成一个 3~5 格形状（5 格只取白名单里的几类）
+// 娱乐模式：随机生成一个 3~5 格形状（5 格只取白名单里的几类）
 function randomCasualShape() {
   const size = 3 + Math.floor(Math.random() * 3);
-  return size === 5 ? randomPentomino() : randomPolyomino(size);
+  return size === 5 ? randomPentomino(CASUAL_PENTOMINOES) : randomPolyomino(size);
+}
+
+// 疯狂模式：每颗固定 5 格，形状从 12 种标准五格异形里随机取
+function makeCrazyPiece() {
+  const matrix = randomPentomino(PENTOMINOES);
+  return {
+    key: 'P' + cellCount(matrix),
+    color: randomColor(),
+    matrix: matrix,
+  };
 }
 
 function makePiece(mode) {
-  if (mode === 'casual' || mode === 'crazy' || mode === 'funny') {
-    // 3~5 格，均匀分布；5 格只取上面几类
+  if (mode === 'crazy') return makeCrazyPiece();
+  if (mode === 'casual') {
     const matrix = randomCasualShape();
     return {
       key: 'R' + cellCount(matrix),
@@ -252,47 +291,20 @@ function clampX(x, w) {
   return Math.max(0, Math.min(COLS - w, x));
 }
 
-// 疯狂模式：把当前方块随机换成一个新形状。
-// 换形状时保持“底边 + 水平中心”不动，尽量不让方块跳位；
-// 放不下就在附近平移/上抬再试，多次仍失败返回 null（保持原形状）。
-function reshapePiece(board, matrix, ox, oy, attempts) {
-  const from = shapeSize(matrix);
-  const bottom = oy + from.h - 1;
-  const centerX = ox + from.w / 2;
-  const limit = attempts || 12;
-  const offsets = [
-    [0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [-3, 0], [3, 0],
-    [0, -1], [-1, -1], [1, -1], [0, -2], [-1, -2], [1, -2],
-  ];
-  for (let i = 0; i < limit; i++) {
-    const cand = randomCasualShape();
-    const size = shapeSize(cand);
-    const y0 = Math.max(0, bottom - (size.h - 1));
-    const x0 = clampX(Math.round(centerX - size.w / 2), size.w);
-    for (let k = 0; k < offsets.length; k++) {
-      const nx = clampX(x0 + offsets[k][0], size.w);
-      const ny = Math.max(0, y0 + offsets[k][1]);
-      if (!collide(board, cand, nx, ny)) {
-        return { matrix: cand, px: nx, py: ny };
-      }
-    }
-  }
-  return null;
+// 把横坐标收进棋盘（形状宽度不同，右边界不同）
+function clampX(x, w) {
+  return Math.max(0, Math.min(COLS - w, x));
 }
 
-// rise = true 时用于「搞笑模式」：方块从底部往上爬，顶部边界也当成墙。
-function collide(board, matrix, ox, oy, rise) {
+function collide(board, matrix, ox, oy) {
   for (let y = 0; y < matrix.length; y++) {
     for (let x = 0; x < matrix[y].length; x++) {
       if (!matrix[y][x]) continue;
       const bx = ox + x;
       const by = oy + y;
       if (bx < 0 || bx >= COLS || by >= ROWS) return true;
-      if (by < 0) {
-        // 普通模式允许方块从顶部探头进入；上落模式顶部是实墙
-        if (rise) return true;
-        continue;
-      }
+      // 顶部之外不算碰撞：方块可以从天花板上探头进入
+      if (by < 0) continue;
       if (board[by][bx]) return true;
     }
   }
@@ -321,8 +333,8 @@ function lockPiece(board, matrix, ox, oy, color) {
   return overflow;
 }
 
-// 消行；rise = true 时新空行补在底部（上落模式的重力方向是反的）
-function clearLines(board, rise) {
+// 消行；新空行补在顶部
+function clearLines(board) {
   const kept = [];
   for (let y = 0; y < board.length; y++) {
     let full = true;
@@ -335,10 +347,7 @@ function clearLines(board, rise) {
     if (!full) kept.push(board[y]);
   }
   const cleared = board.length - kept.length;
-  while (kept.length < ROWS) {
-    if (rise) kept.push(new Array(COLS).fill(null));
-    else kept.unshift(new Array(COLS).fill(null));
-  }
+  while (kept.length < ROWS) kept.unshift(new Array(COLS).fill(null));
   return { board: kept, cleared: cleared };
 }
 
@@ -348,23 +357,14 @@ function dropDistance(board, matrix, ox, oy) {
   return d;
 }
 
-// 上落模式：还能往上爬几格
-function riseDistance(board, matrix, ox, oy) {
-  let d = 0;
-  while (!collide(board, matrix, ox, oy - d - 1, true)) d++;
-  return d;
-}
-
 function spawnX(matrix) {
   const size = shapeSize(matrix);
   return Math.floor((COLS - size.w) / 2);
 }
 
-// 出生行：普通模式从顶部第 0 行出，上落模式贴着底部出
-function spawnY(matrix, rise) {
-  if (!rise) return 0;
-  const size = shapeSize(matrix);
-  return Math.max(0, ROWS - size.h);
+// 出生行：贴着顶部第 0 行出，高度由形状自己决定
+function spawnY() {
+  return 0;
 }
 
 module.exports = {
@@ -390,17 +390,17 @@ module.exports = {
   cellCount: cellCount,
   createBag: createBag,
   makePiece: makePiece,
+  makeCrazyPiece: makeCrazyPiece,
   randomPolyomino: randomPolyomino,
   randomCasualShape: randomCasualShape,
   randomColor: randomColor,
-  reshapePiece: reshapePiece,
   PENTOMINOES: PENTOMINOES,
+  CASUAL_PENTOMINOES: CASUAL_PENTOMINOES,
   randomPentomino: randomPentomino,
   collide: collide,
   lockPiece: lockPiece,
   clearLines: clearLines,
   dropDistance: dropDistance,
-  riseDistance: riseDistance,
   spawnX: spawnX,
   spawnY: spawnY,
 };

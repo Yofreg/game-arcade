@@ -193,10 +193,10 @@ const GAME_DEFS = [
     name: '俄罗斯方块',
     acc: '#22d3ee',
     badge: '24 × 15',
-    desc: '经典、异形、疯狂、上爬四种玩法，各自排行。',
-    tag: '4 种模式',
+    desc: '经典、娱乐、疯狂三种玩法，各自排行。',
+    tag: '3 种模式',
     path: '/pages/tetris/index/index',
-    chips: ['经典', '娱乐', '疯狂', '搞笑', '倍数分榜'],
+    chips: ['经典', '娱乐 3~5 格', '疯狂固定 5 格', '倍数分榜'],
   },
   {
     key: 'columns',

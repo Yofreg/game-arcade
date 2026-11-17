@@ -158,7 +158,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "d3da7f2cc103e1c9457bcee84538fab9cac9d0454dfb28e1e6747bbf99b24c24"
+      "sha256": "274f08bd0f136b93f9e928152d71874ef346fba400441c062bb537fd722d2624"
     },
     {
       "path": "pages/home/home.json",
@@ -474,7 +474,7 @@
     },
     {
       "path": "pages/snake/game/game.wxss",
-      "sha256": "c35299b4e220e89b6149b89850d530bbbc4759a2f360f2edaf7ec6d196375262"
+      "sha256": "a8d8fde9e1450749e9756aefff7724da4a9548276e6aec536018ec29e6b64c03"
     },
     {
       "path": "pages/snake/index/index.js",
@@ -574,7 +574,7 @@
     },
     {
       "path": "pages/tetris/game/game.js",
-      "sha256": "cd76cea64c2a2f0341d34cea3e2a295b65babeec7f3cdd6cbc3e35b7bf2bc833"
+      "sha256": "3b881bf2ceb6b307c6c418cacf410d4e43c93c909b710b97821886bfa5d6f9fb"
     },
     {
       "path": "pages/tetris/game/game.json",
@@ -582,15 +582,15 @@
     },
     {
       "path": "pages/tetris/game/game.wxml",
-      "sha256": "5adf5c944ffd772532085bb87bc5936e41c439ae2ebc1900d6513d76566772c4"
+      "sha256": "bd4bd1ac01fee4ac1085b7452406496c2c43b1f703e5ff6652c180546ae4b366"
     },
     {
       "path": "pages/tetris/game/game.wxss",
-      "sha256": "9d63fc5123caae43137f6322d75c147451055a8964ac63e9aea518e7aa24e57a"
+      "sha256": "657762f5329463f34e7eee350011c9d65d007c04bb59b533e0c82a9bdd834b27"
     },
     {
       "path": "pages/tetris/index/index.js",
-      "sha256": "cf056fd70c28478d49be2b772f69f41c6f9c555382e588dd3a4210e3c7325a47"
+      "sha256": "ff53057cec604bf61a0e38c90dcbea1e3f87b8d22475c00a38fea4303a422be1"
     },
     {
       "path": "pages/tetris/index/index.json",
@@ -598,15 +598,15 @@
     },
     {
       "path": "pages/tetris/index/index.wxml",
-      "sha256": "b4bc6fe3c0c3b695a4c158edfdcf23d510206065846061cd3bea352e105daf19"
+      "sha256": "42c2d803b767c7017cb3d4e179a160c331531590dc95f5c805d6af030f2a53c3"
     },
     {
       "path": "pages/tetris/index/index.wxss",
-      "sha256": "4570927e3c858fa844d7fa5f503a1f1805015a0caafad4418afc4eed8018ef02"
+      "sha256": "24e1e9ed6ae58215e525e3e561830a07418ac153556a873afc1546a121f2a8cb"
     },
     {
       "path": "pages/tetris/rank/rank.js",
-      "sha256": "4155ac504e4f8c5d34eac41161477589fa54e1d8a4250aafaf317cc60688d916"
+      "sha256": "103d0802811f6f2e0b69a21a4844f82a844b92f946f4bedfd39031b87d5dfeee"
     },
     {
       "path": "pages/tetris/rank/rank.json",
@@ -694,7 +694,7 @@
     },
     {
       "path": "utils/rank.js",
-      "sha256": "d4748f658fba053339b1fbe7106f7f33426ec91e49ec219142d7b90b4526d6d8"
+      "sha256": "94ccbfb675e5c23445cc440d591e82194d66b5ea5462a89be4ca1aa215a8c03b"
     },
     {
       "path": "utils/safe.js",
@@ -718,7 +718,7 @@
     },
     {
       "path": "utils/tetris.js",
-      "sha256": "a07a27863b9da45a44883a7df6995703d4564b3493289d1bd58583f8c0c8a854"
+      "sha256": "bf7a947903549f90e8fb648f8e3f5b5e8a3e9db5194e7f622ab1622beccd147e"
     }
   ]
 }

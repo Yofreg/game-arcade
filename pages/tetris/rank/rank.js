@@ -2,7 +2,7 @@ const Rank = require('../../../utils/rank.js');
 const Safe = require('../../../utils/safe.js');
 
 // 排行榜：先选模式（tab），再按倍速筛选，两者可任意组合
-const MODE_ORDER = ['classic', 'casual', 'crazy', 'funny'];
+const MODE_ORDER = ['classic', 'casual', 'crazy'];
 const SPEED_FILTERS = [
   { value: 0, label: '全部' },
   { value: 1, label: '1.0×' },

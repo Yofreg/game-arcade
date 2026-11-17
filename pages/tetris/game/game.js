@@ -6,7 +6,6 @@ const MODE_NAMES = {
   classic: '经典模式',
   casual: '娱乐模式',
   crazy: '疯狂模式',
-  funny: '搞笑模式',
 };
 
 const ROWS = T.ROWS;
@@ -69,13 +68,12 @@ Page({
   data: {
     mode: 'classic',
     modeName: '经典模式',
+    modeHint: '',
     rotateCap: '',
-    flipHint: '',
     dropGlyph: '⇓',
     dropCap: '按住加速',
     hardGlyph: '↓',
     hardCap: '直落到底',
-    hardUp: false,
     capRight: 100,
     narrow: false,
     speed: 1,
@@ -114,8 +112,6 @@ Page({
 
     this.mode = mode;
     this.speed = speed;
-    // 搞笑模式：形状同娱乐模式，但从下往上爬，左右键反向
-    this.rise = mode === 'funny';
     this.bag = [];
     this.board = T.newBoard();
     this.cellSize = 14;
@@ -155,13 +151,9 @@ Page({
       modeName: MODE_NAMES[mode],
       speed: speed,
       speedText: speed.toFixed(1),
-      rotateCap: mode === 'crazy' ? '换形' : '',
-      flipHint: this.rise ? '↑ 上爬 · 反向' : '',
-      dropGlyph: this.rise ? '⇑' : '⇓',
-      // 一键到底：搞笑模式是往上爬，箭头和说明都要跟着翻
-      hardGlyph: this.rise ? '↑' : '↓',
-      hardCap: this.rise ? '直冲到顶' : '直落到底',
-      hardUp: this.rise,
+      // 疯狂模式每颗都是 5 格异形，顶上挂个提示；⟳ 仍是旋转
+      modeHint: mode === 'crazy' ? '固定 5 格' : '',
+      rotateCap: '',
       // 右上角胶囊避让；窄屏再收起次要标签
       capRight: cap.padRight,
       narrow: cap.width < 620,
@@ -264,21 +256,20 @@ Page({
   },
 
   genPiece() {
-    if (this.mode === 'casual' || this.mode === 'crazy' || this.mode === 'funny') return T.makePiece(this.mode);
+    if (this.mode === 'casual' || this.mode === 'crazy') return T.makePiece(this.mode);
     if (!this.bag || this.bag.length === 0) this.bag = T.createBag();
     return this.bag.shift();
   },
 
-  // 统一走这个判断，上落模式顶部也算墙
   hits(matrix, x, y) {
-    return T.collide(this.board, matrix, x, y, this.rise);
+    return T.collide(this.board, matrix, x, y);
   },
 
   spawn() {
     this.piece = this.next || this.genPiece();
     this.next = this.genPiece();
     this.px = T.spawnX(this.piece.matrix);
-    this.py = T.spawnY(this.piece.matrix, this.rise);
+    this.py = T.spawnY(this.piece.matrix);
     this.acc = 0;
     this.updateNextPreview(this.next);
     this.needDraw = true;
@@ -290,7 +281,7 @@ Page({
   tick() {
     if (!this.piece || this.over) return;
     this.needDraw = true;
-    const ny = this.rise ? this.py - 1 : this.py + 1;
+    const ny = this.py + 1;
     if (!this.hits(this.piece.matrix, this.px, ny)) {
       this.py = ny;
     } else {
@@ -300,7 +291,7 @@ Page({
 
   lockPiece() {
     const overflow = T.lockPiece(this.board, this.piece.matrix, this.px, this.py, this.piece.color);
-    const result = T.clearLines(this.board, this.rise);
+    const result = T.clearLines(this.board);
     this.board = result.board;
     if (result.cleared > 0) {
       this.lines += result.cleared;
@@ -539,10 +530,7 @@ Page({
   rotate(dir) {
     if (!this.canAct()) return;
     const rotated = dir < 0 ? T.rotateCCW(this.piece.matrix) : T.rotateCW(this.piece.matrix);
-    // 上落模式撞的是顶墙，踢墙时优先往下让位
-    const kicks = this.rise
-      ? [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, 1], [-1, 1], [1, 1]]
-      : [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1], [-1, -1], [1, -1]];
+    const kicks = [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1], [-1, -1], [1, -1]];
     for (let i = 0; i < kicks.length; i++) {
       const nx = this.px + kicks[i][0];
       const ny = this.py + kicks[i][1];
@@ -556,32 +544,9 @@ Page({
     }
   },
 
-  // 疯狂模式：不旋转，直接随机换成一个新形状（颜色也换，方便看出变化）
-  mutate() {
-    if (!this.canAct()) return;
-    const res = T.reshapePiece(this.board, this.piece.matrix, this.px, this.py);
-    if (!res) {
-      // 附近实在放不下，保持原形状，给个轻微反馈
-      if (wx.vibrateShort) {
-        try {
-          wx.vibrateShort({ type: 'light' });
-        } catch (err) {
-          /* 忽略 */
-        }
-      }
-      return;
-    }
-    this.piece.matrix = res.matrix;
-    this.piece.color = T.randomColor();
-    this.piece.key = 'R' + T.cellCount(res.matrix);
-    this.px = res.px;
-    this.py = res.py;
-    this.needDraw = true;
-  },
-
   softDrop() {
     if (!this.canAct()) return;
-    const ny = this.rise ? this.py - 1 : this.py + 1;
+    const ny = this.py + 1;
     if (!this.hits(this.piece.matrix, this.px, ny)) {
       this.py = ny;
       this.acc = 0;
@@ -610,10 +575,8 @@ Page({
   hardDrop() {
     if (!this.canAct()) return;
     const m = this.piece.matrix;
-    const dist = this.rise
-      ? T.riseDistance(this.board, m, this.px, this.py)
-      : T.dropDistance(this.board, m, this.px, this.py);
-    if (dist > 0) this.py += this.rise ? -dist : dist;
+    const dist = T.dropDistance(this.board, m, this.px, this.py);
+    if (dist > 0) this.py += dist;
     this.needDraw = true;
     this.lockPiece();
     this.updateHud();
@@ -628,20 +591,14 @@ Page({
     this.boost = false;
   },
 
-  // 搞笑模式把左右输入反过来（只翻输入，物理方向不变）
-  inputDx(dir) {
-    return this.rise ? -dir : dir;
-  },
-
   // 长按左右持续移动
   pressMove(event) {
     const dir = Number(event.currentTarget.dataset.dir) === -1 ? -1 : 1;
-    const dx = this.inputDx(dir);
-    this.move(dx);
+    this.move(dir);
     this.stopRepeat();
     this.repeatDelay = setTimeout(() => {
       this.repeatTimer = setInterval(() => {
-        this.move(dx);
+        this.move(dir);
       }, 90);
     }, 320);
   },
@@ -662,18 +619,14 @@ Page({
   },
 
   onLeft() {
-    this.move(this.inputDx(-1));
+    this.move(-1);
   },
 
   onRight() {
-    this.move(this.inputDx(1));
+    this.move(1);
   },
 
   onRotate() {
-    if (this.mode === 'crazy') {
-      this.mutate();
-      return;
-    }
     this.rotate(1);
   },
 
@@ -789,11 +742,9 @@ Page({
 
     if (this.piece) {
       const m = this.piece.matrix;
-      const ghost = this.rise
-        ? T.riseDistance(this.board, m, this.px, this.py)
-        : T.dropDistance(this.board, m, this.px, this.py);
+      const ghost = T.dropDistance(this.board, m, this.px, this.py);
       if (ghost > 0) {
-        const baseY = this.rise ? this.py - ghost : this.py + ghost;
+        const baseY = this.py + ghost;
         for (let y = 0; y < m.length; y++) {
           for (let x = 0; x < m[y].length; x++) {
             if (!m[y][x]) continue;
