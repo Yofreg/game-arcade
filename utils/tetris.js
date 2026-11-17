@@ -287,15 +287,6 @@ function makePiece(mode) {
   return createBag()[0];
 }
 
-function clampX(x, w) {
-  return Math.max(0, Math.min(COLS - w, x));
-}
-
-// 把横坐标收进棋盘（形状宽度不同，右边界不同）
-function clampX(x, w) {
-  return Math.max(0, Math.min(COLS - w, x));
-}
-
 function collide(board, matrix, ox, oy) {
   for (let y = 0; y < matrix.length; y++) {
     for (let x = 0; x < matrix[y].length; x++) {
