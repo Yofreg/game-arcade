@@ -56,6 +56,12 @@
 }
 
 /* 通关统计入口：放在返回键同一条线上，不占主体高度 */
+.links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .link-btn {
   padding: 3px 10px 3px 12px;
   border: 1px solid rgba(34, 211, 238, 0.35);

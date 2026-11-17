@@ -117,7 +117,7 @@
 }
 
 .side-left {
-  width: 96px;
+  width: 104px;
   justify-content: space-between;
   padding: 2px 0;
 }
@@ -149,31 +149,43 @@
   background: rgba(18, 22, 40, 0.72);
 }
 
-/* 左侧中间的小提示，顺手把纵向空间撑匀 */
-.side-tip {
+/* 左侧中间：五色种子图例。一行一颗，色点 + 名字 + 一句效果，
+   104px 宽的栏里塞得下，横屏 320px 高也放得开五行 */
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.legend-row {
   display: flex;
   align-items: center;
-  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-.side-tip-line {
-  color: #5f6a8c;
+.legend-dot {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.25);
+}
+
+.legend-name {
+  flex: 0 0 auto;
+  color: #cfd7f5;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.legend-desc {
+  overflow: hidden;
+  flex: 1 1 0;
+  color: #97a2c4;
   font-size: 9px;
-  letter-spacing: 1px;
-  line-height: 1.6;
-}
-
-.side-tip-v {
-  color: #86efac;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-/* 疯狂模式：还差几颗升档 */
-.side-tip-next {
-  margin-top: 1px;
-  color: #c084fc;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .best-mini-k {
@@ -235,11 +247,46 @@
 }
 
 .stage {
+  position: relative;
   display: flex;
   flex: 1;
   align-items: center;
   justify-content: center;
   min-width: 0;
+}
+
+/* 吃种飘字：压在棋盘上方居中，0.9 秒后由页面清掉 */
+.flash {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  padding: 3px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(8, 11, 20, 0.88);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: flashIn 0.18s ease-out;
+}
+
+.flash-text {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+@keyframes flashIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -4px) scale(0.94);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
 }
 
 .board {
@@ -342,6 +389,13 @@
   margin-top: 3px;
   color: #6e7899;
   font-size: 10px;
+}
+
+.rank-line {
+  margin-top: 2px;
+  color: #86efac;
+  font-size: 11px;
+  letter-spacing: 0.5px;
 }
 
 .dialog-actions {

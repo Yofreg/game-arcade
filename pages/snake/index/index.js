@@ -5,26 +5,20 @@ const MODES = [
   {
     key: 'classic',
     name: S.MODE_NAMES.classic,
-    badge: '撞墙即死',
-    desc: '初始长度 5，撞墙或咬自己结束。',
+    badge: '穿墙',
+    desc: '撞墙从另一边出来，1000 分过关。',
   },
   {
     key: 'casual',
     name: S.MODE_NAMES.casual,
     badge: '15 根柱子',
-    desc: '撒 15 根柱子，碰到就结束。',
+    desc: '穿墙 + 棋盘里 15 根柱子，碰到就结束。',
   },
   {
-    key: 'happy',
-    name: S.MODE_NAMES.happy,
-    badge: '穿墙',
-    desc: '从一边出去，另一边进来。',
-  },
-  {
-    key: 'crazy',
-    name: S.MODE_NAMES.crazy,
-    badge: '加速掉头',
-    desc: '12 颗升 0.1×，紫种掉头。',
+    key: 'endless',
+    name: S.MODE_NAMES.endless,
+    badge: '无上限',
+    desc: '同经典，但没有分数上限，比谁撑得久。',
   },
 ];
 
@@ -63,7 +57,7 @@ Page({
     speedText: '1.0',
     moveText: '1000',
     best: 0,
-    winLength: S.WIN_LENGTH,
+    scoreTarget: S.WIN_SCORE,
     capRight: 100,
     narrow: false,
   },
@@ -150,9 +144,13 @@ Page({
     wx.navigateTo({ url: '/pages/snake/stats/stats' });
   },
 
+  goRank() {
+    wx.navigateTo({ url: '/pages/snake/rank/rank' });
+  },
+
   onShareAppMessage() {
     return {
-      title: '贪吃蛇 20 × 20，来比比谁吃得长',
+      title: '贪吃蛇 20 × 20，五色种子冲向 1000 分',
       path: '/pages/snake/index/index',
     };
   },

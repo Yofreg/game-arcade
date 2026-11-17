@@ -34,7 +34,7 @@ Page({
     cellTotal: 0,
     lastText: '还没有通关记录',
     hasData: false,
-    winLength: S.WIN_LENGTH,
+    winScore: S.WIN_SCORE,
     capRight: 100,
     narrow: false,
     source: 'local', // local | cloud

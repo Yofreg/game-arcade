@@ -3,7 +3,7 @@
   <view class="head" style="padding-right:{{capRight}}px;">
     <view class="head-left">
       <text class="title">通关统计</text>
-      <text class="sub">蛇长到 {{winLength}} 即通关 · 模式 × 倍率分别累计</text>
+      <text class="sub">{{winScore}} 分过关 · 无尽模式不设上限 · 模式 × 倍率分别累计</text>
     </view>
     <view class="head-right">
       <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>

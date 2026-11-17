@@ -1,16 +1,25 @@
 const S = require('../../../utils/snake.js');
 const Stats = require('../../../utils/snakeStats.js');
+const SnakeRank = require('../../../utils/snakeRank.js');
 const Safe = require('../../../utils/safe.js');
 
 const SIZE = S.SIZE;
 const DEATH_TEXT = {
-  wall: '撞到墙了',
   self: '咬到自己了',
   pillar: '撞上柱子了',
-  win: '通关！蛇长 ' + S.WIN_LENGTH,
+  win: '通关！' + S.WIN_SCORE + ' 分',
 };
 
 const SWIPE_MIN = 18; // 滑动多少像素才算一次转向
+
+// 左侧种子图例：颜色 + 一句话效果，让玩家不用记规则
+const SEED_ROWS = [
+  { key: S.SEED_RED, name: '红', color: S.SEED_INFO.red.color, desc: '+10 分' },
+  { key: S.SEED_GOLD, name: '金', color: S.SEED_INFO.gold.color, desc: '+30 · 双倍速' },
+  { key: S.SEED_BLUE, name: '蓝', color: S.SEED_INFO.blue.color, desc: '-10 ~ +50' },
+  { key: S.SEED_PURPLE, name: '紫', color: S.SEED_INFO.purple.color, desc: '+30 · 掉头' },
+  { key: S.SEED_RAINBOW, name: '彩', color: S.SEED_INFO.rainbow.color, desc: '+10 · 长度 ±' },
+];
 
 // 蛇身配色：固定 hex 调色板。
 // 不用 hsl() 拼字符串 —— 小程序 canvas 对 hsl 的支持不稳，一旦 fillStyle 赋值
@@ -54,26 +63,30 @@ Page({
     mode: 'classic',
     modeName: '经典模式',
     modeHint: '',
-    crazy: false,
-    factorText: '1.0',
-    eaten: 0,
-    nextText: '还差 12 颗',
+    endless: false,
+    seeds: SEED_ROWS,
+    scoreTarget: S.WIN_SCORE,
+    boosts: [0],
+    boostOn: false,
+    boostText: '',
     speed: 1,
     speedText: '1.0',
     intervalText: '1000',
     capRight: 100,
     narrow: false,
     score: 0,
-    length: 3,
+    length: S.INIT_LENGTH,
     timeText: '00:00',
     best: 0,
     finalScore: 0,
-    finalLength: 3,
+    finalLength: S.INIT_LENGTH,
     finalTime: '00:00',
     reasonText: '',
     isNewBest: false,
     won: false,
-    winLength: S.WIN_LENGTH,
+    rankText: '',
+    flashText: '',
+    flashTone: 'red',
     paused: false,
     over: false,
     canvasReady: false,
@@ -107,6 +120,8 @@ Page({
     this.canvas = null;
     this.ctx = null;
     this.flipFlash = 0; // 掉头提示的剩余显示时长（ms）
+    this.flashUntil = 0; // 吃种飘字的到期时间（按本局用时算）
+    this.rankResult = null;
 
     let dpr = 2;
     try {
@@ -129,9 +144,7 @@ Page({
       mode: mode,
       modeName: S.MODE_NAMES[mode],
       modeHint: S.MODE_HINTS[mode] || '',
-      crazy: mode === 'crazy',
-      factorText: '1.0',
-      eaten: 0,
+      endless: mode === 'endless',
       speed: speed,
       speedText: speed.toFixed(1),
       intervalText: String(S.interval(speed, 1)),
@@ -204,7 +217,7 @@ Page({
   // ---------- 流程 ----------
 
   resetGame() {
-    this.state = S.createState(this.mode);
+    this.state = S.createState(this.mode, Math.random);
     this.dir = this.state.dir;
     this.nextDir = '';
     this.score = 0;
@@ -216,6 +229,8 @@ Page({
     this.paused = false;
     this.needDraw = true;
     this.flipFlash = 0;
+    this.flashUntil = 0;
+    this.rankResult = null;
     this.setData({
       over: false,
       paused: false,
@@ -225,23 +240,20 @@ Page({
       reasonText: '',
       isNewBest: false,
       won: false,
+      rankText: '',
+      flashText: '',
+      boostOn: false,
+      boostText: '',
       finalScore: 0,
       finalLength: this.state.snake.length,
       finalTime: '00:00',
-      eaten: 0,
-      factorText: '1.0',
-      nextText: '还差 ' + S.CRAZY_EVERY + ' 颗',
       intervalText: String(S.interval(this.speed, 1)),
     });
   },
 
-  // 当前实际每格耗时：基础倍速 × 疯狂模式阶段倍率
-  factor() {
-    return S.speedFactor(this.mode, this.state ? this.state.eaten : 0);
-  },
-
+  // 当前每格耗时：基础倍速 × 金种加速（×2）
   stepInterval() {
-    return S.interval(this.speed, this.factor());
+    return S.interval(this.speed, S.boostFactor(this.state));
   },
 
   stepOnce() {
@@ -256,8 +268,9 @@ Page({
     this.score = this.state.score;
 
     if (res.event === 'eat') {
+      this.showFlash(res);
       if (res.reversed) {
-        // 吃到异常种子：头尾互换，给一次强震动 + 棋盘中央闪一下“掉头”
+        // 紫色种子：头尾互换，给一次强震动 + 棋盘中央闪一下“掉头”
         this.flipFlash = 700;
         if (wx.vibrateShort) {
           try {
@@ -276,9 +289,28 @@ Page({
       this.updateHud();
       return;
     }
-    if (res.event === 'wall' || res.event === 'self' || res.event === 'pillar' || res.event === 'win') {
+    if (res.event === 'self' || res.event === 'pillar' || res.event === 'win') {
       this.gameOver(res.event);
     }
+  },
+
+  // 吃到种子后浮一条说明：+多少分、掉头、长度变化
+  showFlash(res) {
+    const info = S.SEED_INFO[res.seed] || S.SEED_INFO.red;
+    let text = '';
+    if (res.seed === S.SEED_BLUE) {
+      text = (res.delta >= 0 ? '+' : '−') + Math.abs(res.delta) + ' 分';
+    } else if (res.seed === S.SEED_GOLD) {
+      text = '+30 分 · 双倍速 5 秒';
+    } else if (res.seed === S.SEED_PURPLE) {
+      text = '+30 分 · 掉头';
+    } else if (res.seed === S.SEED_RAINBOW) {
+      text = res.lengthDelta < 0 ? '+10 分 · 长度 -1' : '+10 分 · 长度 +2';
+    } else {
+      text = '+10 分';
+    }
+    this.flashUntil = this.elapsed + 900;
+    this.setData({ flashText: text, flashTone: info.color });
   },
 
   gameOver(reason) {
@@ -292,20 +324,40 @@ Page({
       Stats.syncWin(this.mode, this.speed);
     }
     const bestInfo = this.saveBest();
+    const finalScore = this.score;
+    const finalLength = this.state.snake.length;
     this.setData({
       over: true,
       paused: false,
       won: won,
-      score: this.score,
-      length: this.state.snake.length,
+      score: finalScore,
+      length: finalLength,
       timeText: formatTime(this.elapsed),
-      finalScore: this.score,
-      finalLength: this.state.snake.length,
+      finalScore: finalScore,
+      finalLength: finalLength,
       finalTime: formatTime(this.elapsed),
       reasonText: DEATH_TEXT[reason] || '游戏结束',
       best: bestInfo.best,
-      isNewBest: this.score > bestInfo.prev && this.score > 0,
+      isNewBest: finalScore > bestInfo.prev && finalScore > 0,
+      flashText: '',
+      boostOn: false,
+      boostText: '',
     });
+    // 无尽模式单独上排行榜（经典 / 娱乐 1000 分封顶，没有排名意义）
+    if (this.mode === 'endless' && finalScore > 0) {
+      SnakeRank.addRecord({
+        score: finalScore,
+        speed: this.speed,
+        length: finalLength,
+      }).then((res) => {
+        if (this.over !== true) return;
+        const rank = res && res.rank ? res.rank : 0;
+        if (!rank) return;
+        this.setData({
+          rankText: (res.source === 'cloud' ? '全服第 ' : '本机第 ') + rank + ' 名',
+        });
+      });
+    }
   },
 
   saveBest() {
@@ -328,17 +380,14 @@ Page({
   },
 
   updateHud() {
-    const eaten = this.state ? this.state.eaten : 0;
-    const factor = S.speedFactor(this.mode, eaten);
-    const left = S.toNextStage(eaten);
+    const boost = this.state ? Number(this.state.boostMs) || 0 : 0;
     this.setData({
       score: this.score,
       length: this.state ? this.state.snake.length : 0,
       timeText: formatTime(this.elapsed),
-      intervalText: String(S.interval(this.speed, factor)),
-      eaten: eaten,
-      factorText: factor.toFixed(1),
-      nextText: left === 0 ? '已满速' : '还差 ' + left + ' 颗',
+      intervalText: String(this.stepInterval()),
+      boostOn: boost > 0,
+      boostText: boost > 0 ? (boost / 1000).toFixed(1) + 's' : '',
     });
   },
 
@@ -401,6 +450,10 @@ Page({
     this.leavePage();
   },
 
+  goRank() {
+    wx.redirectTo({ url: '/pages/snake/rank/rank' });
+  },
+
   leavePage() {
     this.running = false;
     wx.navigateBack({
@@ -429,8 +482,10 @@ Page({
 
     if (!this.paused && !this.over && this.state && this.state.alive) {
       this.elapsed += dt;
+      // 金种加速按真实时间走：暂停时不喂 dt，计时也就停住
+      this.state = S.tick(this.state, dt);
       this.acc += dt;
-      // 疯狂模式每吃 12 颗会缩一次间隔，所以每步都要重算 gap
+      // 加速期间间隔会变，所以每步都重算 gap
       let guard = 0;
       while (guard < 8) {
         const gap = this.stepInterval();
@@ -444,6 +499,10 @@ Page({
       if (this.flipFlash > 0) {
         this.flipFlash -= dt;
         this.needDraw = true;
+      }
+      if (this.flashUntil && this.elapsed > this.flashUntil) {
+        this.flashUntil = 0;
+        this.setData({ flashText: '' });
       }
       this.hudAcc += dt;
       if (this.hudAcc >= 200) {
@@ -504,32 +563,10 @@ Page({
       }
     }
 
-    // 食物：正常种子红色，异常种子紫色（中间一圈白环，好区分）
-    if (state.food) {
-      const cx = (state.food.x + 0.5) * cell;
-      const cy = (state.food.y + 0.5) * cell;
-      const r = Math.max(2.5, cell * 0.34);
-      const bad = state.foodKind === 'abnormal';
-      ctx.beginPath();
-      ctx.fillStyle = bad ? 'rgba(192,132,252,0.26)' : 'rgba(251,113,133,0.22)';
-      ctx.arc(cx, cy, r * 1.9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.fillStyle = bad ? '#c084fc' : '#fb7185';
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      if (bad) {
-        ctx.beginPath();
-        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-        ctx.lineWidth = Math.max(1, cell * 0.09);
-        ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.fillStyle = 'rgba(255,255,255,0.7)';
-        ctx.arc(cx - r * 0.3, cy - r * 0.35, r * 0.32, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    // 种子：红 / 金 / 蓝 / 紫 / 彩，各自一圈光晕
+    const foods = state.foods || [];
+    for (let i = 0; i < foods.length; i++) {
+      this.drawSeed(ctx, foods[i], cell);
     }
 
     // 蛇：头单独高亮，身体由亮到暗过渡
@@ -572,13 +609,13 @@ Page({
       ctx.fill();
     }
 
-    ctx.strokeStyle = 'rgba(120,150,255,0.18)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, w - 2, h - 2);
+    // 边框：平时是冷蓝，金种加速期间变成琥珀色 + 加粗，扫一眼就知道在加速
+    const boost = Number(state.boostMs) > 0;
+    ctx.strokeStyle = boost ? 'rgba(251,191,36,0.72)' : 'rgba(120,150,255,0.18)';
+    ctx.lineWidth = boost ? 3 : 2;
+    ctx.strokeRect(boost ? 1.5 : 1, boost ? 1.5 : 1, w - (boost ? 3 : 2), h - (boost ? 3 : 2));
 
     // 掉头提示：边框闪紫 + 顶部一条小标签。
-    // 原来是在棋盘正中央压一块深色胶囊，颜色和棋盘底色几乎一模一样，
-    // 闪的那 0.7 秒里正好把蛇身盖掉一块，看起来就像蛇变成了背景色。
     if (this.flipFlash > 0) {
       const alpha = Math.min(1, this.flipFlash / 300);
       ctx.save();
@@ -603,6 +640,72 @@ Page({
       ctx.fillText(label, bx, by);
       ctx.restore();
     }
+  },
+
+  // 一颗种子：色球 + 光晕，特殊种子加一圈标记
+  drawSeed(ctx, seed, cell) {
+    const info = S.SEED_INFO[seed.kind] || S.SEED_INFO.red;
+    const cx = (seed.x + 0.5) * cell;
+    const cy = (seed.y + 0.5) * cell;
+    const r = Math.max(2.5, cell * 0.34);
+
+    ctx.beginPath();
+    ctx.fillStyle = this.alphaOf(info.color, 0.22);
+    ctx.arc(cx, cy, r * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.fillStyle = info.color;
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (seed.kind === S.SEED_RAINBOW) {
+      // 彩色：外圈三道细环，和纯色区分开
+      const ring = ['#f472b6', '#fbbf24', '#60a5fa'];
+      for (let i = 0; i < ring.length; i++) {
+        ctx.beginPath();
+        ctx.strokeStyle = ring[i];
+        ctx.lineWidth = Math.max(1, cell * 0.1);
+        ctx.arc(cx, cy, r * (1.18 + i * 0.2), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (seed.kind === S.SEED_GOLD) {
+      // 金色：中间一颗白点，像高光
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.arc(cx - r * 0.25, cy - r * 0.25, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (seed.kind === S.SEED_PURPLE) {
+      // 紫色：白环，和原来「掉头」的视觉延续
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = Math.max(1, cell * 0.09);
+      ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (seed.kind === S.SEED_BLUE) {
+      // 蓝色：外圈虚线感（四段短弧）
+      ctx.strokeStyle = 'rgba(191,219,254,0.9)';
+      ctx.lineWidth = Math.max(1, cell * 0.09);
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 1.22, (Math.PI / 2) * i + 0.25, (Math.PI / 2) * i + 1.05);
+        ctx.stroke();
+      }
+    } else {
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.arc(cx - r * 0.3, cy - r * 0.35, r * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+
+  // #rrggbb + alpha → rgba()，canvas 对 8 位 hex 支持不稳
+  alphaOf(hex, alpha) {
+    const s = String(hex).replace('#', '');
+    const r = parseInt(s.slice(0, 2), 16) || 0;
+    const g = parseInt(s.slice(2, 4), 16) || 0;
+    const b = parseInt(s.slice(4, 6), 16) || 0;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
   },
 
   onHide() {

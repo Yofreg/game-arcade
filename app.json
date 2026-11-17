@@ -7,6 +7,7 @@
     "pages/snake/index/index",
     "pages/snake/game/game",
     "pages/snake/stats/stats",
+    "pages/snake/rank/rank",
     "pages/othello/index/index",
     "pages/othello/room/room",
     "pages/othello/game/game",

@@ -1,32 +1,69 @@
 // 贪吃蛇核心逻辑：只算规则，不碰渲染与 wx 接口，方便无头测试
+//
+// 计分口径（v2）：
+//   通关线 = 1000 分，所有模式一致；「无尽模式」不设上限，直到死为止。
+//   种子分五种，每轮必出一颗红色，另外四种各自 20% 概率「额外出」一颗，
+//   但一轮最多只额外出一颗 —— 也就是桌面上永远 1~2 颗；
+//   吃掉其中一颗，另一颗立刻消失，然后整轮重新生成。
+//
+// 模式：
+//   classic 经典 —— 撞墙从另一边穿出来，1000 分过关
+//   casual  娱乐 —— 穿墙 + 盘面上撒 15 根柱子（碰到即死），1000 分过关
+//   endless 无尽 —— 同经典，但没有分数上限，比谁撑得久
+
 const SIZE = 20; // 20 × 20 棋盘（400 格）
 const PILLAR_COUNT = 15; // 娱乐模式的柱子数量
-const FOOD_SCORE = 10; // 每颗食物 10 分
 const INIT_LENGTH = 5; // 初始长度
-const WIN_LENGTH = 120; // 蛇长到 120 即通关（400 格里占 120 格，不要求填满）
+const WIN_SCORE = 1000; // 1000 分过关（无尽模式不判定）
 
-// 疯狂模式：每吃 12 颗提速 0.1×，最高 2.0×；1/4 概率刷出异常种子（掉头）
-const CRAZY_EVERY = 12;
-const CRAZY_STEP = 0.1;
-const CRAZY_MAX_FACTOR = 2;
-const ABNORMAL_CHANCE = 0.25; // 正常 : 异常 = 3 : 1
-const FOOD_NORMAL = 'normal';
-const FOOD_ABNORMAL = 'abnormal';
+// ---------- 种子 ----------
+const SEED_RED = 'red'; // 普通红色：+10
+const SEED_GOLD = 'gold'; // 金色：+30，5 秒内速度 ×2
+const SEED_BLUE = 'blue'; // 蓝色：随机 -10 / +10 / +20 / +30 / +50
+const SEED_PURPLE = 'purple'; // 紫色：+30 并整条掉头
+const SEED_RAINBOW = 'rainbow'; // 彩色：+10，50% 长度 -1 / 50% 长度 +2
 
+const SPECIAL_SEEDS = [SEED_GOLD, SEED_BLUE, SEED_PURPLE, SEED_RAINBOW];
+const SEED_EXTRA_CHANCE = 0.2; // 每种特殊种子作为「额外那颗」出现的概率
+
+const SEED_INFO = {
+  red: { name: '红', color: '#fb7185', desc: '+10 分' },
+  gold: { name: '金', color: '#fbbf24', desc: '+30 分 · 5 秒双倍速' },
+  blue: { name: '蓝', color: '#60a5fa', desc: '随机 -10 ~ +50 分' },
+  purple: { name: '紫', color: '#c084fc', desc: '+30 分并掉头' },
+  rainbow: { name: '彩', color: '#f472b6', desc: '+10 分 · 长度 ±' },
+};
+
+const GOLD_BOOST_MS = 5000; // 金种加速持续 5 秒
+const GOLD_BOOST_FACTOR = 2; // 速度翻倍
+const GOLD_SCORE = 30;
+const PURPLE_SCORE = 30;
+const RAINBOW_SCORE = 10;
+const RAINBOW_SHRINK = 0.5; // 彩色种子：50% 缩短、50% 加长
+
+// 蓝色种子的收益表（累加概率，正好 1.00）
+const BLUE_TABLE = [
+  { delta: -10, p: 0.25 },
+  { delta: 10, p: 0.25 },
+  { delta: 20, p: 0.25 },
+  { delta: 30, p: 0.15 },
+  { delta: 50, p: 0.1 },
+];
+
+// ---------- 模式 ----------
 const MODE_NAMES = {
   classic: '经典模式',
   casual: '娱乐模式',
-  happy: '快乐模式',
-  crazy: '疯狂模式',
+  endless: '无尽模式',
 };
 
-const MODE_ORDER = ['classic', 'casual', 'happy', 'crazy'];
+const MODE_ORDER = ['classic', 'casual', 'endless'];
 
+// 所有模式都穿墙，所以提示里不再有「撞墙结束」
 const MODE_HINTS = {
-  classic: '撞到墙或自己就结束',
-  casual: '棋盘里有 15 根柱子，碰到就结束',
-  happy: '从一边穿出去，从另一边进来',
-  crazy: '12 颗加速一档，吃紫种会整条掉头',
+  classic: '撞墙从另一边出来 · 1000 分过关',
+  casual: '穿墙 + 15 根柱子 · 1000 分过关',
+  endless: '穿墙 · 没有分数上限，比谁撑得久',
 };
 
 const DIRS = {
@@ -53,9 +90,16 @@ function newBoard() {
   return board;
 }
 
-function randInt(n, rng) {
+function rand01(rng) {
   const r = typeof rng === 'function' ? rng : Math.random;
-  const v = Math.floor(r() * n);
+  const v = Number(r());
+  if (!(v >= 0)) return 0;
+  if (v >= 1) return 0.999999;
+  return v;
+}
+
+function randInt(n, rng) {
+  const v = Math.floor(rand01(rng) * n);
   if (v < 0) return 0;
   if (v >= n) return n - 1;
   return v;
@@ -112,8 +156,12 @@ function occupiedMap(state) {
   return map;
 }
 
-// 在空格里随机放一颗食物；棋盘满了返回 null（视为通关）
-function placeFood(state, rng) {
+function countOccupied(state) {
+  return Object.keys(occupiedMap(state)).length;
+}
+
+// 空格列表（种子只往空格里放）
+function freeCells(state) {
   const busy = occupiedMap(state);
   const free = [];
   for (let y = 0; y < SIZE; y++) {
@@ -121,41 +169,54 @@ function placeFood(state, rng) {
       if (!busy[key(x, y)]) free.push({ x: x, y: y });
     }
   }
+  return free;
+}
+
+// 这一轮要不要额外出一颗特殊种子：四种各自 20% 独立判定，
+// 命中多种时只取其中一种（「最多一次额外产生其中一颗」）
+function rollExtraSeed(rng) {
+  const hits = [];
+  for (let i = 0; i < SPECIAL_SEEDS.length; i++) {
+    if (rand01(rng) < SEED_EXTRA_CHANCE) hits.push(SPECIAL_SEEDS[i]);
+  }
+  if (!hits.length) return '';
+  return hits[randInt(hits.length, rng)];
+}
+
+// 生成一轮种子：红必出 + 最多一颗特殊种子；没有空格返回 null（棋盘满了）
+// 返回值是数组，调用方直接替换 state.foods —— 上一轮没吃掉的那颗就此消失
+function placeSeeds(state, rng) {
+  const free = freeCells(state);
   if (!free.length) return null;
-  return free[randInt(free.length, rng)];
+
+  const red = free.splice(randInt(free.length, rng), 1)[0];
+  const list = [{ x: red.x, y: red.y, kind: SEED_RED }];
+
+  const extra = rollExtraSeed(rng);
+  if (extra && free.length) {
+    const cell = free[randInt(free.length, rng)];
+    list.push({ x: cell.x, y: cell.y, kind: extra });
+  }
+  return list;
 }
 
-function countOccupied(state) {
-  return Object.keys(occupiedMap(state)).length;
+function foodIndexAt(foods, x, y) {
+  if (!foods || !foods.length) return -1;
+  for (let i = 0; i < foods.length; i++) {
+    if (foods[i].x === x && foods[i].y === y) return i;
+  }
+  return -1;
 }
 
-// 刷种子时决定种类：只有疯狂模式会出异常种子，正常 : 异常 = 3 : 1
-function rollFoodKind(mode, rng) {
-  if (mode !== 'crazy') return FOOD_NORMAL;
-  const r = typeof rng === 'function' ? rng : Math.random;
-  return r() < ABNORMAL_CHANCE ? FOOD_ABNORMAL : FOOD_NORMAL;
-}
-
-// 速率倍率：疯狂模式每吃 CRAZY_EVERY 颗 +0.1×，封顶 2.0×；其他模式恒为 1
-function speedFactor(mode, eaten) {
-  if (mode !== 'crazy') return 1;
-  const n = Math.max(0, Number(eaten) || 0);
-  const stage = Math.floor(n / CRAZY_EVERY);
-  const raw = 1 + stage * CRAZY_STEP;
-  // 0.1 是二进制不精确值，1 + 3 * 0.1 = 1.3000000000000003，收一下
-  return Math.min(CRAZY_MAX_FACTOR, Math.round(raw * 10) / 10);
-}
-
-// 已经升了几档（0 起步），用于界面显示
-function stageOf(eaten) {
-  return Math.floor(Math.max(0, Number(eaten) || 0) / CRAZY_EVERY);
-}
-
-// 还差几颗升档；已封顶返回 0
-function toNextStage(eaten) {
-  const n = Math.max(0, Number(eaten) || 0);
-  if (speedFactor('crazy', n) >= CRAZY_MAX_FACTOR) return 0;
-  return CRAZY_EVERY - (n % CRAZY_EVERY);
+// 蓝色种子的随机收益
+function pickBlueDelta(rng) {
+  const r = rand01(rng);
+  let acc = 0;
+  for (let i = 0; i < BLUE_TABLE.length; i++) {
+    acc += BLUE_TABLE[i].p;
+    if (r < acc) return BLUE_TABLE[i].delta;
+  }
+  return BLUE_TABLE[BLUE_TABLE.length - 1].delta;
 }
 
 function createState(mode, rng) {
@@ -171,8 +232,9 @@ function createState(mode, rng) {
     board: newBoard(),
     snake: snake,
     dir: 'right',
-    food: null,
-    foodKind: FOOD_NORMAL,
+    foods: [],
+    boostMs: 0, // 金种加速剩余毫秒
+    grow: 0, // 待补的长度（彩色种子 +2 的第二次 +1）
     eaten: 0,
     score: 0,
     steps: 0,
@@ -180,8 +242,7 @@ function createState(mode, rng) {
     won: false,
   };
   if (m === 'casual') addPillars(state, PILLAR_COUNT, rng);
-  state.food = placeFood(state, rng);
-  state.foodKind = rollFoodKind(m, rng);
+  state.foods = placeSeeds(state, rng) || [];
   return state;
 }
 
@@ -192,8 +253,9 @@ function cloneState(state, patch) {
     board: state.board,
     snake: state.snake,
     dir: state.dir,
-    food: state.food,
-    foodKind: state.foodKind,
+    foods: state.foods,
+    boostMs: state.boostMs,
+    grow: state.grow,
     eaten: state.eaten,
     score: state.score,
     steps: state.steps,
@@ -209,77 +271,151 @@ function cloneState(state, patch) {
 }
 
 // 走一步。dir 是玩家当前想走的方向（与当前方向相反时会被忽略，防止 180° 掉头）
-// 返回 { state, event }，event: move | eat | wall | self | pillar | win
+// 返回 { state, event, seed, delta, lengthDelta, reversed, boosted }
+//   event: move | eat | self | pillar | win
 function step(state, dir, rng) {
   const wanted = DIRS[dir] && !isOpposite(dir, state.dir) ? dir : state.dir;
   const v = DIRS[wanted];
   const head = state.snake[0];
-  let nx = head.x + v.x;
-  let ny = head.y + v.y;
-
-  if (state.mode === 'happy') {
-    nx = (nx + SIZE) % SIZE;
-    ny = (ny + SIZE) % SIZE;
-  } else if (nx < 0 || nx >= SIZE || ny < 0 || ny >= SIZE) {
-    return { state: cloneState(state, { dir: wanted, alive: false }), event: 'wall' };
-  }
+  // 所有模式都穿墙：从一边出去，从另一边进来
+  const nx = ((head.x + v.x) % SIZE + SIZE) % SIZE;
+  const ny = ((head.y + v.y) % SIZE + SIZE) % SIZE;
 
   if (state.board[ny][nx]) {
     return { state: cloneState(state, { dir: wanted, alive: false }), event: 'pillar' };
   }
 
-  const eat = !!state.food && state.food.x === nx && state.food.y === ny;
-  // 不吃食物时尾巴会让位，所以最后一节不算撞
-  const body = eat ? state.snake : state.snake.slice(0, state.snake.length - 1);
+  const hit = foodIndexAt(state.foods, nx, ny);
+  const eat = hit >= 0;
+  const kind = eat ? state.foods[hit].kind : '';
+
+  // 尾巴这一节会不会让位：吃种子 / 有待补长度时不掉尾
+  let keep = eat || (Number(state.grow) || 0) > 0 ? state.snake.length : state.snake.length - 1;
+  let growLeft = Math.max(0, Number(state.grow) || 0);
+
+  let delta = 0;
+  let boostMs = Math.max(0, Number(state.boostMs) || 0);
+  let lengthDelta = 0;
+  let reversed = false;
+  let rainbowUp = false;
+
+  if (eat) {
+    delta = 10; // 红色（也是兜底）
+    if (kind === SEED_GOLD) {
+      delta = GOLD_SCORE;
+      boostMs = GOLD_BOOST_MS;
+    } else if (kind === SEED_BLUE) {
+      delta = pickBlueDelta(rng);
+    } else if (kind === SEED_PURPLE) {
+      delta = PURPLE_SCORE;
+    } else if (kind === SEED_RAINBOW) {
+      delta = RAINBOW_SCORE;
+      if (rand01(rng) < RAINBOW_SHRINK) {
+        // 长度 -1：这一格不但不长，还要多掉一节
+        keep = state.snake.length - 2;
+        if (keep < 1) keep = 1;
+      } else {
+        rainbowUp = true; // 长度 +2：这一步 +1，下一步再 +1
+      }
+    }
+  } else if (growLeft > 0) {
+    growLeft -= 1; // 欠下的长度这一步补上
+  }
+
+  // 撞自己：会让位的尾巴不算障碍（缩短多节时，被丢掉的那几节都算让位）
+  const body = keep < state.snake.length ? state.snake.slice(0, keep) : state.snake;
   for (let i = 0; i < body.length; i++) {
     if (body[i].x === nx && body[i].y === ny) {
       return { state: cloneState(state, { dir: wanted, alive: false }), event: 'self' };
     }
   }
 
-  const snake = [{ x: nx, y: ny }];
-  const keep = eat ? state.snake.length : state.snake.length - 1;
+  let snake = [{ x: nx, y: ny }];
   for (let i = 0; i < keep; i++) snake.push(state.snake[i]);
+  lengthDelta = snake.length - state.snake.length;
 
-  // 异常种子：整条蛇掉头 —— 头变尾、尾变头，新的车头从原尾位置出发往回走
-  let nextSnake = snake;
+  // 紫色种子：整条蛇掉头 —— 头变尾、尾变头，新的车头从原尾位置出发往回走
   let nextDir = wanted;
-  let reversed = false;
-  if (eat && state.foodKind === FOOD_ABNORMAL) {
-    const rev = snake.slice().reverse();
-    nextSnake = rev;
-    nextDir = pickReverseDir(state, rev, OPPOSITE[wanted] || wanted);
+  if (eat && kind === SEED_PURPLE) {
+    snake = snake.slice().reverse();
+    nextDir = pickReverseDir(state, snake, OPPOSITE[wanted] || wanted);
     reversed = true;
   }
 
+  if (rainbowUp) growLeft = 1;
+
+  const nextScore = Math.max(0, state.score + delta);
   const next = cloneState(state, {
-    snake: nextSnake,
+    snake: snake,
     dir: nextDir,
-    score: state.score + (eat ? FOOD_SCORE : 0),
+    foods: eat ? [] : state.foods,
+    boostMs: boostMs,
+    grow: growLeft,
+    score: nextScore,
     steps: state.steps + 1,
     eaten: (Number(state.eaten) || 0) + (eat ? 1 : 0),
     alive: true,
   });
 
   if (eat) {
-    // 长度到 120 直接通关，不用把整个棋盘填满
-    const food = nextSnake.length >= WIN_LENGTH ? null : placeFood(next, rng);
-    if (!food) {
-      return { state: cloneState(next, { food: null, won: true }), event: 'win', reversed: reversed };
+    const foods = placeSeeds(next, rng);
+    if (!foods) {
+      // 棋盘满了，直接按通关处理（无尽模式同样结算）
+      return {
+        state: cloneState(next, { foods: [], won: true }),
+        event: 'win',
+        seed: kind,
+        delta: delta,
+        lengthDelta: lengthDelta,
+        reversed: reversed,
+        boosted: boostMs > 0,
+      };
     }
-    next.food = food;
-    next.foodKind = rollFoodKind(next.mode, rng);
-    return { state: next, event: 'eat', reversed: reversed };
+    next.foods = foods;
+    // 分数到线即通关；无尽模式没有上限，继续走
+    if (next.mode !== 'endless' && next.score >= WIN_SCORE) {
+      return {
+        state: cloneState(next, { foods: [], won: true }),
+        event: 'win',
+        seed: kind,
+        delta: delta,
+        lengthDelta: lengthDelta,
+        reversed: reversed,
+        boosted: boostMs > 0,
+      };
+    }
+    return {
+      state: next,
+      event: 'eat',
+      seed: kind,
+      delta: delta,
+      lengthDelta: lengthDelta,
+      reversed: reversed,
+      boosted: boostMs > 0,
+    };
   }
-  return { state: next, event: 'move' };
+  return { state: next, event: 'move', grow: growLeft };
 }
 
-// 长度是否已达成通关
-function isWinLength(len) {
-  return (Number(len) || 0) >= WIN_LENGTH;
+// 金种加速按真实时间流逝，由页面每帧喂 dt（暂停时页面不喂）
+function tick(state, dt) {
+  const left = Math.max(0, Number(state.boostMs) || 0);
+  if (left <= 0) return state;
+  const next = Math.max(0, left - Math.max(0, Number(dt) || 0));
+  return cloneState(state, { boostMs: next });
 }
 
-// 每走一格需要多少毫秒：1.0× → 1000ms，2.0× → 500ms；factor 是阶段加速倍率
+function boostFactor(state) {
+  return state && Number(state.boostMs) > 0 ? GOLD_BOOST_FACTOR : 1;
+}
+
+// 分数是否到通关线（无尽模式恒 false）
+function isWinScore(score, mode) {
+  if (mode === 'endless') return false;
+  return (Number(score) || 0) >= WIN_SCORE;
+}
+
+// 每走一格需要多少毫秒：1.0× → 1000ms，2.0× → 500ms；factor 是加速倍率
 function interval(speed, factor) {
   const s = Number(speed) || 1;
   const f = Number(factor) || 1;
@@ -305,7 +441,8 @@ function reverseHeading(snake) {
   return OPPOSITE[along] || '';
 }
 
-// 上面那个方向要是被墙、柱子或者自己挡住，就换一个能走的，别让掉头直接送死
+// 上面那个方向要是被柱子或者自己挡住，就换一个能走的，别让掉头直接送死
+// （现在所有模式都穿墙，所以不用再判边界）
 function pickReverseDir(state, snake, fallback) {
   const want = reverseHeading(snake) || fallback;
   const head = snake[0];
@@ -321,14 +458,8 @@ function pickReverseDir(state, snake, fallback) {
     const d = order[i];
     const v = DIRS[d];
     if (!v || d === avoid) continue;
-    let nx = head.x + v.x;
-    let ny = head.y + v.y;
-    if (state.mode === 'happy') {
-      nx = (nx + SIZE) % SIZE;
-      ny = (ny + SIZE) % SIZE;
-    } else if (nx < 0 || nx >= SIZE || ny < 0 || ny >= SIZE) {
-      continue;
-    }
+    const nx = ((head.x + v.x) % SIZE + SIZE) % SIZE;
+    const ny = ((head.y + v.y) % SIZE + SIZE) % SIZE;
     if (state.board[ny][nx]) continue;
     if (blocked[key(nx, ny)]) continue;
     return d;
@@ -339,15 +470,23 @@ function pickReverseDir(state, snake, fallback) {
 module.exports = {
   SIZE: SIZE,
   PILLAR_COUNT: PILLAR_COUNT,
-  FOOD_SCORE: FOOD_SCORE,
   INIT_LENGTH: INIT_LENGTH,
-  WIN_LENGTH: WIN_LENGTH,
-  CRAZY_EVERY: CRAZY_EVERY,
-  CRAZY_STEP: CRAZY_STEP,
-  CRAZY_MAX_FACTOR: CRAZY_MAX_FACTOR,
-  ABNORMAL_CHANCE: ABNORMAL_CHANCE,
-  FOOD_NORMAL: FOOD_NORMAL,
-  FOOD_ABNORMAL: FOOD_ABNORMAL,
+  WIN_SCORE: WIN_SCORE,
+  SEED_RED: SEED_RED,
+  SEED_GOLD: SEED_GOLD,
+  SEED_BLUE: SEED_BLUE,
+  SEED_PURPLE: SEED_PURPLE,
+  SEED_RAINBOW: SEED_RAINBOW,
+  SPECIAL_SEEDS: SPECIAL_SEEDS,
+  SEED_EXTRA_CHANCE: SEED_EXTRA_CHANCE,
+  SEED_INFO: SEED_INFO,
+  GOLD_BOOST_MS: GOLD_BOOST_MS,
+  GOLD_BOOST_FACTOR: GOLD_BOOST_FACTOR,
+  GOLD_SCORE: GOLD_SCORE,
+  PURPLE_SCORE: PURPLE_SCORE,
+  RAINBOW_SCORE: RAINBOW_SCORE,
+  RAINBOW_SHRINK: RAINBOW_SHRINK,
+  BLUE_TABLE: BLUE_TABLE,
   MODE_NAMES: MODE_NAMES,
   MODE_ORDER: MODE_ORDER,
   MODE_HINTS: MODE_HINTS,
@@ -356,16 +495,18 @@ module.exports = {
   OPPOSITE: OPPOSITE,
   newBoard: newBoard,
   addPillars: addPillars,
-  placeFood: placeFood,
-  rollFoodKind: rollFoodKind,
-  speedFactor: speedFactor,
-  stageOf: stageOf,
-  toNextStage: toNextStage,
+  freeCells: freeCells,
+  placeSeeds: placeSeeds,
+  rollExtraSeed: rollExtraSeed,
+  pickBlueDelta: pickBlueDelta,
+  foodIndexAt: foodIndexAt,
   createState: createState,
   step: step,
+  tick: tick,
+  boostFactor: boostFactor,
   interval: interval,
   isOpposite: isOpposite,
-  isWinLength: isWinLength,
+  isWinScore: isWinScore,
   dirFromDelta: dirFromDelta,
   reverseHeading: reverseHeading,
   pickReverseDir: pickReverseDir,

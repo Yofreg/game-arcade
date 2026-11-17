@@ -4,7 +4,10 @@
 
   <view class="topline" style="padding-right:{{capRight}}px;">
     <view class="back" hover-class="back-hover" bindtap="goHome">‹ 游戏中心</view>
-    <view class="link-btn" hover-class="back-hover" bindtap="goStats">通关统计 ›</view>
+    <view class="links">
+      <view class="link-btn" hover-class="back-hover" bindtap="goRank">无尽榜 ›</view>
+      <view class="link-btn" hover-class="back-hover" bindtap="goStats">通关统计 ›</view>
+    </view>
   </view>
 
   <view class="row">
@@ -26,7 +29,7 @@
       <view class="spacer"></view>
 
       <button class="start-btn" bindtap="startGame">开始游戏</button>
-      <text class="start-hint">每颗 +10 分 · 蛇长 {{winLength}} 即通关</text>
+      <text class="start-hint">{{scoreTarget}} 分过关 · 无尽模式没有上限</text>
     </view>
 
     <view class="col-right">
@@ -60,11 +63,11 @@
           <text class="speed-note">{{item.note}}</text>
         </view>
       </view>
-      <text class="hint">默认 1 秒走一格，当前 {{moveText}} ms / 格</text>
+      <text class="hint">当前 {{moveText}} ms / 格 · 每轮红种必出，20% 额外出一颗特殊种子</text>
     </view>
   </view>
 
   <view class="footer">
-    <text class="footer-line">方向键或滑动屏幕控制 · 不能 180° 掉头 · {{modeHint}}</text>
+    <text class="footer-line">红 +10 · 金 +30 双倍速 · 蓝 -10~+50 · 紫 +30 并掉头 · 彩 +10 长度 ± · 方向键或滑动控制</text>
   </view>
 </view>

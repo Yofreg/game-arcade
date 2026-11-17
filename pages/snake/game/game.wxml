@@ -6,17 +6,17 @@
     <view class="tags">
       <text class="tag tag-cyan">{{modeName}}</text>
       <text class="tag">{{speedText}}×</text>
-      <text class="tag tag-warn" wx:if="{{crazy}}">加速 ×{{factorText}}</text>
-      <text class="tag" wx:if="{{!narrow}}">间隔 {{intervalText}}ms</text>
+      <text class="tag tag-warn" wx:if="{{boostOn}}">双倍速 {{boostText}}</text>
+      <text class="tag" wx:if="{{!narrow && !boostOn}}">间隔 {{intervalText}}ms</text>
     </view>
 
     <view class="metrics">
       <view class="metric">
-        <text class="m-k">分数</text>
+        <text class="m-k">{{endless ? '分数' : '分数/' + scoreTarget}}</text>
         <text class="m-v">{{score}}</text>
       </view>
       <view class="metric">
-        <text class="m-k">长度/{{winLength}}</text>
+        <text class="m-k">长度</text>
         <text class="m-v">{{length}}</text>
       </view>
       <view class="metric">
@@ -27,15 +27,18 @@
   </view>
 
   <view class="main">
-    <!-- 左侧：暂停在最上方，最高分居中；右上角胶囊占了位置，按钮不放右边 -->
+    <!-- 左侧：暂停在最上方，中间是五色种子图例，最高分贴底 -->
     <view class="side side-left">
       <view class="pause-btn" hover-class="key-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
-      <view class="side-tip">
-        <text class="side-tip-line">每颗种子</text>
-        <text class="side-tip-v">+10</text>
-        <text class="side-tip-line">{{crazy ? '紫种掉头' : '不能掉头'}}</text>
-        <text class="side-tip-line side-tip-next" wx:if="{{crazy}}">{{nextText}}</text>
+
+      <view class="legend">
+        <view class="legend-row" wx:for="{{seeds}}" wx:key="key">
+          <view class="legend-dot" style="background:{{item.color}};"></view>
+          <text class="legend-name">{{item.name}}</text>
+          <text class="legend-desc">{{item.desc}}</text>
+        </view>
       </view>
+
       <view class="best-mini">
         <text class="best-mini-k">最高分</text>
         <text class="best-mini-v">{{best}}</text>
@@ -44,6 +47,10 @@
 
     <view class="stage" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
       <canvas type="2d" id="board" class="board" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
+      <!-- 吃种飘字：只说这一颗干了什么，0.9 秒后自己消失 -->
+      <view class="flash" wx:if="{{flashText}}">
+        <text class="flash-text" style="color:{{flashTone}};">{{flashText}}</text>
+      </view>
     </view>
 
     <!-- 右侧：方向键十字 -->
@@ -108,8 +115,10 @@
         <text class="result-k">本模式最高</text>
       </view>
     </view>
+    <text class="rank-line" wx:if="{{rankText}}">无尽榜 · {{rankText}}</text>
     <view class="dialog-actions">
       <view class="dlg-btn dlg-primary" bindtap="restartGame">再来一局</view>
+      <view class="dlg-btn dlg-ghost" wx:if="{{endless}}" bindtap="goRank">看排行</view>
       <view class="dlg-btn dlg-ghost" bindtap="goBack">返回主页</view>
     </view>
   </view>

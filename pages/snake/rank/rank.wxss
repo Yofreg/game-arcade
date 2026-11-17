@@ -1,0 +1,129 @@
+@import "../../arcade/rank.wxss";
+
+/* 贪吃蛇无尽榜：青绿主色。只有一张榜（无尽模式），所以没有模式 tab，
+   顶栏右侧直接放「刷新 / 返回」两个小按钮。 */
+
+.page {
+  background: radial-gradient(120% 120% at 40% 0%, #10251c 0%, #0b0d18 55%, #08090f 100%);
+}
+
+/* 顶栏右侧三个块（来源 / 刷新 / 返回）不能被长标题挤到换行 */
+.sk .head-right {
+  flex-shrink: 0;
+}
+
+.sk .sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sk .source-cloud {
+  background: rgba(74, 222, 128, 0.16);
+  color: #86efac;
+}
+
+.sk .source-local {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+}
+
+.sk .mini-btn-hover {
+  border-color: rgba(74, 222, 128, 0.5);
+  background: rgba(74, 222, 128, 0.16);
+}
+
+.sk .board-name {
+  color: #bbf7d0;
+}
+
+.sk .board-top {
+  color: #4ade80;
+}
+
+.sk .board-top-none {
+  color: #6e7899;
+}
+
+/* 顶部三块概览 */
+.sum {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.sum-item {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  padding: 5px 10px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 10px;
+  background: rgba(16, 20, 36, 0.82);
+}
+
+.sum-k {
+  color: #6e7899;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}
+
+.sum-v {
+  margin-top: 1px;
+  overflow: hidden;
+  color: #86efac;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 列宽：分数最宽，长度 / 倍速窄一些 */
+.c-score {
+  flex: 1.2 1 0;
+  color: #f4f7ff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.c-len {
+  flex: 0.9 1 0;
+  color: #a9b4d6;
+  text-align: center;
+}
+
+.c-speed {
+  flex: 0.8 1 0;
+  color: #a9b4d6;
+  text-align: center;
+}
+
+.tr-top .c-score {
+  color: #86efac;
+}
+
+/* 窄屏：概览压扁，表头字号收一点 */
+.page-narrow .sum {
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.page-narrow .sum-item {
+  padding: 4px 8px;
+}
+
+.page-narrow .sum-v {
+  font-size: 13px;
+}
+
+.page-narrow .board {
+  margin-top: 6px;
+  padding: 6px 8px;
+}
+
+.page-narrow .head-right .mini-btn {
+  padding: 0 8px;
+}
