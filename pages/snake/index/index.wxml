@@ -9,7 +9,7 @@
 
   <view class="row">
     <view class="col-left">
-      <text class="eyebrow">SNAKE · 24 × 24</text>
+      <text class="eyebrow">SNAKE · 20 × 20</text>
       <text class="title">贪吃蛇</text>
 
       <view class="best-card">
@@ -26,7 +26,7 @@
       <view class="spacer"></view>
 
       <button class="start-btn" bindtap="startGame">开始游戏</button>
-      <text class="start-hint">每吃一颗食物 +10 分</text>
+      <text class="start-hint">每颗 +10 分 · 蛇长 {{winLength}} 即通关</text>
     </view>
 
     <view class="col-right">

@@ -232,7 +232,7 @@ const GAME_DEFS = [
     key: 'snake',
     name: '贪吃蛇',
     acc: '#4ade80',
-    badge: '24 × 24',
+    badge: '20 × 20',
     desc: '吃食物越吃越长，穿墙、柱子、加速四种吃法。',
     tag: '4 种模式',
     path: '/pages/snake/index/index',

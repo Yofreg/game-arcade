@@ -6,7 +6,7 @@ const MODES = [
     key: 'classic',
     name: S.MODE_NAMES.classic,
     badge: '撞墙即死',
-    desc: '初始长度 3，撞墙或咬自己结束。',
+    desc: '初始长度 5，撞墙或咬自己结束。',
   },
   {
     key: 'casual',
@@ -63,6 +63,7 @@ Page({
     speedText: '1.0',
     moveText: '1000',
     best: 0,
+    winLength: S.WIN_LENGTH,
     capRight: 100,
     narrow: false,
   },
@@ -151,7 +152,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '贪吃蛇 24 × 24，来比比谁吃得长',
+      title: '贪吃蛇 20 × 20，来比比谁吃得长',
       path: '/pages/snake/index/index',
     };
   },

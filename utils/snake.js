@@ -1,9 +1,9 @@
 // 贪吃蛇核心逻辑：只算规则，不碰渲染与 wx 接口，方便无头测试
-const SIZE = 24; // 24 × 24 棋盘
+const SIZE = 20; // 20 × 20 棋盘（400 格）
 const PILLAR_COUNT = 15; // 娱乐模式的柱子数量
 const FOOD_SCORE = 10; // 每颗食物 10 分
-const INIT_LENGTH = 3; // 初始长度
-const WIN_LENGTH = 240; // 蛇长到 240 即通关（棋盘 576 格，不要求填满）
+const INIT_LENGTH = 5; // 初始长度
+const WIN_LENGTH = 120; // 蛇长到 120 即通关（400 格里占 120 格，不要求填满）
 
 // 疯狂模式：每吃 12 颗提速 0.1×，最高 2.0×；1/4 概率刷出异常种子（掉头）
 const CRAZY_EVERY = 12;
@@ -161,12 +161,10 @@ function toNextStage(eaten) {
 function createState(mode, rng) {
   const m = MODE_NAMES[mode] ? mode : 'classic';
   const cy = Math.floor(SIZE / 2);
-  const cx = Math.floor(SIZE / 2);
-  const snake = [
-    { x: cx, y: cy },
-    { x: cx - 1, y: cy },
-    { x: cx - 2, y: cy },
-  ];
+  // 头在最右端、身体向左铺，起始列保证整条都落在棋盘内
+  const cx = Math.max(Math.floor(SIZE / 2), INIT_LENGTH - 1);
+  const snake = [];
+  for (let i = 0; i < INIT_LENGTH; i++) snake.push({ x: cx - i, y: cy });
   const state = {
     mode: m,
     size: SIZE,
@@ -264,7 +262,7 @@ function step(state, dir, rng) {
   });
 
   if (eat) {
-    // 长度到 240 直接通关，不用把整个棋盘填满
+    // 长度到 120 直接通关，不用把整个棋盘填满
     const food = nextSnake.length >= WIN_LENGTH ? null : placeFood(next, rng);
     if (!food) {
       return { state: cloneState(next, { food: null, won: true }), event: 'win', reversed: reversed };
