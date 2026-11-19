@@ -229,6 +229,38 @@
   font-size: 9px;
 }
 
+/* 计分规则列表：新游戏（泡泡龙 / 跑酷 / 推箱子）直接吃这份骨架，
+   老页面自己写过一份同构的，导入顺序在后面，各自的配色仍然生效 */
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rule-k {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(120, 140, 200, 0.18);
+  color: #9fb0dd;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.rule-t {
+  flex: 1;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
 /* 按钮 */
 .actions {
   display: flex;

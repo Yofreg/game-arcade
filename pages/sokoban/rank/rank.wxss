@@ -1,0 +1,35 @@
+@import "../../arcade/rank.wxss";
+
+/* 推箱子榜单：琥珀主色，与难度页 / 对局页一致 */
+.sk .tab-on {
+  border-color: rgba(251, 191, 36, 0.7);
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.sk .sp-on {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fcd34d;
+}
+
+.sk .board-top {
+  color: #fcd34d;
+}
+
+.sk .mini-btn-hover {
+  border-color: rgba(251, 191, 36, 0.5);
+  background: rgba(251, 191, 36, 0.16);
+}
+
+/* 推箱子的列：名次 / 分数 / 关卡 / 日期 */
+.c-score {
+  flex: 1.1 1 0;
+  color: #dfe6ff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.c-level {
+  flex: 1 1 0;
+  text-align: center;
+}

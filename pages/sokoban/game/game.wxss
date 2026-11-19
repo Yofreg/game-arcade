@@ -1,0 +1,153 @@
+@import "../../arcade/arcade.wxss";
+
+/* 推箱子：琥珀主色 */
+.sk .tag-amber {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+}
+
+.sk .dlg-badge-amber {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+}
+
+/* 弹窗主按钮跟着琥珀走 */
+.sk .dlg-btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+  color: #1d1204;
+}
+
+.main {
+  gap: 8px;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: radial-gradient(120% 90% at 50% 0%, #171a2c 0%, #090b14 72%);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.16);
+}
+
+.board {
+  position: relative;
+}
+
+/* 格子：地板留空，墙、目标点、箱子各一套 */
+.tile {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.tile-wall {
+  border-radius: 3px;
+  background: linear-gradient(180deg, #4b5674, #2b3247);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.tile-goal {
+  border-radius: 3px;
+  background: rgba(251, 191, 36, 0.06);
+}
+
+.tile-goal::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46%;
+  height: 46%;
+  border: 1.5px dashed rgba(251, 191, 36, 0.75);
+  border-radius: 50%;
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.tile-box {
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fcd34d, #b45309);
+  box-shadow: inset 0 0 0 1px rgba(120, 53, 15, 0.75), inset 0 -3px 0 rgba(120, 53, 15, 0.35);
+  transform: scale(0.86);
+}
+
+/* 已经推上目标点的箱子：变成薄荷绿，一眼看出这颗搞定了 */
+.tile-box-on {
+  background: linear-gradient(180deg, #6ee7b7, #0f9c72);
+  box-shadow: inset 0 0 0 1px rgba(4, 47, 34, 0.8), 0 0 8px rgba(52, 211, 153, 0.45);
+}
+
+/* 小人：单独一个元素，位置变化有过渡，走起来不突兀 */
+.me {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #a5f3fc, #0ea5e9 70%);
+  box-shadow: 0 0 8px rgba(14, 165, 233, 0.6);
+  transition: left 90ms linear, top 90ms linear;
+}
+
+.me::after {
+  position: absolute;
+  top: 42%;
+  right: 22%;
+  width: 18%;
+  height: 18%;
+  border-radius: 50%;
+  background: #062c3f;
+  content: "";
+}
+
+/* 方向键：十字排布 */
+.dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.dpad-row {
+  display: flex;
+  gap: 4px;
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 30px;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-radius: 8px;
+  background: rgba(28, 24, 14, 0.72);
+  color: #fcd34d;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.key-hover {
+  background: rgba(251, 191, 36, 0.22);
+}
+
+/* 十字中心留空，别让四个键挤成一坨 */
+.key-mid {
+  border-color: transparent;
+  background: transparent;
+}
+
+.stage-tip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.stage-tip-t {
+  color: #7f8fae;
+  font-size: 12px;
+}

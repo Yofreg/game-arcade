@@ -36,7 +36,16 @@
     "pages/breakout/rank/rank",
     "pages/sudoku/index/index",
     "pages/sudoku/game/game",
-    "pages/sudoku/rank/rank"
+    "pages/sudoku/rank/rank",
+    "pages/bubble/index/index",
+    "pages/bubble/game/game",
+    "pages/bubble/rank/rank",
+    "pages/runner/index/index",
+    "pages/runner/game/game",
+    "pages/runner/rank/rank",
+    "pages/sokoban/index/index",
+    "pages/sokoban/game/game",
+    "pages/sokoban/rank/rank"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",

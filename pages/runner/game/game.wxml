@@ -1,0 +1,99 @@
+<view class="game rn {{narrow ? 'game-narrow' : ''}}">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
+
+    <view class="tags">
+      <text class="tag tag-mint">{{modeName}}</text>
+      <text class="tag">{{speedText}} px/s</text>
+      <text class="tag" wx:if="{{paused}}">已暂停</text>
+    </view>
+
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">分数</text>
+        <text class="m-v">{{score}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">距离</text>
+        <text class="m-v">{{meters}}<text class="m-unit">米</text></text>
+      </view>
+      <view class="metric">
+        <text class="m-k">金币</text>
+        <text class="m-v">{{coins}}</text>
+      </view>
+      <view class="metric" wx:if="{{!narrow}}">
+        <text class="m-k">用时</text>
+        <text class="m-v">{{timeText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <view class="dock dock-left">
+      <view class="big-key" hover-class="big-key-hover" bindtap="jump">
+        <text class="big-key-g">跳</text>
+        <text class="big-key-c">点一下 / 二段</text>
+      </view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+    </view>
+
+    <view class="stage" catchtouchstart="onTouchStart" catchtouchend="onTouchEnd">
+      <canvas type="2d" id="track" class="track" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
+      <view class="flash" wx:if="{{flashText}}">{{flashText}}</view>
+      <view class="stage-tip" wx:if="{{!canvasReady}}">
+        <text class="stage-tip-t">跑道准备中…</text>
+      </view>
+    </view>
+
+    <view class="dock dock-right">
+      <view class="big-key big-key-amber" hover-class="big-key-hover" bindtap="slide">
+        <text class="big-key-g">滑</text>
+        <text class="big-key-c">钻过横杆</text>
+      </view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{paused && !dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">已暂停</text>
+        <text class="dlg-badge">跑道停住</text>
+      </view>
+      <text class="dlg-tip">切到后台也会自动暂停，回来接着跑</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="togglePause">继续</view>
+        <view class="dlg-btn" bindtap="replay">重开</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">撞上了</text>
+        <text class="dlg-badge dlg-badge-mint">{{modeName}}</text>
+      </view>
+      <view class="dlg-stats">
+        <view class="dlg-stat">
+          <text class="dlg-k">分数</text>
+          <text class="dlg-v">{{dlgScore}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">距离</text>
+          <text class="dlg-v">{{dlgMeters}} 米</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">金币</text>
+          <text class="dlg-v">{{dlgCoins}}</text>
+        </view>
+      </view>
+      <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="replay">再跑一次</view>
+        <view class="dlg-btn" bindtap="goRank">排行榜</view>
+        <view class="dlg-btn" bindtap="goBack">退出</view>
+      </view>
+    </view>
+  </view>
+</view>

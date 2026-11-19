@@ -8,7 +8,7 @@
       <text class="eyebrow">MINI GAME HUB</text>
       <text class="title">游戏厅</text>
     </view>
-    <text class="head-sub" wx:if="{{!narrow}}">十二个小游戏 · 左边挑，右边进</text>
+    <text class="head-sub" wx:if="{{!narrow}}">十五个小游戏 · 左边挑，右边进</text>
   </view>
 
   <view class="body">

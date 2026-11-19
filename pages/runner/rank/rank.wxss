@@ -1,0 +1,35 @@
+@import "../../arcade/rank.wxss";
+
+/* 跑酷榜单：薄荷绿主色，与难度页 / 对局页一致 */
+.rn .tab-on {
+  border-color: rgba(52, 211, 153, 0.7);
+  background: rgba(52, 211, 153, 0.1);
+}
+
+.rn .sp-on {
+  border-color: rgba(52, 211, 153, 0.6);
+  background: rgba(52, 211, 153, 0.14);
+  color: #6ee7b7;
+}
+
+.rn .board-top {
+  color: #6ee7b7;
+}
+
+.rn .mini-btn-hover {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(52, 211, 153, 0.16);
+}
+
+/* 跑酷的列：名次 / 分数 / 关卡 / 日期 */
+.c-score {
+  flex: 1.1 1 0;
+  color: #dfe6ff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.c-level {
+  flex: 1 1 0;
+  text-align: center;
+}

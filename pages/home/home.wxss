@@ -86,23 +86,25 @@
   margin-top: 8px;
 }
 
-/* ---------- 左：游戏列表 ---------- */
+/* ---------- 左：游戏列表 ----------
+   15 个游戏排一列会挤成十几像素高，改成两列，每格仍有 20px 高 */
 .list {
   display: flex;
-  flex: 0 0 180px;
-  flex-direction: column;
-  gap: 3px;
+  flex: 0 0 236px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px 4px;
   min-height: 0;
 }
 
 .item {
   position: relative;
   display: flex;
-  flex: 1 1 0;
+  flex: 0 0 calc(50% - 2px);
   align-items: center;
   box-sizing: border-box;
-  min-height: 0;
-  padding: 0 7px 0 12px;
+  height: 20px;
+  padding: 0 6px 0 10px;
   border-radius: 8px;
   overflow: hidden;
   transition: background 0.15s ease;
@@ -623,12 +625,13 @@
 }
 
 .page-narrow .list {
-  flex: 0 0 148px;
-  gap: 2px;
+  flex: 0 0 206px;
+  gap: 2px 3px;
 }
 
 .page-narrow .item {
-  padding: 0 5px 0 10px;
+  height: 18px;
+  padding: 0 4px 0 8px;
   border-radius: 7px;
 }
 
@@ -715,4 +718,72 @@
 
 .page-narrow .d-btn-arrow {
   font-size: 12px;
+}
+
+/* ---------- 三个新游戏的预览图案 ---------- */
+
+/* 泡泡龙：圆的泡泡，四种颜色各来一颗 */
+.pv-bub {
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.4);
+}
+
+.pv-bub-a {
+  background: #ff5b6e;
+}
+
+.pv-bub-b {
+  background: #ffe14a;
+}
+
+.pv-bub-c {
+  background: #2fd8f5;
+}
+
+.pv-bub-d {
+  background: #b862f5;
+}
+
+/* 跑酷：小人、尖刺、金币 */
+.pv-run-hero {
+  border-radius: 3px;
+  background: linear-gradient(180deg, #6ee7b7, #0f9c72);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+}
+
+.pv-run-spike {
+  border-radius: 1px;
+  background: linear-gradient(180deg, #fca5a5, #dc2626);
+}
+
+.pv-run-coin {
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: inset 0 0 2px rgba(120, 53, 15, 0.6);
+}
+
+/* 推箱子：墙体、箱子、目标点、小人 */
+.pv-sk {
+  border-radius: 2px;
+}
+
+.pv-sk-wall {
+  background: linear-gradient(180deg, #4b5674, #2b3247);
+}
+
+.pv-sk-box {
+  background: linear-gradient(180deg, #fcd34d, #b45309);
+  box-shadow: inset 0 0 0 1px rgba(120, 53, 15, 0.7);
+}
+
+.pv-sk-goal {
+  border: 1px dashed rgba(251, 191, 36, 0.85);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.pv-sk-me {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #a5f3fc, #0ea5e9 70%);
+  box-shadow: 0 0 6px rgba(14, 165, 233, 0.6);
 }

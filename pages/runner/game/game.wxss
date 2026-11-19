@@ -1,0 +1,113 @@
+@import "../../arcade/arcade.wxss";
+
+/* 跑酷：薄荷绿主色 */
+.rn .tag-mint {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+.rn .dlg-badge-mint {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+/* 弹窗主按钮跟着薄荷绿走 */
+.rn .dlg-btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #34d399, #059669);
+  color: #03211a;
+}
+
+.main {
+  gap: 8px;
+}
+
+/* 跑酷只有两个字要按，按键收窄一点：跑道宽一档，障碍进屏到眼前能多出四分之一反应时间 */
+.dock {
+  flex: 0 0 15%;
+  max-width: 104px;
+  min-width: 66px;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0a121c;
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.16);
+}
+
+.track {
+  display: block;
+}
+
+/* 吃金币的飘字，压在跑道上沿 */
+.flash {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.92);
+  color: #3b2205;
+  font-size: 11px;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.stage-tip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.stage-tip-t {
+  color: #7f8fae;
+  font-size: 12px;
+}
+
+/* 跳 / 滑 两个大按键：比小按钮更好点，手上出汗也不会按空 */
+.big-key {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 0;
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  border-radius: 12px;
+  background: rgba(52, 211, 153, 0.14);
+}
+
+.big-key-amber {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.big-key-hover {
+  background: rgba(52, 211, 153, 0.26);
+}
+
+.big-key-g {
+  color: #e9fff7;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.big-key-amber .big-key-g {
+  color: #fff7e6;
+}
+
+.big-key-c {
+  margin-top: 2px;
+  color: #8fa6a0;
+  font-size: 9px;
+}

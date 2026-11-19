@@ -1,0 +1,337 @@
+// 「分数越高越好」类游戏（泡泡龙 / 跑酷 / 推箱子）的排行榜业务层。
+//
+// 每个游戏**各自一张表、各自一个页面**：
+//   bubble_rank / runner_rank / sokoban_rank
+// 三张表的文档形状一样，都是：
+//   mode / score / sub / at / ver
+//   · score 主维度，越大越前
+//   · sub   副维度：泡泡龙记关卡、跑酷记距离、推箱子记总步数
+//   副维度的方向不一样（关卡 / 距离越大越好，步数越小越好），所以它单独登记在
+//   GAMES[game].subDir，排序和兜底比较都按这张表来，而不是各页自己写一遍。
+//
+// 与 arcadeRank.js（用时类，asc）分开的原因：那边所有维度都是越小越好，
+// 这边主维度越大越好，混在一个模块里要到处 if，反而更容易写错。
+//
+// 排序：score desc → sub（按 subDir）→ at asc 兜底，同分记录的名次不会抖动。
+//
+// 几张集合都要在云开发控制台手动新建，权限「所有用户可读，仅创建者可读写」。
+// 不建也能玩：排行榜自动降级成本机记录，并在界面上写明是哪张集合出的问题。
+
+const Cloud = require('./cloud.js');
+
+// 一个游戏一张表，名字直接写死，避免运行期拼字符串拼错
+const GAMES = {
+  bubble: {
+    collection: 'bubble_rank',
+    name: '泡泡龙',
+    subName: '关卡',
+    subDir: 'desc',
+    subText: function (n) {
+      return '第 ' + n + ' 关';
+    },
+    scoreName: '分数',
+  },
+  runner: {
+    collection: 'runner_rank',
+    name: '跑酷',
+    subName: '距离',
+    subDir: 'desc',
+    subText: function (n) {
+      return n + ' 米';
+    },
+    scoreName: '分数',
+  },
+  sokoban: {
+    collection: 'sokoban_rank',
+    name: '推箱子',
+    subName: '总步数',
+    subDir: 'asc',
+    subText: function (n) {
+      return n > 0 ? n + ' 步' : '—';
+    },
+    scoreName: '通关',
+  },
+};
+
+const GAME_ORDER = ['bubble', 'runner', 'sokoban'];
+const SCHEMA_VER = 1;
+const CLOUD_LIMIT = 50;
+const LOCAL_LIMIT = 20;
+// 本机降级存储的 key 前缀，和云端表名没有关系
+const LOCAL_PREFIX = 'score_rank_v1_';
+
+let lastFail = '';
+
+function noteFail(err) {
+  lastFail = err ? String(err) : '';
+}
+
+function lastErrorText() {
+  return lastFail ? Cloud.explain(lastFail) : '';
+}
+
+function metaOf(game) {
+  return GAMES[game] || null;
+}
+
+function collectionOf(game) {
+  const g = GAMES[game];
+  return g ? g.collection : '';
+}
+
+function normalizeDoc(doc) {
+  return {
+    id: doc._id || doc.id || '',
+    mode: doc.mode || '',
+    score: Math.max(0, Math.round(Number(doc.score) || 0)),
+    sub: Math.max(0, Math.round(Number(doc.sub) || 0)),
+    at: Number(doc.at) || 0,
+  };
+}
+
+// 副维度的方向：'desc' 者越大越前，'asc' 者越小越前
+function subSign(game) {
+  const g = GAMES[game];
+  return g && g.subDir === 'asc' ? -1 : 1;
+}
+
+function orderBy(game) {
+  const dir = subSign(game) < 0 ? 'asc' : 'desc';
+  return [
+    { field: 'score', dir: 'desc' },
+    { field: 'sub', dir: dir },
+    { field: 'at', dir: 'asc' },
+  ];
+}
+
+function compareBy(game) {
+  const sign = subSign(game);
+  return function (a, b) {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.sub !== b.sub) return sign * (b.sub - a.sub);
+    return a.at - b.at;
+  };
+}
+
+// ---------- 云端 ----------
+
+function whereOf(mode) {
+  return { mode: mode, score: Cloud.gt(0), ver: SCHEMA_VER };
+}
+
+function fetchCloud(game, mode, limit) {
+  const col = collectionOf(game);
+  if (!col) {
+    noteFail('unknown-game');
+    return Promise.resolve(null);
+  }
+  return Cloud.fetch(col, {
+    where: whereOf(mode),
+    orderBy: orderBy(game),
+    limit: limit || CLOUD_LIMIT,
+  }).then(function (res) {
+    if (!res.ok) {
+      noteFail(res.error);
+      return null;
+    }
+    noteFail('');
+    return res.list.map(normalizeDoc);
+  });
+}
+
+function addCloud(game, mode, entry) {
+  const col = collectionOf(game);
+  if (!col) {
+    noteFail('unknown-game');
+    return Promise.resolve(null);
+  }
+  return Cloud.add(col, {
+    mode: mode,
+    score: entry.score,
+    sub: entry.sub,
+    at: entry.at,
+    ver: SCHEMA_VER,
+  }).then(function (res) {
+    if (!res.ok) {
+      noteFail(res.error);
+      return null;
+    }
+    return res.id;
+  });
+}
+
+// 各难度的局数：一次 group 拿完，切 tab 不必重复请求
+function fetchDoneCloud(game) {
+  const col = collectionOf(game);
+  if (!col) {
+    noteFail('unknown-game');
+    return Promise.resolve(null);
+  }
+  return Cloud.group(col, {
+    fields: ['mode'],
+    where: { ver: SCHEMA_VER },
+  }).then(function (res) {
+    if (!res.ok) {
+      noteFail(res.error);
+      return null;
+    }
+    const counts = {};
+    (res.list || []).forEach(function (g) {
+      const key = g && g.key ? g.key : null;
+      const mode = key && key.mode ? key.mode : key;
+      if (mode) counts[mode] = (counts[mode] || 0) + g.n;
+    });
+    return counts;
+  });
+}
+
+// ---------- 本机（降级用，按难度分开存） ----------
+
+function localKey(game, mode) {
+  return LOCAL_PREFIX + game + '_' + mode;
+}
+
+function readLocal(game, mode) {
+  try {
+    const list = wx.getStorageSync(localKey(game, mode));
+    if (!Array.isArray(list)) return [];
+    return list
+      .map(function (item) {
+        return normalizeDoc(item);
+      })
+      .filter(function (item) {
+        return item.score > 0;
+      });
+  } catch (err) {
+    return [];
+  }
+}
+
+function addLocal(game, mode, entry) {
+  const list = readLocal(game, mode);
+  list.push(entry);
+  list.sort(compareBy(game));
+  const trimmed = list.slice(0, LOCAL_LIMIT);
+  try {
+    wx.setStorageSync(localKey(game, mode), trimmed);
+  } catch (err) {
+    /* 存不进去也不影响游戏 */
+  }
+  const index = trimmed.indexOf(entry);
+  return { rank: index >= 0 ? index + 1 : 0 };
+}
+
+function localDone(game, modes) {
+  const counts = {};
+  (modes || []).forEach(function (mode) {
+    counts[mode] = readLocal(game, mode).length;
+  });
+  return counts;
+}
+
+// ---------- 对外 ----------
+
+// 写入一条成绩 → { rank, source, errorText }
+// record: { score, sub, at }
+function addRecord(game, mode, record) {
+  const entry = {
+    mode: mode,
+    score: Math.max(0, Math.round(Number(record.score) || 0)),
+    sub: Math.max(0, Math.round(Number(record.sub) || 0)),
+    at: Number(record.at) || Date.now(),
+  };
+
+  // 0 分不上榜：榜是按分数排的，垫底的 0 分没有意义
+  if (entry.score <= 0) {
+    return Promise.resolve({ rank: 0, source: 'none' });
+  }
+
+  return addCloud(game, mode, entry).then(function (id) {
+    if (!id) {
+      const local = addLocal(game, mode, entry);
+      return { rank: local.rank, source: 'local', errorText: lastErrorText() };
+    }
+    return fetchCloud(game, mode, CLOUD_LIMIT).then(function (list) {
+      if (!list) return { rank: 0, source: 'cloud', errorText: lastErrorText() };
+      let rank = 0;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          rank = i + 1;
+          break;
+        }
+      }
+      return { rank: rank, source: 'cloud' };
+    });
+  });
+}
+
+function fetchRows(game, mode) {
+  const meta = metaOf(game);
+  return fetchCloud(game, mode).then(function (list) {
+    if (!list) {
+      const local = readLocal(game, mode).sort(compareBy(game));
+      return { rows: toRows(meta, local, 'local'), source: 'local', errorText: lastErrorText() };
+    }
+    return { rows: toRows(meta, list, 'cloud'), source: 'cloud' };
+  });
+}
+
+function fetchDone(game, modes) {
+  return fetchDoneCloud(game).then(function (counts) {
+    if (!counts) return { counts: localDone(game, modes), source: 'local', errorText: lastErrorText() };
+    return { counts: counts, source: 'cloud' };
+  });
+}
+
+function toRows(meta, list, source) {
+  const subText = meta ? meta.subText : function (n) {
+    return String(n);
+  };
+  return list.map(function (item, i) {
+    return {
+      id: (item.id || source + '-' + i) + '-' + item.at,
+      rank: i + 1,
+      score: item.score,
+      scoreText: String(item.score),
+      sub: item.sub,
+      subText: subText(item.sub),
+      dateText: formatDate(item.at),
+    };
+  });
+}
+
+function pad2(n) {
+  return n < 10 ? '0' + n : '' + n;
+}
+
+function formatDate(at) {
+  if (!at) return '';
+  const d = new Date(at);
+  return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+
+function sourceText(source) {
+  return source === 'cloud' ? '云端排行 · 全部玩家' : '本机排行 · 未连接云开发';
+}
+
+module.exports = {
+  GAMES: GAMES,
+  GAME_ORDER: GAME_ORDER,
+  SCHEMA_VER: SCHEMA_VER,
+  CLOUD_LIMIT: CLOUD_LIMIT,
+  LOCAL_LIMIT: LOCAL_LIMIT,
+  LOCAL_PREFIX: LOCAL_PREFIX,
+  metaOf: metaOf,
+  collectionOf: collectionOf,
+  orderBy: orderBy,
+  compareBy: compareBy,
+  addRecord: addRecord,
+  fetchRows: fetchRows,
+  fetchDone: fetchDone,
+  readLocal: readLocal,
+  localDone: localDone,
+  normalizeDoc: normalizeDoc,
+  lastErrorText: lastErrorText,
+  formatDate: formatDate,
+  sourceText: sourceText,
+};

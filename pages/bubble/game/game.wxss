@@ -1,0 +1,144 @@
+@import "../../arcade/arcade.wxss";
+
+/* 泡泡龙：玫红主色 */
+.bb .tag-pink {
+  background: rgba(244, 114, 182, 0.16);
+  color: #f9a8d4;
+}
+
+.bb .dlg-badge-pink {
+  background: rgba(244, 114, 182, 0.16);
+  color: #f9a8d4;
+}
+
+/* 弹窗主按钮跟着玫红走，别在粉色调里蹦出一颗青色按钮 */
+.bb .dlg-btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #f472b6, #db2777);
+  color: #20020f;
+}
+
+.main {
+  gap: 8px;
+}
+
+/* 棋盘：竖长条，居中；canvas 尺寸由 js 按容器算 */
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: radial-gradient(120% 90% at 50% 0%, #161a30 0%, #090c16 72%);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.16), inset 0 0 46px rgba(244, 114, 182, 0.07);
+}
+
+.board {
+  border-radius: 8px;
+}
+
+/* 消除 / 顶行的飘字：压在棋盘顶部，不占顶栏位置 */
+.flash {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 20, 38, 0.92);
+  box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.35);
+  color: #fbcfe8;
+  font-size: 11px;
+  font-weight: 700;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.flash-loud {
+  background: rgba(244, 114, 182, 0.92);
+  color: #26000f;
+}
+
+.stage-tip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+}
+
+.stage-tip-t {
+  color: #8f9bc4;
+  font-size: 12px;
+}
+
+.pause-btn {
+  padding: 8px 0;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  border-radius: 10px;
+  background: rgba(244, 114, 182, 0.12);
+  color: #f9a8d4;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.key-hover {
+  background: rgba(244, 114, 182, 0.24);
+}
+
+.dock-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.dock-hint-t {
+  color: #cfd7f5;
+  font-size: 11px;
+}
+
+.dock-hint-s {
+  color: #7380a8;
+  font-size: 10px;
+}
+
+.next-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.next-label {
+  margin-bottom: 4px;
+  color: #7380a8;
+  font-size: 10px;
+}
+
+.next-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 10px;
+  background: rgba(18, 22, 40, 0.78);
+}
+
+.next-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 -3px 4px rgba(0, 0, 0, 0.35), inset 0 3px 4px rgba(255, 255, 255, 0.45);
+}
+
+.panel-small {
+  font-size: 15px;
+}

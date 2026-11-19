@@ -1,0 +1,98 @@
+<view class="game sk {{narrow ? 'game-narrow' : ''}}">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">‹</view>
+
+    <view class="tags">
+      <text class="tag tag-amber">{{packName}}</text>
+      <text class="tag">第 {{levelNo}} / {{total}} 关</text>
+    </view>
+
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">步数</text>
+        <text class="m-v">{{movesText}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">推动</text>
+        <text class="m-v">{{pushesText}}</text>
+      </view>
+      <view class="metric" wx:if="{{!narrow}}">
+        <text class="m-k">本次通关</text>
+        <text class="m-v">{{runCleared}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <view class="dock dock-left">
+      <view class="dpad">
+        <view class="dpad-row">
+          <view class="key" hover-class="key-hover" data-dir="up" bindtap="pressKey">↑</view>
+        </view>
+        <view class="dpad-row">
+          <view class="key" hover-class="key-hover" data-dir="left" bindtap="pressKey">←</view>
+          <view class="key key-mid"></view>
+          <view class="key" hover-class="key-hover" data-dir="right" bindtap="pressKey">→</view>
+        </view>
+        <view class="dpad-row">
+          <view class="key" hover-class="key-hover" data-dir="down" bindtap="pressKey">↓</view>
+        </view>
+      </view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="undo">撤销</view>
+    </view>
+
+    <view class="stage" catchtouchstart="onTouchStart" catchtouchend="onTouchEnd">
+      <view class="board" style="width:{{boardW}}px;height:{{boardH}}px;" wx:if="{{cell}}">
+        <view
+          wx:for="{{tiles}}"
+          wx:key="i"
+          class="{{item.cls}}"
+          style="left:{{item.x * cell}}px;top:{{item.y * cell}}px;width:{{cell}}px;height:{{cell}}px;"
+        ></view>
+        <view
+          class="me"
+          style="left:{{playerLeft}}px;top:{{playerTop}}px;width:{{cell}}px;height:{{cell}}px;"
+        ></view>
+      </view>
+      <view class="stage-tip" wx:if="{{!cell}}">
+        <text class="stage-tip-t">棋盘加载中…</text>
+      </view>
+    </view>
+
+    <view class="dock dock-right">
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重来</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="prevLevel">上一关</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="nextLevel">下一关</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goRank">排行榜</view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">{{dlgTitle}}</text>
+        <text class="dlg-badge dlg-badge-amber">{{packName}}</text>
+      </view>
+      <view class="dlg-stats">
+        <view class="dlg-stat">
+          <text class="dlg-k">本关步数</text>
+          <text class="dlg-v">{{dlgMoves}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">本次通关</text>
+          <text class="dlg-v">{{runCleared}} 关</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">累计步数</text>
+          <text class="dlg-v">{{runSteps}}</text>
+        </view>
+      </view>
+      <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" wx:if="{{hasNext}}" bindtap="nextLevel">下一关</view>
+        <view class="dlg-btn" bindtap="replay">重来本关</view>
+        <view class="dlg-btn" bindtap="finishRun">{{runDone ? '返回' : '结束挑战'}}</view>
+      </view>
+    </view>
+  </view>
+</view>

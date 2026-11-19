@@ -1,0 +1,89 @@
+<view class="page sk {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">← 游戏中心</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">SOKOBAN · 30 关</text>
+      <text class="title">推箱子</text>
+      <text class="sub">小人只能推、不能拉，把每个箱子都推上目标点就算过关。</text>
+
+      <view class="best-card">
+        <view class="best-item">
+          <text class="best-label">当前档进度</text>
+          <text class="best-value">{{cleared}}<text class="best-small"> / {{total}}</text></text>
+        </view>
+        <view class="best-split"></view>
+        <view class="best-item">
+          <text class="best-label">下一关</text>
+          <text class="best-value best-small">第 {{nextLevel}} 关</text>
+        </view>
+        <text class="best-tag">{{modeLabel}}</text>
+      </view>
+
+      <view class="demo">
+        <view class="demo-row" wx:for="{{[0,1,2,3]}}" wx:for-item="r" wx:key="*this" wx:for-index="ri">
+          <view
+            wx:for="{{[0,1,2,3,4]}}"
+            wx:for-item="c"
+            wx:key="*this"
+            class="demo-cell {{(ri === 0 || ri === 3 || c === 0 || c === 4) ? 'demo-wall' : ''}}"
+          ></view>
+        </view>
+        <view class="demo-box" style="left:26px;top:15px;"></view>
+        <view class="demo-goal" style="left:44px;top:26px;"></view>
+        <view class="demo-me" style="left:8px;top:26px;"></view>
+      </view>
+
+      <view class="actions">
+        <view class="start-btn" hover-class="start-hover" bindtap="startGame">开始第 {{nextLevel}} 关</view>
+        <view class="rank-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
+      </view>
+      <view class="foot">只能推、不能拉 · 推错了随时撤销 · 每档 10 关</view>
+    </view>
+
+    <view class="col-right">
+      <view class="section-label">选择关卡档位</view>
+      <view class="modes">
+        <view
+          class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
+          wx:for="{{modes}}"
+          wx:key="key"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <view class="mode-head">
+            <text class="mode-name">{{item.name}}</text>
+            <text class="mode-badge">{{item.progress}}</text>
+          </view>
+          <text class="mode-desc">{{item.desc}}</text>
+          <view class="mode-progress">
+            <view class="mode-bar" style="width:{{item.total ? item.cleared * 100 / item.total : 0}}%;"></view>
+          </view>
+          <text class="mode-meta">{{item.meta}}</text>
+        </view>
+      </view>
+
+      <view class="section-label">怎么玩</view>
+      <view class="rules">
+        <view class="rule">
+          <text class="rule-k">1</text>
+          <text class="rule-t">四个方向键或直接滑动棋盘，小人对着一格走过去</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">2</text>
+          <text class="rule-t">箱子后面是墙或另一个箱子就推不动，先绕开再推</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">3</text>
+          <text class="rule-t">推进死角只能撤销重来；一次连续通关的步数越少排名越前</text>
+        </view>
+      </view>
+      <view class="foot foot-right">通关闭环自动存档 · 榜按「通关数 + 总步数」</view>
+    </view>
+  </view>
+</view>

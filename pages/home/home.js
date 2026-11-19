@@ -145,6 +145,34 @@ const SUDOKU_SHAPE = SUDOKU_DEMO.map(function (v, i) {
   };
 });
 
+// 泡泡龙：六边形排布的一小团泡泡（圆的，靠 pv-bub 的圆角）
+const BUBBLE_SHAPE = [
+  { x: 1, y: 0, cls: 'pv-bub pv-bub-a' },
+  { x: 0, y: 1, cls: 'pv-bub pv-bub-b' },
+  { x: 1, y: 1, cls: 'pv-bub pv-bub-c' },
+  { x: 2, y: 1, cls: 'pv-bub pv-bub-d' },
+  { x: 1, y: 2, cls: 'pv-bub pv-bub-b' },
+];
+
+// 跑酷：小人 + 两根尖刺 + 一颗金币
+const RUNNER_SHAPE = [
+  { x: 0, y: 2, cls: 'pv-run-spike' },
+  { x: 2, y: 2, cls: 'pv-run-spike' },
+  { x: 1, y: 1, cls: 'pv-run-hero' },
+  { x: 3, y: 0, cls: 'pv-run-coin' },
+];
+
+// 推箱子：一面墙、一个箱子、一个目标点、一个小人
+const SOKOBAN_SHAPE = [
+  { x: 0, y: 0, cls: 'pv-sk pv-sk-wall' },
+  { x: 1, y: 0, cls: 'pv-sk pv-sk-wall' },
+  { x: 2, y: 0, cls: 'pv-sk pv-sk-wall' },
+  { x: 3, y: 0, cls: 'pv-sk pv-sk-wall' },
+  { x: 2, y: 2, cls: 'pv-sk pv-sk-box' },
+  { x: 3, y: 2, cls: 'pv-sk pv-sk-goal' },
+  { x: 2, y: 1, cls: 'pv-sk pv-sk-me' },
+];
+
 // 每个游戏在列表里的位置只由这份表决定；预览图案的列数 / 行数也一起登记
 const SHAPES = {
   tetris: [TETRIS_SHAPE, 4, 3],
@@ -159,6 +187,9 @@ const SHAPES = {
   jump: [JUMP_SHAPE, 3, 3],
   breakout: [BREAK_SHAPE, 4, 3],
   sudoku: [SUDOKU_SHAPE, 4, 4],
+  bubble: [BUBBLE_SHAPE, 3, 3],
+  runner: [RUNNER_SHAPE, 4, 3],
+  sokoban: [SOKOBAN_SHAPE, 4, 3],
 };
 
 function layout(shape, cols, rows, block) {
@@ -308,6 +339,36 @@ const GAME_DEFS = [
     path: '/pages/sudoku/index/index',
     chips: ['4×4', '6×6', '9×9', '地狱 18 提示', '用时榜'],
   },
+  {
+    key: 'bubble',
+    name: '泡泡龙',
+    acc: '#f472b6',
+    badge: '10 × 14',
+    desc: '瞄准发射，三颗同色连在一起就消；打空整屏进下一关，压到红线结束。',
+    tag: '3 种模式',
+    path: '/pages/bubble/index/index',
+    chips: ['5/6/7 色', '隔几发顶一行', '悬空掉落', '分数榜'],
+  },
+  {
+    key: 'runner',
+    name: '跑酷',
+    acc: '#34d399',
+    badge: '3 档',
+    desc: '自动向前跑，点一下跳、再点一下二段跳，横杆压下来就滑铲。',
+    tag: '分数榜',
+    path: '/pages/runner/index/index',
+    chips: ['慢跑 / 标准 / 极速', '二段跳', '滑铲', '越跑越快'],
+  },
+  {
+    key: 'sokoban',
+    name: '推箱子',
+    acc: '#d97706',
+    badge: '30 关',
+    desc: '只能推、不能拉，把每个箱子都推上目标点；三档各 10 关。',
+    tag: '进度榜',
+    path: '/pages/sokoban/index/index',
+    chips: ['2 箱', '3 箱', '4 箱', '撤销 / 重来', '通关数榜'],
+  },
 ];
 
 // 小预览尺寸也一并留着（列表行太矮放不下图案，但尺寸字段有测试与后续复用），大预览给右侧详情栏
@@ -402,7 +463,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '游戏厅：十二个小游戏，打砖块、数独、扫雷都上了',
+      title: '游戏厅：十五个小游戏，泡泡龙、跑酷、推箱子都上了',
       path: '/pages/home/home',
     };
   },

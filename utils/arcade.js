@@ -1,4 +1,4 @@
-// 街机类游戏（扫雷 / 迷宫 / 连连看 / 打砖块 / 数独）的注册表。
+// 街机类游戏（扫雷 / 迷宫 / 连连看 / 打砖块 / 数独 / 泡泡龙 / 跑酷 / 推箱子）的注册表。
 //
 // 每个游戏有自己的一套页面：难度页 pages/<game>/index、对局页 pages/<game>/game、
 // 榜单页 pages/<game>/rank，以及自己的一张排行表（见 arcadeRank.js / breakoutRank.js）。
@@ -10,6 +10,9 @@ const Maze = require('./maze.js');
 const Link = require('./linklink.js');
 const Break = require('./breakout.js');
 const Sudoku = require('./sudoku.js');
+const Bubble = require('./bubble.js');
+const Runner = require('./runner.js');
+const Sokoban = require('./sokoban.js');
 
 const GAMES = {
   minesweeper: {
@@ -69,9 +72,45 @@ const GAMES = {
     path: '/pages/sudoku/index/index',
     tip: '每行、每列、每宫都不重复',
   },
+  bubble: {
+    key: 'bubble',
+    name: '泡泡龙',
+    short: 'BUBBLE',
+    accent: 'pink',
+    unit: '分数',
+    modes: Bubble.MODES,
+    order: Bubble.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/bubble/index/index',
+    tip: '三颗同色连在一起就消',
+  },
+  runner: {
+    key: 'runner',
+    name: '跑酷',
+    short: 'RUNNER',
+    accent: 'mint',
+    unit: '分数',
+    modes: Runner.MODES,
+    order: Runner.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/runner/index/index',
+    tip: '横杆要滑铲，尖刺要跳',
+  },
+  sokoban: {
+    key: 'sokoban',
+    name: '推箱子',
+    short: 'SOKOBAN',
+    accent: 'amber',
+    unit: '通关',
+    modes: Sokoban.PACKS,
+    order: Sokoban.MODE_ORDER,
+    defaultMode: 'easy',
+    path: '/pages/sokoban/index/index',
+    tip: '只能推、不能拉',
+  },
 };
 
-const GAME_ORDER = ['minesweeper', 'maze', 'linklink', 'breakout', 'sudoku'];
+const GAME_ORDER = ['minesweeper', 'maze', 'linklink', 'breakout', 'sudoku', 'bubble', 'runner', 'sokoban'];
 
 function gameOf(game) {
   return GAMES[game] || null;

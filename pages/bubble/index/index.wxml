@@ -1,0 +1,81 @@
+<view class="page bb {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goHome">← 游戏中心</view>
+  </view>
+
+  <view class="row">
+    <view class="col-left">
+      <text class="eyebrow">BUBBLE · 3 档</text>
+      <text class="title">泡泡龙</text>
+      <text class="sub">瞄准发射，三颗同色连在一起就消；打空整屏进入下一关。</text>
+
+      <view class="best-card">
+        <view class="best-item">
+          <text class="best-label">本机最高分</text>
+          <text class="best-value">{{bestScore}}</text>
+        </view>
+        <view class="best-split"></view>
+        <view class="best-item">
+          <text class="best-label">最远关卡</text>
+          <text class="best-value best-small">{{bestLevel}}</text>
+        </view>
+        <text class="best-tag">{{modeLabel}}</text>
+      </view>
+
+      <view class="demo">
+        <view
+          class="demo-bub"
+          wx:for="{{demo}}"
+          wx:key="i"
+          style="left:{{item.l}}px;top:{{item.t}}px;background:{{item.hex}};"
+        ></view>
+      </view>
+
+      <view class="actions">
+        <view class="start-btn" hover-class="start-hover" bindtap="startGame">开始发射</view>
+        <view class="rank-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
+      </view>
+      <view class="foot">三颗同色即消 · 悬空整片掉落 · 压到红线结束</view>
+    </view>
+
+    <view class="col-right">
+      <view class="section-label">选择难度</view>
+      <view class="modes">
+        <view
+          class="mode-card {{mode === item.key ? 'mode-card-on' : ''}}"
+          wx:for="{{modes}}"
+          wx:key="key"
+          data-mode="{{item.key}}"
+          bindtap="pickMode"
+        >
+          <view class="mode-head">
+            <text class="mode-name">{{item.name}}</text>
+            <text class="mode-badge">{{item.badge}}</text>
+          </view>
+          <text class="mode-desc">{{item.desc}}</text>
+          <text class="mode-meta">{{item.meta}}</text>
+        </view>
+      </view>
+
+      <view class="section-label">计分规则</view>
+      <view class="rules">
+        <view class="rule">
+          <text class="rule-k">1</text>
+          <text class="rule-t">每消一颗 +10 分，一次 5 颗起额外加 20 / 50 分</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">2</text>
+          <text class="rule-t">消完会断掉连接的泡泡整片掉落，每颗 +20 分</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">3</text>
+          <text class="rule-t">打空整屏 +300 分进下一关；每隔几发顶部顶下一行</text>
+        </view>
+      </view>
+      <view class="foot foot-right">被顶到红线以下即结束 · 分数高者在前</view>
+    </view>
+  </view>
+</view>
