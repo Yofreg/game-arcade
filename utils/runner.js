@@ -21,8 +21,10 @@ const STAND_H = 52;
 const SLIDE_H = 28;
 
 const GRAVITY = 2800;
-const JUMP_V = 980;
-const JUMP2_V = 840;
+// 一级跳峰值约 132（原来 171，人飘在半空、障碍在脚下一闪而过），二段再补 87。
+// 压低后起跳落点更实、节奏更快；过木箱的安全起跳窗口还有 100 来像素，不至于卡手。
+const JUMP_V = 860;
+const JUMP2_V = 700;
 const SLIDE_MS = 620;
 
 // 障碍从多远处生成（比画面宽一截，进画面前就已经在列表里）

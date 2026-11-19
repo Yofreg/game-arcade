@@ -22,13 +22,6 @@
   gap: 8px;
 }
 
-/* 跑酷只有两个字要按，按键收窄一点：跑道宽一档，障碍进屏到眼前能多出四分之一反应时间 */
-.dock {
-  flex: 0 0 15%;
-  max-width: 104px;
-  min-width: 66px;
-}
-
 .stage {
   position: relative;
   display: flex;
@@ -38,9 +31,9 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #0a121c;
-  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.1), 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 
 .track {
@@ -61,6 +54,19 @@
   transform: translateX(-50%);
 }
 
+/* 左下角的操作提示，只在画布好了以后露一下，不挡跑道中间 */
+.stage-hint {
+  position: absolute;
+  bottom: 7px;
+  left: 9px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 14, 24, 0.5);
+  color: rgba(203, 218, 240, 0.62);
+  font-size: 9px;
+  letter-spacing: 0.4px;
+}
+
 .stage-tip {
   position: absolute;
   top: 50%;
@@ -73,41 +79,101 @@
   font-size: 12px;
 }
 
-/* 跳 / 滑 两个大按键：比小按钮更好点，手上出汗也不会按空 */
-.big-key {
+/* ---------- 右侧操作区：跳 / 滑 上下两个大键 ---------- */
+
+/* 按钮都挪到右手边，跑道整块腾到左边，视野宽了约两成 */
+.pad {
   display: flex;
-  flex: 1;
-  align-items: center;
+  flex: 0 0 25%;
+  max-width: 150px;
+  min-width: 96px;
   flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+}
+
+.pad-key {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding: 6px 0;
-  border: 1px solid rgba(52, 211, 153, 0.4);
-  border-radius: 12px;
-  background: rgba(52, 211, 153, 0.14);
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 16px;
 }
 
-.big-key-amber {
-  border-color: rgba(251, 191, 36, 0.4);
-  background: rgba(251, 191, 36, 0.14);
+.pad-key-hover {
+  transform: scale(0.97);
+  filter: brightness(1.22);
 }
 
-.big-key-hover {
-  background: rgba(52, 211, 153, 0.26);
-}
-
-.big-key-g {
-  color: #e9fff7;
-  font-size: 20px;
+/* 底色右侧一枚超大箭头，只做装饰，不抢文字 */
+.pad-ghost {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  color: rgba(255, 255, 255, 0.075);
+  font-size: 44px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1;
+  transform: translateY(-50%);
 }
 
-.big-key-amber .big-key-g {
-  color: #fff7e6;
+.pad-label {
+  position: relative;
+  color: #f0fff9;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  line-height: 1.1;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
-.big-key-c {
-  margin-top: 2px;
-  color: #8fa6a0;
+.pad-sub {
+  position: relative;
+  margin-top: 4px;
+  color: rgba(226, 245, 238, 0.62);
   font-size: 9px;
+  letter-spacing: 0.6px;
+}
+
+/* 跳：薄荷绿 */
+.pad-jump {
+  border: 1px solid rgba(52, 211, 153, 0.44);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(52, 211, 153, 0.34), rgba(52, 211, 153, 0.1) 70%),
+    linear-gradient(180deg, rgba(16, 58, 46, 0.9), rgba(10, 30, 26, 0.92));
+  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.34), 0 4px 0 rgba(6, 40, 32, 0.72);
+}
+
+/* 滑：琥珀 */
+.pad-slide {
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(251, 191, 36, 0.32), rgba(251, 191, 36, 0.09) 70%),
+    linear-gradient(180deg, rgba(58, 44, 12, 0.9), rgba(32, 24, 8, 0.92));
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.3), 0 4px 0 rgba(38, 27, 6, 0.72);
+}
+
+.pad-slide .pad-label {
+  color: #fff8e7;
+}
+
+.pad-slide .pad-sub {
+  color: rgba(253, 230, 138, 0.6);
+}
+
+.pad-row {
+  display: flex;
+  flex: 0 0 28px;
+  gap: 6px;
+}
+
+.pad-row .mini-btn {
+  flex: 1;
+  height: 28px;
+  font-size: 11px;
+  letter-spacing: 0;
 }

@@ -138,7 +138,7 @@ Page({
     });
   },
 
-  // 世界高固定 300（地面在 280），按高度定缩放，宽度自然铺满
+  // 世界高固定 300（地面在 236），按高度定缩放，宽度自然铺满
   layout(stageW, stageH) {
     this.scale = stageH / Runner.WORLD_H;
     this.boardW = Math.round(stageW);
@@ -303,6 +303,16 @@ Page({
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, viewW, Runner.WORLD_H);
 
+    // 天上几颗暗星：视差最慢，压一压上半部分大片纯色
+    const starOff = (s.dist * 0.08) % 420;
+    ctx.fillStyle = 'rgba(186, 230, 255, 0.2)';
+    for (let i = 0; i < 16; i++) {
+      const sx = (((i * 97 + 31 - starOff) % 420) + 420) % 420;
+      if (sx > viewW) continue;
+      const sy = 16 + ((i * 53) % 118);
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+
     // 远景山丘：视差 0.25
     const off1 = (s.dist * 0.25) % 320;
     ctx.fillStyle = 'rgba(45, 212, 191, 0.09)';
@@ -329,8 +339,12 @@ Page({
       ctx.fill();
     }
 
-    // 地面
-    ctx.fillStyle = 'rgba(11, 24, 26, 0.95)';
+    // 地面：上亮下暗的一层土，别整块死黑
+    const soil = ctx.createLinearGradient(0, Runner.GROUND_Y, 0, Runner.WORLD_H);
+    soil.addColorStop(0, '#12312b');
+    soil.addColorStop(0.35, '#0d2020');
+    soil.addColorStop(1, '#070c10');
+    ctx.fillStyle = soil;
     ctx.fillRect(0, Runner.GROUND_Y, viewW, Runner.WORLD_H - Runner.GROUND_Y);
     ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
     ctx.lineWidth = 2;
@@ -397,8 +411,12 @@ Page({
     }
 
     if (o.type === 'bar') {
-      // 横杆 + 两侧吊杆，明确「从下面钻过去」
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+      // 横杆 + 两根吊绳（越往上越淡，像从画外垂下来）
+      const rope = ctx.createLinearGradient(0, 0, 0, top);
+      rope.addColorStop(0, 'rgba(148, 163, 184, 0.04)');
+      rope.addColorStop(0.7, 'rgba(148, 163, 184, 0.22)');
+      rope.addColorStop(1, 'rgba(148, 163, 184, 0.38)');
+      ctx.fillStyle = rope;
       ctx.fillRect(o.x + 6, 0, 3, top);
       ctx.fillRect(o.x + o.w - 9, 0, 3, top);
       roundRect(ctx, o.x, top, o.w, o.h, 6);

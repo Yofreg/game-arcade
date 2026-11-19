@@ -29,28 +29,30 @@
   </view>
 
   <view class="main">
-    <view class="dock dock-left">
-      <view class="big-key" hover-class="big-key-hover" bindtap="jump">
-        <text class="big-key-g">跳</text>
-        <text class="big-key-c">点一下 / 二段</text>
-      </view>
-      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
-    </view>
-
     <view class="stage" catchtouchstart="onTouchStart" catchtouchend="onTouchEnd">
       <canvas type="2d" id="track" class="track" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
       <view class="flash" wx:if="{{flashText}}">{{flashText}}</view>
+      <view class="stage-hint" wx:if="{{canvasReady && !dlgOpen}}">点跑道跳 · 往下划滑铲</view>
       <view class="stage-tip" wx:if="{{!canvasReady}}">
         <text class="stage-tip-t">跑道准备中…</text>
       </view>
     </view>
 
-    <view class="dock dock-right">
-      <view class="big-key big-key-amber" hover-class="big-key-hover" bindtap="slide">
-        <text class="big-key-g">滑</text>
-        <text class="big-key-c">钻过横杆</text>
+    <view class="pad">
+      <view class="pad-key pad-jump" hover-class="pad-key-hover" hover-stay-time="50" bindtap="jump">
+        <text class="pad-ghost">↑</text>
+        <text class="pad-label">跳</text>
+        <text class="pad-sub">点两下 = 二段</text>
       </view>
-      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
+      <view class="pad-key pad-slide" hover-class="pad-key-hover" hover-stay-time="50" bindtap="slide">
+        <text class="pad-ghost">↓</text>
+        <text class="pad-label">滑</text>
+        <text class="pad-sub">钻过横杆</text>
+      </view>
+      <view class="pad-row">
+        <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+        <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
+      </view>
     </view>
   </view>
 

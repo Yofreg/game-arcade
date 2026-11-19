@@ -510,7 +510,7 @@
     },
     {
       "path": "pages/runner/game/game.js",
-      "sha256": "4d4402b2f34d256e505e2c35f38bcc7f7b964f7998e6bd3e992a30200b206f25"
+      "sha256": "da66b4dd69c567b09969da7d9f8dfcbecc21940f4a310b457408f39eec707829"
     },
     {
       "path": "pages/runner/game/game.json",
@@ -518,11 +518,11 @@
     },
     {
       "path": "pages/runner/game/game.wxml",
-      "sha256": "7ccd72cd9087d9ca68b94978dcc54c4a3049160fab926b7880c4b93f3d8176e3"
+      "sha256": "d9a5bbb4979af14cb02affb65c1ff38742485cb4322e904666b207e38c560255"
     },
     {
       "path": "pages/runner/game/game.wxss",
-      "sha256": "914d4380cec2f6b9a13c02c956708dc9c241119b8391685b62bf45bc60c4618a"
+      "sha256": "69ed68cf478c04d6a222bd1f8b4c684d11ccf9e2d004d1c2623669cc7fd7186f"
     },
     {
       "path": "pages/runner/index/index.js",
@@ -630,11 +630,11 @@
     },
     {
       "path": "pages/sokoban/game/game.wxml",
-      "sha256": "265420e34aa22db2312a9b4cd44373714bb0462f4a2f3c1817e36174d4722025"
+      "sha256": "b2e158216487d0c4eb71dc6e2cee43e670320014f532c0d6ae95edd77d52cb76"
     },
     {
       "path": "pages/sokoban/game/game.wxss",
-      "sha256": "12d7ded84fee1d91d150e20122e83cbd37347e99e2cc700cf6271a96c9da1b65"
+      "sha256": "e4e37d0a8fa48c960822cfd43d8c9b1a864fefd094db009be0db65702d640d83"
     },
     {
       "path": "pages/sokoban/index/index.js",
@@ -846,7 +846,7 @@
     },
     {
       "path": "utils/runner.js",
-      "sha256": "5d1f10a15e34256a2faae92dd69cf34c4a1f342c18c9cc7dfa8192cc2c0ac883"
+      "sha256": "769b30563b73cfc4df951d3df494bb96fff7382437745c61ebab53b711b84c97"
     },
     {
       "path": "utils/safe.js",

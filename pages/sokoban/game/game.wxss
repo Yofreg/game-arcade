@@ -22,6 +22,34 @@
   gap: 8px;
 }
 
+/* 左边十字键：键放大了，dock 得跟着宽一档，不然四个键会挤出去 */
+.dock-left {
+  flex: 0 0 22%;
+  max-width: 152px;
+  min-width: 152px;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 底盘只包住十字键本身，撤销按钮拉满整列 */
+.dock-left .mini-btn {
+  width: 100%;
+}
+
+.dock-right {
+  flex: 0 0 16%;
+  max-width: 118px;
+  min-width: 100px;
+  gap: 7px;
+}
+
+/* 右侧辅助键：跟着主区高度均匀排开，比原来一排 34px 的小条好按 */
+.dock-right .mini-btn {
+  flex: 1 1 0;
+  max-height: 48px;
+  font-size: 12px;
+}
+
 .stage {
   position: relative;
   display: flex;
@@ -31,13 +59,19 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: 10px;
-  background: radial-gradient(120% 90% at 50% 0%, #171a2c 0%, #090b14 72%);
-  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.16);
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(56, 44, 20, 0.42) 0%, rgba(9, 11, 20, 0) 62%),
+    radial-gradient(120% 90% at 50% 0%, #171a2c 0%, #090b14 72%);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.16), 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 
+/* 棋盘自己是一块地台，和舞台背景拉开层次 */
 .board {
   position: relative;
+  border-radius: 8px;
+  background: rgba(11, 15, 26, 0.72);
+  box-shadow: 0 0 0 1px rgba(120, 140, 200, 0.16), 0 6px 18px rgba(0, 0, 0, 0.34);
 }
 
 /* 格子：地板留空，墙、目标点、箱子各一套 */
@@ -47,13 +81,24 @@
 }
 
 .tile-wall {
-  border-radius: 3px;
-  background: linear-gradient(180deg, #4b5674, #2b3247);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3c4661, #212738);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.35);
 }
 
+/* 墙砖之间一条暗缝，整片墙才不像一块塑料板 */
+.tile-wall::after {
+  position: absolute;
+  top: 50%;
+  right: 10%;
+  left: 10%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.26);
+  content: "";
+}
+
 .tile-goal {
-  border-radius: 3px;
+  border-radius: 4px;
   background: rgba(251, 191, 36, 0.06);
 }
 
@@ -70,16 +115,41 @@
 }
 
 .tile-box {
-  border-radius: 4px;
+  border-radius: 5px;
   background: linear-gradient(180deg, #fcd34d, #b45309);
-  box-shadow: inset 0 0 0 1px rgba(120, 53, 15, 0.75), inset 0 -3px 0 rgba(120, 53, 15, 0.35);
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 53, 15, 0.75),
+    inset 0 -3px 0 rgba(120, 53, 15, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.35);
   transform: scale(0.86);
+}
+
+/* 箱子上十字绑带，一眼看出这是个「能推的箱子」而不是一块色块 */
+.tile-box::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, transparent 47.5%, rgba(120, 53, 15, 0.42) 47.5%, rgba(120, 53, 15, 0.42) 52.5%, transparent 52.5%),
+    linear-gradient(180deg, transparent 47.5%, rgba(120, 53, 15, 0.42) 47.5%, rgba(120, 53, 15, 0.42) 52.5%, transparent 52.5%);
+  content: "";
 }
 
 /* 已经推上目标点的箱子：变成薄荷绿，一眼看出这颗搞定了 */
 .tile-box-on {
   background: linear-gradient(180deg, #6ee7b7, #0f9c72);
-  box-shadow: inset 0 0 0 1px rgba(4, 47, 34, 0.8), 0 0 8px rgba(52, 211, 153, 0.45);
+  box-shadow:
+    inset 0 0 0 1px rgba(4, 47, 34, 0.8),
+    0 0 8px rgba(52, 211, 153, 0.45);
+}
+
+.tile-box-on::after {
+  background:
+    linear-gradient(90deg, transparent 47.5%, rgba(4, 47, 34, 0.38) 47.5%, rgba(4, 47, 34, 0.38) 52.5%, transparent 52.5%),
+    linear-gradient(180deg, transparent 47.5%, rgba(4, 47, 34, 0.38) 47.5%, rgba(4, 47, 34, 0.38) 52.5%, transparent 52.5%);
 }
 
 /* 小人：单独一个元素，位置变化有过渡，走起来不突兀 */
@@ -88,7 +158,7 @@
   box-sizing: border-box;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 32%, #a5f3fc, #0ea5e9 70%);
-  box-shadow: 0 0 8px rgba(14, 165, 233, 0.6);
+  box-shadow: 0 0 8px rgba(14, 165, 233, 0.6), 0 2px 3px rgba(0, 0, 0, 0.45);
   transition: left 90ms linear, top 90ms linear;
 }
 
@@ -103,7 +173,20 @@
   content: "";
 }
 
-/* 方向键：十字排布 */
+/* ---------- 方向键 ---------- */
+
+/* 十字键下面垫一块内凹的底盘，四个键不再散在空气里 */
+.pad-shell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+  border: 1px solid rgba(251, 191, 36, 0.14);
+  border-radius: 18px;
+  background: rgba(22, 18, 9, 0.55);
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.08), inset 0 -6px 12px rgba(0, 0, 0, 0.3);
+}
+
 .dpad {
   display: flex;
   flex-direction: column;
@@ -116,28 +199,44 @@
   gap: 4px;
 }
 
+/* 键从 34×30 放到 40×38：横屏下盲按也不容易点空 */
 .key {
   display: flex;
+  width: 42px;
+  height: 42px;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 30px;
-  border: 1px solid rgba(251, 191, 36, 0.28);
-  border-radius: 8px;
-  background: rgba(28, 24, 14, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  border-radius: 11px;
+  background: linear-gradient(180deg, #3b3013, #201907);
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.24), 0 3px 0 rgba(8, 6, 2, 0.8);
   color: #fcd34d;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1;
 }
 
 .key-hover {
-  background: rgba(251, 191, 36, 0.22);
+  border-color: rgba(253, 230, 138, 0.6);
+  background: linear-gradient(180deg, #6b5620, #3a2d0c);
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.3), 0 1px 0 rgba(8, 6, 2, 0.8);
+  transform: translateY(2px);
 }
 
 /* 十字中心留空，别让四个键挤成一坨 */
+/* 中间那格压窄，四个键靠拢成一个十字，而不是四颗独立的按钮 */
 .key-mid {
+  width: 14px;
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
+}
+
+/* 撤销最常用，跟着琥珀色醒目一档 */
+.mini-btn-amber {
+  height: 36px;
+  border-color: rgba(251, 191, 36, 0.42);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.18), rgba(251, 191, 36, 0.06));
+  color: #fcd34d;
 }
 
 .stage-tip {
@@ -150,4 +249,20 @@
 .stage-tip-t {
   color: #7f8fae;
   font-size: 12px;
+}
+
+/* 窄屏（568 一类）：键再收一点，棋盘才能多留出两列 */
+.game-narrow .dock-left {
+  flex: 0 0 130px;
+  min-width: 130px;
+}
+
+.game-narrow .key {
+  width: 38px;
+  height: 38px;
+  font-size: 13px;
+}
+
+.game-narrow .dock-right .mini-btn {
+  font-size: 11px;
 }

@@ -25,20 +25,22 @@
 
   <view class="main">
     <view class="dock dock-left">
-      <view class="dpad">
-        <view class="dpad-row">
-          <view class="key" hover-class="key-hover" data-dir="up" bindtap="pressKey">↑</view>
-        </view>
-        <view class="dpad-row">
-          <view class="key" hover-class="key-hover" data-dir="left" bindtap="pressKey">←</view>
-          <view class="key key-mid"></view>
-          <view class="key" hover-class="key-hover" data-dir="right" bindtap="pressKey">→</view>
-        </view>
-        <view class="dpad-row">
-          <view class="key" hover-class="key-hover" data-dir="down" bindtap="pressKey">↓</view>
+      <view class="pad-shell">
+        <view class="dpad">
+          <view class="dpad-row">
+            <view class="key" hover-class="key-hover" hover-stay-time="40" data-dir="up" bindtap="pressKey">▲</view>
+          </view>
+          <view class="dpad-row">
+            <view class="key" hover-class="key-hover" hover-stay-time="40" data-dir="left" bindtap="pressKey">◀</view>
+            <view class="key key-mid"></view>
+            <view class="key" hover-class="key-hover" hover-stay-time="40" data-dir="right" bindtap="pressKey">▶</view>
+          </view>
+          <view class="dpad-row">
+            <view class="key" hover-class="key-hover" hover-stay-time="40" data-dir="down" bindtap="pressKey">▼</view>
+          </view>
         </view>
       </view>
-      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="undo">撤销</view>
+      <view class="mini-btn mini-btn-amber" hover-class="mini-btn-hover" bindtap="undo">↺ 撤销</view>
     </view>
 
     <view class="stage" catchtouchstart="onTouchStart" catchtouchend="onTouchEnd">
@@ -60,9 +62,9 @@
     </view>
 
     <view class="dock dock-right">
-      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重来</view>
-      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="prevLevel">上一关</view>
-      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="nextLevel">下一关</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">⟳ 重来</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="prevLevel">‹ 上一关</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="nextLevel">下一关 ›</view>
       <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goRank">排行榜</view>
     </view>
   </view>
