@@ -3,11 +3,21 @@
 // 坐标系用「设计像素」：地面 y = 0，向上为正，所有物体的 y 都表示「底边离地多高」。
 // 画布高度 WORLD_H = 300，地面画在 GROUND_Y 那一行，页面按实际容器等比缩放。
 //
-// 三种障碍：
+// 三种障碍（撞上扣 1 格血，血扣光才结束）：
 //   spike 尖刺 h40 —— 跳过去
 //   block 木箱 h62 —— 跳过去（起跳要早一点）
 //   bar   横杆 底边离地 40、本身高 34 —— 站着会撞头，必须滑铲（滑铲高度 28）
-// 金币在空中或地面上方，吃到 +10 分；跑过的距离每 20px 记 1 米。
+//
+// 四种拾取物：
+//   coin    小金币 +10 分
+//   bigcoin 大金币 +30 分
+//   heal    回 1 格血；满血时折成 50 分；仙人模式不刷这个
+//   shield  拾取后 5 秒无敌
+//
+// 生成按距离排程（不是按屏幕刷新）：
+//   小金币  每 1000 米一个窗口，窗口里随机 1~5 枚
+//   大金币  每 2000 米一个窗口，窗口里随机 1~2 枚
+//   回血 / 护盾  各自独立，两枚之间隔 2000~5000 米
 //
 // 所有函数都不碰 wx / DOM，纯状态进、纯状态出，可以在 node 里直接跑测试。
 
@@ -21,59 +31,98 @@ const STAND_H = 52;
 const SLIDE_H = 28;
 
 const GRAVITY = 2800;
-// 一级跳峰值约 132（原来 171，人飘在半空、障碍在脚下一闪而过），二段再补 87。
-// 压低后起跳落点更实、节奏更快；过木箱的安全起跳窗口还有 100 来像素，不至于卡手。
+// 一级跳峰值约 132，二段再补 87。压低以后起跳落点更实，节奏也更快。
 const JUMP_V = 860;
 const JUMP2_V = 700;
 const SLIDE_MS = 620;
 
-// 障碍从多远处生成（比画面宽一截，进画面前就已经在列表里）
+// 障碍 / 道具从多远处生成（比画面宽一截，进画面前就已经在列表里）
 const SPAWN_X = 940;
 const PX_PER_METER = 20;
+
 const COIN_SCORE = 10;
+const BIGCOIN_SCORE = 30;
+const HEAL_FULL_SCORE = 50;
+const SHIELD_MS = 5000;
+// 挨一下之后的无敌时间：不然贴着障碍的那几帧会连着扣光
+const HURT_GRACE_MS = 900;
+
+// 道具排程：窗口长度都按米算，生成位置再换算成像素
+const COIN_WINDOW_M = 1000;
+const BIG_WINDOW_M = 2000;
+const RARE_MIN_M = 2000;
+const RARE_MAX_M = 5000;
 
 const OBSTACLES = {
   spike: { w: 34, h: 40, y: 0 },
-  block: { w: 42, h: 62, y: 0 },
+  // 木箱从 42×62 收到 38×54：低速度档一次跳跃只飞 130px 出头，
+  // 障碍再宽一点，起跳窗口就窄到 150ms 以下了，新手反而最难跳。
+  block: { w: 38, h: 54, y: 0 },
   bar: { w: 96, h: 34, y: 40 },
 };
 
 const OBSTACLE_ORDER = ['spike', 'block', 'bar'];
 
+const PICKUPS = {
+  coin: { w: 22, h: 22 },
+  bigcoin: { w: 30, h: 30 },
+  heal: { w: 26, h: 26 },
+  shield: { w: 26, h: 26 },
+};
+
+const PICKUP_ORDER = ['coin', 'bigcoin', 'heal', 'shield'];
+
+// 道具离地高度：横杆顶在 74，所以最低也放到 80，免得和横杆叠在一起
+const PICKUP_Y = { low: 80, mid: 104, high: 128 };
+
 const MODES = {
-  slow: {
-    key: 'slow',
-    name: '慢跑',
-    badge: '0.8×',
-    label: '0.8×',
-    desc: '起步慢，障碍来得疏，适合先摸清跳跃手感。',
-    meta: '速度 300',
-    speed: 300,
-    ramp: 1.0,
+  novice: {
+    key: 'novice',
+    name: '新手',
+    badge: '240',
+    label: '240',
+    desc: '四格血，慢慢热身。',
+    meta: '速度 240 · 4 格血',
+    speed: 240,
+    lives: 4,
+    ramp: 0.6,
   },
   normal: {
     key: 'normal',
-    name: '标准',
-    badge: '1.0×',
-    label: '1.0×',
-    desc: '标准速度，越跑越快，跑到 400 米开始有点紧。',
-    meta: '速度 390',
-    speed: 390,
-    ramp: 1.0,
+    name: '普通',
+    badge: '300',
+    label: '300',
+    desc: '三格血，标准节奏。',
+    meta: '速度 300 · 3 格血',
+    speed: 300,
+    lives: 3,
+    ramp: 0.6,
   },
-  fast: {
-    key: 'fast',
-    name: '极速',
-    badge: '1.25×',
-    label: '1.25×',
-    desc: '一上来就快，障碍更密，反应慢半拍就撞上。',
-    meta: '速度 480',
-    speed: 480,
-    ramp: 1.2,
+  master: {
+    key: 'master',
+    name: '高手',
+    badge: '360',
+    label: '360',
+    desc: '两格血，越跑越快。',
+    meta: '速度 360 · 2 格血',
+    speed: 360,
+    lives: 2,
+    ramp: 0.5,
+  },
+  immortal: {
+    key: 'immortal',
+    name: '仙人',
+    badge: '420',
+    label: '420',
+    desc: '两格血，不刷回血。',
+    meta: '速度 420 · 2 格血 · 无回血',
+    speed: 420,
+    lives: 2,
+    ramp: 0.4,
   },
 };
 
-const MODE_ORDER = ['slow', 'normal', 'fast'];
+const MODE_ORDER = ['novice', 'normal', 'master', 'immortal'];
 
 function modeOf(mode) {
   return MODES[mode] || MODES.normal;
@@ -83,10 +132,32 @@ function playerHeight(state) {
   return state.player.sliding ? SLIDE_H : STAND_H;
 }
 
-// 速度随距离缓慢爬升：跑到 9000px（450 米）封顶 1.8 倍
+function isObstacle(o) {
+  return o.type === 'spike' || o.type === 'block' || o.type === 'bar';
+}
+
+function isPickup(o) {
+  return !isObstacle(o);
+}
+
+// 速度随距离缓慢爬升：跑到 9000px（450 米）封顶 1.5 倍
 function speedAt(state) {
-  const ramp = 1 + Math.min(0.8, (state.dist / 9000) * state.ramp);
+  const ramp = 1 + Math.min(0.5, (state.dist / 9000) * state.ramp);
   return state.speedBase * ramp;
+}
+
+function shieldLeft(state) {
+  const left = state.invincibleUntil - state.time;
+  return left > 0 ? left : 0;
+}
+
+function isShielded(state) {
+  return state.time < state.invincibleUntil;
+}
+
+// 挨打之后的一小段无敌，防止同一个障碍连着扣血
+function isGrace(state) {
+  return state.time < state.graceUntil;
 }
 
 function newGame(mode, rng) {
@@ -99,11 +170,24 @@ function newGame(mode, rng) {
     speed: m.speed,
     dist: 0,
     coins: 0,
+    bonus: 0,
     score: 0,
     time: 0,
+    lives: m.lives,
+    maxLives: m.lives,
+    invincibleUntil: 0,
+    graceUntil: 0,
+    hits: 0,
+    heals: 0,
+    shields: 0,
     obstacles: [],
+    coinPlan: [],
+    bigPlan: [],
+    coinWindowM: 0,
+    bigWindowM: 0,
+    nextHealAt: 0,
+    nextShieldAt: 0,
     nextSpawnAt: 460,
-    nextCoinAt: 320,
     lastType: '',
     over: false,
     overReason: '',
@@ -120,6 +204,15 @@ function newGame(mode, rng) {
     },
   };
   state.speed = speedAt(state);
+
+  // 第一枚回血 / 护盾提前一点，别让玩家跑了半分钟还没见过道具；
+  // 之后严格按 2000~5000 米一枚的间隔刷。
+  state.nextHealAt = (260 + random() * 340) * PX_PER_METER;
+  state.nextShieldAt = (320 + random() * 380) * PX_PER_METER;
+  if (m.key === 'immortal') state.nextHealAt = Infinity;
+
+  planCoins(state, random);
+  planBig(state, random);
   return state;
 }
 
@@ -159,7 +252,7 @@ function slide(state) {
   return true;
 }
 
-// ---------- 生成 ----------
+// ---------- 障碍生成 ----------
 
 function pickType(rng, lastType) {
   const roll = rng();
@@ -184,26 +277,83 @@ function spawnObstacle(state, type, rng) {
     h: def.h,
     scored: false,
   });
-  // 间距按「当前速度 × 时间」算：横杆后面留更长的缓冲，滑铲完还来得及跳
-  let gap = state.speed * (0.68 + random() * 0.5);
-  if (type === 'bar') gap *= 1.28;
+  // 间距按「当前速度 × 时间」算：慢速档一秒只跑 240px，间距不能再按老口径压，
+  // 否则一次跳跃的落点就叠在下一个障碍上。最紧也留 0.95 秒，跳完还站得稳。
+  let gap = state.speed * (0.95 + random() * 0.55);
+  if (type === 'bar') gap *= 1.22;
   state.nextSpawnAt = state.dist + gap;
   state.lastType = type;
 }
 
-function spawnCoin(state, rng) {
+// ---------- 道具排程 ----------
+
+// 每 1000 米开一个窗口，窗口里随机 1~5 枚小金币
+function planCoins(state, rng) {
+  const n = 1 + Math.floor(rng() * 5);
+  const from = state.coinWindowM;
+  const opening = from === 0;
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    // 开局第一枚压在前四分之一，免得要跑大半分钟才见到第一枚
+    const t = opening && i === 0 ? rng() * 0.25 : (i + rng()) / n;
+    list.push(Math.round((from + t * COIN_WINDOW_M) * PX_PER_METER));
+  }
+  list.sort(function (a, b) {
+    return a - b;
+  });
+  for (let i = 0; i < list.length; i++) {
+    state.coinPlan.push({ at: list[i], type: 'coin' });
+  }
+  state.coinWindowM = from + COIN_WINDOW_M;
+}
+
+// 每 2000 米开一个窗口，窗口里随机 1~2 枚大金币
+function planBig(state, rng) {
+  const n = 1 + Math.floor(rng() * 2);
+  const from = state.bigWindowM;
+  const opening = from === 0;
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const t = opening && i === 0 ? rng() * 0.2 : (i + rng()) / n;
+    list.push(Math.round((from + t * BIG_WINDOW_M) * PX_PER_METER));
+  }
+  list.sort(function (a, b) {
+    return a - b;
+  });
+  for (let i = 0; i < list.length; i++) {
+    state.bigPlan.push({ at: list[i], type: 'bigcoin' });
+  }
+  state.bigWindowM = from + BIG_WINDOW_M;
+}
+
+// 两枚稀有道具之间隔 2000~5000 米（回血和护盾各算各的）
+function rareGap(rng) {
+  return (RARE_MIN_M + rng() * (RARE_MAX_M - RARE_MIN_M)) * PX_PER_METER;
+}
+
+function pickupHeight(type, rng) {
+  if (type === 'bigcoin') return rng() < 0.5 ? PICKUP_Y.mid : PICKUP_Y.high;
+  if (type === 'coin') return rng() < 0.62 ? PICKUP_Y.low : PICKUP_Y.mid;
+  return PICKUP_Y.low;
+}
+
+function spawnPickup(state, type, rng) {
   const random = typeof rng === 'function' ? rng : state.rng;
-  const high = random() < 0.38;
+  const def = PICKUPS[type] || PICKUPS.coin;
   state.obstacles.push({
-    id: 'c' + state.nextCoinAt,
-    type: 'coin',
+    id: 'p' + type + Math.round(state.dist),
+    type: type,
     x: SPAWN_X,
-    y: high ? 128 : 62,
-    w: 22,
-    h: 22,
+    y: pickupHeight(type, random),
+    w: def.w,
+    h: def.h,
     scored: false,
   });
-  state.nextCoinAt = state.dist + state.speed * (0.55 + random() * 0.6);
+}
+
+// 兼容旧接口：等价于刷一枚小金币
+function spawnCoin(state, rng) {
+  spawnPickup(state, 'coin', rng);
 }
 
 // ---------- 主循环 ----------
@@ -224,6 +374,7 @@ function step(state, dtMs, rng) {
   const events = [];
   const dt = Math.max(0, Math.min(50, Number(dtMs) || 0)) / 1000;
   if (!dt) return events;
+  const random = typeof rng === 'function' ? rng : state.rng;
 
   const p = state.player;
   state.time += dt;
@@ -258,7 +409,7 @@ function step(state, dtMs, rng) {
   state.dist += state.speed * dt;
   state.speed = speedAt(state);
 
-  // 障碍左移
+  // 所有实体左移
   const list = state.obstacles;
   for (let i = list.length - 1; i >= 0; i--) {
     const o = list[i];
@@ -266,16 +417,34 @@ function step(state, dtMs, rng) {
     if (o.x + o.w < -60) list.splice(i, 1);
   }
 
-  // 生成
+  // 障碍：按距离生成
   if (state.dist >= state.nextSpawnAt) {
-    spawnObstacle(state, pickType(typeof rng === 'function' ? rng : state.rng, state.lastType), rng);
+    spawnObstacle(state, pickType(random, state.lastType), random);
     events.push({ type: 'spawn' });
   }
-  if (state.dist >= state.nextCoinAt) {
-    spawnCoin(state, rng);
+
+  // 道具：窗口用完就排下一个窗口
+  if (!state.coinPlan.length) planCoins(state, random);
+  while (state.coinPlan.length && state.dist >= state.coinPlan[0].at) {
+    spawnPickup(state, 'coin', random);
+    state.coinPlan.shift();
+  }
+  if (!state.bigPlan.length) planBig(state, random);
+  while (state.bigPlan.length && state.dist >= state.bigPlan[0].at) {
+    spawnPickup(state, 'bigcoin', random);
+    state.bigPlan.shift();
+  }
+  if (state.dist >= state.nextHealAt) {
+    spawnPickup(state, 'heal', random);
+    state.nextHealAt += rareGap(random);
+    if (state.mode === 'immortal') state.nextHealAt = Infinity;
+  }
+  if (state.dist >= state.nextShieldAt) {
+    spawnPickup(state, 'shield', random);
+    state.nextShieldAt += rareGap(random);
   }
 
-  // 碰撞与吃金币
+  // 碰撞与拾取
   const ph = playerHeight(state);
   const px = p.x;
   const py = p.y;
@@ -286,23 +455,54 @@ function step(state, dtMs, rng) {
     const overlapY = o.y < py + ph && o.y + o.h > py;
     if (!overlapY) continue;
 
-    if (o.type === 'coin') {
+    if (o.type === 'coin' || o.type === 'bigcoin') {
+      const add = o.type === 'bigcoin' ? BIGCOIN_SCORE : COIN_SCORE;
       list.splice(i, 1);
       state.coins++;
-      state.score += COIN_SCORE;
-      events.push({ type: 'coin', score: COIN_SCORE });
+      state.bonus += add;
+      events.push({ type: o.type, score: add });
       continue;
     }
-    state.over = true;
-    state.overReason = o.type;
-    state.hitAt = state.dist;
-    events.push({ type: 'over', reason: o.type });
-    break;
+
+    if (o.type === 'heal') {
+      list.splice(i, 1);
+      if (state.lives < state.maxLives) {
+        state.lives++;
+        state.heals++;
+        events.push({ type: 'heal', full: false, left: state.lives });
+      } else {
+        state.bonus += HEAL_FULL_SCORE;
+        events.push({ type: 'heal', full: true, score: HEAL_FULL_SCORE });
+      }
+      continue;
+    }
+
+    if (o.type === 'shield') {
+      list.splice(i, 1);
+      state.invincibleUntil = state.time + SHIELD_MS / 1000;
+      state.shields++;
+      events.push({ type: 'shield', ms: SHIELD_MS });
+      continue;
+    }
+
+    // 障碍：护盾期或挨打后的硬直期不扣血
+    if (isShielded(state) || isGrace(state)) continue;
+    state.lives -= 1;
+    state.hits++;
+    state.graceUntil = state.time + HURT_GRACE_MS / 1000;
+    events.push({ type: 'hurt', left: state.lives, reason: o.type });
+    if (state.lives <= 0) {
+      state.lives = 0;
+      state.over = true;
+      state.overReason = o.type;
+      state.hitAt = state.dist;
+      events.push({ type: 'over', reason: o.type });
+      break;
+    }
   }
 
-  // 距离分：每 20px 1 米
-  const meters = Math.floor(state.dist / PX_PER_METER);
-  state.score = meters + state.coins * COIN_SCORE;
+  // 距离分：每 20px 1 米，再加拾取分
+  state.score = Math.floor(state.dist / PX_PER_METER) + state.bonus;
 
   return events;
 }
@@ -319,7 +519,9 @@ function nextObstacle(state, type) {
   for (let i = 0; i < state.obstacles.length; i++) {
     const o = state.obstacles[i];
     if (o.x + o.w < PLAYER_X) continue;
-    if (type && o.type !== type) continue;
+    if (type) {
+      if (o.type !== type) continue;
+    } else if (!isObstacle(o)) continue;
     if (!best || o.x < best.x) best = o;
   }
   return best;
@@ -346,18 +548,39 @@ module.exports = {
   SPAWN_X: SPAWN_X,
   PX_PER_METER: PX_PER_METER,
   COIN_SCORE: COIN_SCORE,
+  BIGCOIN_SCORE: BIGCOIN_SCORE,
+  HEAL_FULL_SCORE: HEAL_FULL_SCORE,
+  SHIELD_MS: SHIELD_MS,
+  HURT_GRACE_MS: HURT_GRACE_MS,
+  COIN_WINDOW_M: COIN_WINDOW_M,
+  BIG_WINDOW_M: BIG_WINDOW_M,
+  RARE_MIN_M: RARE_MIN_M,
+  RARE_MAX_M: RARE_MAX_M,
   OBSTACLES: OBSTACLES,
   OBSTACLE_ORDER: OBSTACLE_ORDER,
+  PICKUPS: PICKUPS,
+  PICKUP_ORDER: PICKUP_ORDER,
+  PICKUP_Y: PICKUP_Y,
   MODES: MODES,
   MODE_ORDER: MODE_ORDER,
   modeOf: modeOf,
   playerHeight: playerHeight,
+  isObstacle: isObstacle,
+  isPickup: isPickup,
   speedAt: speedAt,
+  shieldLeft: shieldLeft,
+  isShielded: isShielded,
+  isGrace: isGrace,
   newGame: newGame,
   jump: jump,
   slide: slide,
   pickType: pickType,
   spawnObstacle: spawnObstacle,
+  planCoins: planCoins,
+  planBig: planBig,
+  rareGap: rareGap,
+  pickupHeight: pickupHeight,
+  spawnPickup: spawnPickup,
   spawnCoin: spawnCoin,
   step: step,
   meters: meters,

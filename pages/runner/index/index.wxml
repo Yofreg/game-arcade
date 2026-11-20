@@ -8,9 +8,9 @@
 
   <view class="row">
     <view class="col-left">
-      <text class="eyebrow">RUNNER · 3 档</text>
+      <text class="eyebrow">RUNNER · 4 档</text>
       <text class="title">跑酷</text>
-      <text class="sub">自动向前跑：点一下跳、空中再点一下二段跳，横杆压下来就滑铲。</text>
+      <text class="sub">自动向前跑：点一下跳、空中再点一下二段跳，横杆压下来就滑铲。带血条，撞一下掉一格。</text>
 
       <view class="best-card">
         <view class="best-item">
@@ -37,7 +37,7 @@
         <view class="start-btn" hover-class="start-hover" bindtap="startGame">开始奔跑</view>
         <view class="rank-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
       </view>
-      <view class="foot">撞到障碍即结束 · 每 20 像素 1 米，金币 +10 分</view>
+      <view class="foot">撞一下掉一格血 · 每 20 像素 1 米 · 金币 +10 分</view>
     </view>
 
     <view class="col-right">
@@ -71,10 +71,14 @@
         </view>
         <view class="rule">
           <text class="rule-k">3</text>
-          <text class="rule-t">跑得越远速度越快，分数 = 距离 + 金币 ×10</text>
+          <text class="rule-t">撞到障碍扣 1 格血，血扣光才结束</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">4</text>
+          <text class="rule-t">小金币 +10、大金币 +30、护盾 5 秒，回血补 1 格</text>
         </view>
       </view>
-      <view class="foot foot-right">撞上障碍即结算 · 分数高者在前</view>
+      <view class="foot foot-right">撞到扣血不结束 · 分数高者在前</view>
     </view>
   </view>
 </view>

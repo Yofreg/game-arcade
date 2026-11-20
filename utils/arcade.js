@@ -94,7 +94,7 @@ const GAMES = {
     order: Runner.MODE_ORDER,
     defaultMode: 'normal',
     path: '/pages/runner/index/index',
-    tip: '横杆要滑铲，尖刺要跳',
+    tip: '横杆要滑铲，尖刺要跳；撞一下掉一格血',
   },
   sokoban: {
     key: 'sokoban',

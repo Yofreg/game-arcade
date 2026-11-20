@@ -5,10 +5,17 @@
     <view class="tags">
       <text class="tag tag-mint">{{modeName}}</text>
       <text class="tag">{{speedText}} px/s</text>
+      <text class="tag tag-shield" wx:if="{{shieldOn}}">护盾 {{shieldText}}</text>
       <text class="tag" wx:if="{{paused}}">已暂停</text>
     </view>
 
     <view class="metrics">
+      <view class="metric">
+        <text class="m-k">血量</text>
+        <view class="life-row">
+          <view wx:for="{{lifeCells}}" wx:key="i" class="life-dot {{item.on ? 'life-dot-on' : ''}}"></view>
+        </view>
+      </view>
       <view class="metric">
         <text class="m-k">分数</text>
         <text class="m-v">{{score}}</text>
@@ -39,15 +46,17 @@
     </view>
 
     <view class="pad">
-      <view class="pad-key pad-jump" hover-class="pad-key-hover" hover-stay-time="50" bindtap="jump">
-        <text class="pad-ghost">↑</text>
-        <text class="pad-label">跳</text>
-        <text class="pad-sub">点两下 = 二段</text>
-      </view>
-      <view class="pad-key pad-slide" hover-class="pad-key-hover" hover-stay-time="50" bindtap="slide">
-        <text class="pad-ghost">↓</text>
-        <text class="pad-label">滑</text>
-        <text class="pad-sub">钻过横杆</text>
+      <view class="pad-pair">
+        <view class="pad-key pad-jump" hover-class="pad-key-hover" hover-stay-time="50" bindtap="jump">
+          <text class="pad-ghost">↑</text>
+          <text class="pad-label">跳</text>
+          <text class="pad-sub">点两下 = 二段</text>
+        </view>
+        <view class="pad-key pad-slide" hover-class="pad-key-hover" hover-stay-time="50" bindtap="slide">
+          <text class="pad-ghost">↓</text>
+          <text class="pad-label">滑</text>
+          <text class="pad-sub">钻过横杆</text>
+        </view>
       </view>
       <view class="pad-row">
         <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
@@ -73,7 +82,7 @@
   <view class="mask" wx:if="{{dlgOpen}}">
     <view class="dialog">
       <view class="dlg-head">
-        <text class="dlg-title">撞上了</text>
+        <text class="dlg-title">倒下了</text>
         <text class="dlg-badge dlg-badge-mint">{{modeName}}</text>
       </view>
       <view class="dlg-stats">

@@ -2,7 +2,7 @@
   <view class="head" style="padding-right:{{capRight}}px;">
     <view class="head-left">
       <text class="title">{{gameName}}排行榜</text>
-      <text class="sub">三档难度各自排名 · {{scoreName}}高者在前，同分看{{subName}}</text>
+      <text class="sub">{{tabs.length}} 档难度各自排名 · {{scoreName}}高者在前，同分看{{subName}}</text>
     </view>
     <view class="head-right">
       <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>

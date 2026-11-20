@@ -27,8 +27,15 @@ function saveBest(mode, record) {
   }
 }
 
-function roundRect(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
+// 血量格：摊成 {i, on} 数组，WXML 里直接 wx:for（带 key，避免整排重渲染）
+function lifeCells(lives, max) {
+  const out = [];
+  const n = Math.max(0, Math.floor(max) || 0);
+  for (let i = 0; i < n; i++) out.push({ i: i, on: i < lives ? 1 : 0 });
+  return out;
+}
+
+function roundRect(ctx, x, y, w, h, r) {  const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
   ctx.lineTo(x + w - radius, y);
@@ -46,12 +53,17 @@ Page({
   data: {
     capRight: 100,
     narrow: false,
-    modeName: '标准',
+    modeName: '普通',
     modeBadge: '1.0×',
     score: 0,
     meters: 0,
     coins: 0,
-    speedText: '390',
+    lives: 3,
+    maxLives: 3,
+    lifeCells: [1, 1, 1],
+    shieldOn: false,
+    shieldText: '',
+    speedText: '300',
     timeText: '00:00',
     paused: false,
     over: false,
@@ -63,6 +75,7 @@ Page({
     dlgScore: 0,
     dlgMeters: 0,
     dlgCoins: 0,
+    dlgHits: 0,
     dlgRank: '',
     dlgRankOn: false,
   },
@@ -87,6 +100,7 @@ Page({
     this.flashUntil = 0;
     this.lastHud = {};
     this.touchY = 0;
+    this.hurtAt = 0;
 
     this.setData({
       capRight: cap.padRight,
@@ -94,6 +108,9 @@ Page({
       modeName: info.name,
       modeBadge: info.badge,
       speedText: String(info.speed),
+      lives: info.lives,
+      maxLives: info.lives,
+      lifeCells: lifeCells(info.lives, info.lives),
       paused: false,
       over: false,
       dlgOpen: false,
@@ -190,11 +207,13 @@ Page({
 
   resetGame() {
     this.state = Runner.newGame(this.mode, Math.random);
+    const s = this.state;
     this.paused = false;
     this.over = false;
     this.lastTs = 0;
     this.hudAt = 0;
     this.flashUntil = 0;
+    this.hurtAt = 0;
     this.lastHud = {};
     this.setData({
       paused: false,
@@ -205,9 +224,14 @@ Page({
       score: 0,
       meters: 0,
       coins: 0,
+      lives: s.lives,
+      maxLives: s.maxLives,
+      lifeCells: lifeCells(s.lives, s.maxLives),
+      shieldOn: false,
+      shieldText: '',
       timeText: '00:00',
       flashText: '',
-      speedText: String(Math.round(this.state.speedBase)),
+      speedText: String(Math.round(s.speedBase)),
     });
   },
 
@@ -236,6 +260,15 @@ Page({
       const ev = events[i];
       if (ev.type === 'coin') {
         this.flash('+10');
+      } else if (ev.type === 'bigcoin') {
+        this.flash('大金币 +30');
+      } else if (ev.type === 'heal') {
+        this.flash(ev.full ? '满血 +50' : '回血 +1');
+      } else if (ev.type === 'shield') {
+        this.flash('护盾 5 秒');
+      } else if (ev.type === 'hurt') {
+        this.hurtAt = Date.now();
+        this.flash(ev.left > 0 ? '撞到 · 剩 ' + ev.left + ' 格' : '血量见底');
       } else if (ev.type === 'over') {
         this.finish();
       }
@@ -244,7 +277,7 @@ Page({
 
   flash(text) {
     this.flashText = text;
-    this.flashUntil = Date.now() + 600;
+    this.flashUntil = Date.now() + 700;
     this.setData({ flashText: text });
   },
 
@@ -264,6 +297,17 @@ Page({
     if (this.lastHud.coins !== s.coins) {
       this.lastHud.coins = s.coins;
       patch.coins = s.coins;
+    }
+    if (this.lastHud.lives !== s.lives) {
+      this.lastHud.lives = s.lives;
+      patch.lives = s.lives;
+      patch.lifeCells = lifeCells(s.lives, s.maxLives);
+    }
+    const boxLeft = Math.ceil(Runner.shieldLeft(s));
+    if (this.lastHud.shield !== boxLeft) {
+      this.lastHud.shield = boxLeft;
+      patch.shieldOn = boxLeft > 0;
+      patch.shieldText = boxLeft > 0 ? boxLeft + 's' : '';
     }
     const sp = Math.round(s.speed);
     if (this.lastHud.speed !== sp) {
@@ -371,6 +415,14 @@ Page({
     }
 
     this.drawPlayer();
+
+    // 挨打的那一下：画面边缘铺一层红，0.4 秒退掉
+    const hurtAge = this.hurtAt ? (Date.now() - this.hurtAt) / 1000 : 99;
+    if (hurtAge < 0.42) {
+      const a = 0.34 * (1 - hurtAge / 0.42);
+      ctx.fillStyle = 'rgba(248, 113, 113, ' + a.toFixed(3) + ')';
+      ctx.fillRect(0, 0, viewW, Runner.WORLD_H);
+    }
   },
 
   drawObstacle(o) {
@@ -378,18 +430,90 @@ Page({
     const ground = Runner.GROUND_Y;
     const top = ground - (o.y + o.h);
 
-    if (o.type === 'coin') {
+    if (o.type === 'coin' || o.type === 'bigcoin') {
       const cx = o.x + o.w / 2;
       const cy = ground - (o.y + o.h / 2);
+      const r = o.w / 2;
+      if (o.type === 'bigcoin') {
+        // 大金币：一圈光晕 + 双层金环 + 实心芯
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        const gg = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+        gg.addColorStop(0, '#fde68a');
+        gg.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = gg;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - 6, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(120, 53, 15, 0.5)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 3.4, 0, Math.PI * 2);
+        ctx.fillStyle = '#92400e';
+        ctx.fill();
+        return;
+      }
       ctx.beginPath();
-      ctx.arc(cx, cy, o.w / 2, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = '#fbbf24';
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(cx, cy, o.w / 2 - 4, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r - 4, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
       ctx.lineWidth = 2;
       ctx.stroke();
+      return;
+    }
+
+    if (o.type === 'heal') {
+      // 回血：绿底白十字，跟血条同一个色系
+      const cx = o.x + o.w / 2;
+      const cy = ground - (o.y + o.h / 2);
+      const r = o.w / 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.16)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      const gh = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+      gh.addColorStop(0, '#6ee7b7');
+      gh.addColorStop(1, '#059669');
+      ctx.fillStyle = gh;
+      ctx.fill();
+      ctx.fillStyle = '#f0fdf4';
+      ctx.fillRect(cx - 2.8, cy - r + 6, 5.6, (r - 6) * 2);
+      ctx.fillRect(cx - r + 6, cy - 2.8, (r - 6) * 2, 5.6);
+      return;
+    }
+
+    if (o.type === 'shield') {
+      // 护盾：蓝色泡泡里一枚盾牌
+      const cx = o.x + o.w / 2;
+      const cy = ground - (o.y + o.h / 2);
+      const r = o.w / 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r + 5);
+      ctx.lineTo(cx + r - 7, cy - r + 9);
+      ctx.lineTo(cx + r - 7, cy + 1);
+      ctx.quadraticCurveTo(cx + r - 7, cy + r - 6, cx, cy + r - 5);
+      ctx.quadraticCurveTo(cx - r + 7, cy + r - 6, cx - r + 7, cy + 1);
+      ctx.lineTo(cx - r + 7, cy - r + 9);
+      ctx.closePath();
+      ctx.fillStyle = '#bae6fd';
+      ctx.fill();
       return;
     }
 
@@ -472,6 +596,10 @@ Page({
     const y = Runner.GROUND_Y - p.y - h;
     const w = p.sliding ? Runner.PLAYER_W + 8 : Runner.PLAYER_W;
 
+    // 挨打后的硬直：人一闪一闪，提示「这会儿还在无敌」
+    const blink = Runner.isGrace(s) && Math.floor(s.time * 14) % 2 === 0;
+    ctx.globalAlpha = blink ? 0.34 : 1;
+
     // 拖影
     ctx.fillStyle = 'rgba(52, 211, 153, 0.16)';
     roundRect(ctx, x - 14, y + 6, w, h - 6, 10);
@@ -503,6 +631,22 @@ Page({
       ctx.lineTo(x + 8 + swing, y + h + 4);
       ctx.moveTo(x + w - 8, y + h);
       ctx.lineTo(x + w - 8 - swing, y + h + 4);
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = 1;
+
+    // 护盾：身体外面套一层淡蓝色泡泡
+    if (Runner.isShielded(s)) {
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const rr = Math.max(w, h) * 0.74;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.13)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.9)';
+      ctx.lineWidth = 2;
       ctx.stroke();
     }
   },
@@ -577,6 +721,7 @@ Page({
       dlgScore: s.score,
       dlgMeters: m,
       dlgCoins: s.coins,
+      dlgHits: s.hits,
       dlgRank: '',
       dlgRankOn: false,
     });

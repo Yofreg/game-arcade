@@ -206,7 +206,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "301d7b8b76b1233c57a8f737bf0484dd5d9810cd95412560bfb5ec8296f0191e"
+      "sha256": "782f7212fd25e48fb6765e178c706b9700eec94596e19218301cf99aac028857"
     },
     {
       "path": "pages/home/home.json",
@@ -510,7 +510,7 @@
     },
     {
       "path": "pages/runner/game/game.js",
-      "sha256": "da66b4dd69c567b09969da7d9f8dfcbecc21940f4a310b457408f39eec707829"
+      "sha256": "092606f8a1cb01952f2f7a73c4f89c99a9fa0b23009323ab7f664367ad82f7eb"
     },
     {
       "path": "pages/runner/game/game.json",
@@ -518,11 +518,11 @@
     },
     {
       "path": "pages/runner/game/game.wxml",
-      "sha256": "d9a5bbb4979af14cb02affb65c1ff38742485cb4322e904666b207e38c560255"
+      "sha256": "331b9a05ac691c707f7e228c28d65435c99019a5dede41ed7f77961d66223a69"
     },
     {
       "path": "pages/runner/game/game.wxss",
-      "sha256": "69ed68cf478c04d6a222bd1f8b4c684d11ccf9e2d004d1c2623669cc7fd7186f"
+      "sha256": "f0bb96db1e3247523daf384c8d319d9bb553b51865777158c1c5f1bd55db7845"
     },
     {
       "path": "pages/runner/index/index.js",
@@ -534,7 +534,7 @@
     },
     {
       "path": "pages/runner/index/index.wxml",
-      "sha256": "954ceeaf839d7e763430bb687d06b82e7eda5a77762d42d327ef0e8a16416609"
+      "sha256": "d8474ef7ce1031daffec9ab5c6e1a485cefde2b47387ba6caebba6f9c4b1a333"
     },
     {
       "path": "pages/runner/index/index.wxss",
@@ -550,7 +550,7 @@
     },
     {
       "path": "pages/runner/rank/rank.wxml",
-      "sha256": "010a8cc03d9ebb8cb28c0b3e15b6dd407e7e18269aefc0c16d509fe6cc68efcd"
+      "sha256": "6f76031b8804a8c887b04f53d078b4b999be5a6bb8b2cb6e0d0e20d8a6f31f6d"
     },
     {
       "path": "pages/runner/rank/rank.wxss",
@@ -766,7 +766,7 @@
     },
     {
       "path": "utils/arcade.js",
-      "sha256": "99ac70929afdbc611d4a5543efc4cab3176d2f70f215f3798d9558bfebc221fc"
+      "sha256": "c259f17751cb2fe3664ac0d48b2471949479c1044f3218ab12014e194e16dc78"
     },
     {
       "path": "utils/arcadeRank.js",
@@ -846,7 +846,7 @@
     },
     {
       "path": "utils/runner.js",
-      "sha256": "769b30563b73cfc4df951d3df494bb96fff7382437745c61ebab53b711b84c97"
+      "sha256": "9f725a3fa9a1ebca5329ef843d660101f298a48f083e55738b26159d5b08469a"
     },
     {
       "path": "utils/safe.js",

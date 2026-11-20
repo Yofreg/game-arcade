@@ -81,15 +81,24 @@
 
 /* ---------- 右侧操作区：跳 / 滑 上下两个大键 ---------- */
 
-/* 按钮都挪到右手边，跑道整块腾到左边，视野宽了约两成 */
+/* 按钮都挪到右手边，跑道整块腾到左边 */
 .pad {
   display: flex;
-  flex: 0 0 25%;
-  max-width: 150px;
-  min-width: 96px;
+  flex: 0 0 29%;
+  max-width: 206px;
+  min-width: 168px;
   flex-direction: column;
-  gap: 7px;
+  justify-content: center;
+  gap: 8px;
   min-height: 0;
+}
+
+/* 跳 / 滑 左右并排，右手一横排就是两个键 */
+.pad-pair {
+  display: flex;
+  flex: 0 0 auto;
+  height: 142px;
+  gap: 8px;
 }
 
 .pad-key {
@@ -99,7 +108,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 0;
+  min-width: 0;
   overflow: hidden;
   border-radius: 16px;
 }
@@ -109,13 +118,13 @@
   filter: brightness(1.22);
 }
 
-/* 底色右侧一枚超大箭头，只做装饰，不抢文字 */
+/* 底色右侧一枚超大的箭头，只做装饰，不抢文字 */
 .pad-ghost {
   position: absolute;
   top: 50%;
-  right: 5px;
+  right: 3px;
   color: rgba(255, 255, 255, 0.075);
-  font-size: 44px;
+  font-size: 34px;
   font-weight: 700;
   line-height: 1;
   transform: translateY(-50%);
@@ -124,19 +133,20 @@
 .pad-label {
   position: relative;
   color: #f0fff9;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
   line-height: 1.1;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 .pad-sub {
   position: relative;
-  margin-top: 4px;
+  margin-top: 5px;
   color: rgba(226, 245, 238, 0.62);
   font-size: 9px;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
 }
 
 /* 跳：薄荷绿 */
@@ -176,4 +186,56 @@
   height: 28px;
   font-size: 11px;
   letter-spacing: 0;
+}
+
+/* ---------- 血量格 ---------- */
+
+.life-row {
+  display: flex;
+  height: 18px;
+  align-items: center;
+  gap: 3px;
+}
+
+.life-dot {
+  width: 9px;
+  height: 13px;
+  border-radius: 3px;
+  background: rgba(120, 140, 200, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.26);
+}
+
+.life-dot-on {
+  background: linear-gradient(180deg, #6ee7b7, #0f9c72);
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.4), inset 0 1px 0 rgba(240, 255, 249, 0.5);
+}
+
+/* 护盾倒计时的小标签 */
+.tag-shield {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+/* 窄屏：两个键再收一点，但仍保持左右并排 */
+.game-narrow .pad {
+  flex: 0 0 176px;
+  min-width: 176px;
+}
+
+.game-narrow .pad-pair {
+  height: 126px;
+  gap: 7px;
+}
+
+.game-narrow .pad-label {
+  font-size: 21px;
+}
+
+.game-narrow .pad-sub {
+  font-size: 8px;
+  letter-spacing: 0;
+}
+
+.game-narrow .pad-ghost {
+  font-size: 28px;
 }
