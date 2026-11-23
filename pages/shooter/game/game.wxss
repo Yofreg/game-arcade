@@ -47,18 +47,18 @@
 
 /* 右侧仪表盘要塞两个面板 + 一排道具键 + 三个按钮，整体收紧 */
 .sc .dock {
-  gap: 5px;
+  gap: 4px;
 }
 
 .panel-tight {
-  padding: 6px 8px;
+  padding: 5px 8px;
 }
 
 /* 护甲格：亮着的用冰蓝，掉了的留个空槽 */
 .hp-row {
   display: flex;
   gap: 3px;
-  margin-top: 4px;
+  margin-top: 3px;
 }
 
 .hp-cell {
@@ -80,7 +80,7 @@
 .pip-row {
   display: flex;
   gap: 3px;
-  margin-top: 4px;
+  margin-top: 3px;
 }
 
 .pip {
@@ -149,12 +149,90 @@
   color: #4d5878;
 }
 
+/* 僚机：压成一行，省竖向空间；左右各占一点，等级用三颗小点 */
+.wing-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 9px;
+  background: rgba(24, 29, 52, 0.62);
+}
+
+.wing-k {
+  font-size: 9px;
+  color: #7d8bb0;
+  letter-spacing: 0.5px;
+}
+
+.wing-key {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wing-W {
+  color: #a78bfa;
+}
+
+.wing-Q {
+  color: #fb7185;
+}
+
+.wing-T {
+  color: #2dd4bf;
+}
+
+.wing-off {
+  color: #4d5878;
+}
+
+.wing-pips {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.wing-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(120, 140, 200, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.24);
+}
+
+.wing-pip-on {
+  background: rgba(226, 232, 240, 0.85);
+}
+
+.wing-pip-on-W {
+  background: #a78bfa;
+  box-shadow:
+    0 0 5px rgba(167, 139, 250, 0.6),
+    inset 0 0 0 1px rgba(245, 243, 255, 0.5);
+}
+
+.wing-pip-on-Q {
+  background: #fb7185;
+  box-shadow:
+    0 0 5px rgba(251, 113, 133, 0.6),
+    inset 0 0 0 1px rgba(255, 228, 230, 0.5);
+}
+
+.wing-pip-on-T {
+  background: #2dd4bf;
+  box-shadow:
+    0 0 5px rgba(45, 212, 191, 0.6),
+    inset 0 0 0 1px rgba(204, 251, 241, 0.5);
+}
+
 .item-hover {
   transform: scale(0.96);
 }
 
 .sc .mini-btn {
-  height: 28px;
+  height: 26px;
   font-size: 11px;
 }
 
@@ -178,4 +256,29 @@
 
 .game-narrow .item-num {
   font-size: 8px;
+}
+
+/* 窄屏：僚机行只留字母 + 三颗点 */
+.game-narrow .wing-row {
+  gap: 4px;
+  padding: 0 6px;
+  height: 20px;
+}
+
+.game-narrow .wing-k {
+  font-size: 8px;
+  letter-spacing: 0;
+}
+
+.game-narrow .wing-key {
+  font-size: 11px;
+}
+
+.game-narrow .wing-pip {
+  width: 5px;
+  height: 5px;
+}
+
+.game-narrow .mini-btn {
+  height: 24px;
 }

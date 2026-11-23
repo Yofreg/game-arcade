@@ -81,7 +81,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '星际射击：五档火力，能扛到第几架 BOSS？',
+      title: '星际射击：六档火力配僚机，能扛到第几架 BOSS？',
       path: '/pages/shooter/index/index',
     };
   },

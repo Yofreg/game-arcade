@@ -10,7 +10,7 @@
     <view class="col-left">
       <text class="eyebrow">SHOOTER · 3 档</text>
       <text class="title">星际射击</text>
-      <text class="sub">全屏拖动飞船，自动开火；击落敌机掉道具，撑到 BOSS 出场。火力最高五列。</text>
+      <text class="sub">全屏拖动飞船，自动开火；击落敌机掉道具和僚机，撑到 BOSS 出场。火力最高六列。</text>
 
       <view class="best-card">
         <view class="best-item">
@@ -70,19 +70,23 @@
         </view>
         <view class="rule">
           <text class="rule-k">2</text>
-          <text class="rule-t">P 加一列火力（上限 5）；X 回一血，H 护盾，S 清屏</text>
+          <text class="rule-t">P 加一列火力（上限 6）；X 回一血，H 护盾，S 清屏</text>
         </view>
         <view class="rule">
           <text class="rule-k">3</text>
-          <text class="rule-t">H / S 拾取后点右侧按钮手动放：护盾 10 秒、清屏全体 100 伤</text>
+          <text class="rule-t">僚机 W 激光 / Q 跟踪弹 / T 散弹，同类升级到 3 级</text>
         </view>
         <view class="rule">
           <text class="rule-k">4</text>
-          <text class="rule-t">四种道具吃到上限再吃，一律折 100 分</text>
+          <text class="rule-t">换僚机类型回到 1 级；受伤自动套 3 秒护盾</text>
         </view>
         <view class="rule">
           <text class="rule-k">5</text>
-          <text class="rule-t">1~5 级敌机 10~250 分；每 5 分钟一架 BOSS，打掉下一架更硬</text>
+          <text class="rule-t">H / S 点右侧按钮手动放；满级再吃一律折 100 分</text>
+        </view>
+        <view class="rule">
+          <text class="rule-k">6</text>
+          <text class="rule-t">1~5 级敌机 10~250 分；每 5 分钟一架 BOSS</text>
         </view>
       </view>
       <view class="foot foot-right">撞机 / 中弹各掉 1 格血 · 掉血也掉一列火力</view>

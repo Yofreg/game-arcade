@@ -46,6 +46,14 @@
         <text class="panel-sub">{{cols}} 列 · {{fireText}}</text>
       </view>
 
+      <view class="wing-row">
+        <text class="wing-k">僚机</text>
+        <text class="wing-key wing-{{wing || 'off'}}">{{wing || '无'}}</text>
+        <view class="wing-pips">
+          <view class="wing-pip {{item.on ? 'wing-pip-on wing-pip-on-' + wing : ''}}" wx:for="{{wingPips}}" wx:key="i"></view>
+        </view>
+      </view>
+
       <view class="item-row">
         <view class="item-btn {{shieldReady ? 'item-on-h' : 'item-off'}}" hover-class="item-hover" bindtap="fireShield">
           <text class="item-key">H</text>

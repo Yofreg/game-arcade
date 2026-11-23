@@ -1,17 +1,26 @@
-// 星际射击（Star Shooter）—— 全屏移动 + 五档火力 + 四道具 + 五级敌机 + Boss
+// 星际射击（Star Shooter）—— 全屏移动 + 六档火力 + 四道具 + 三僚机 + 五级敌机 + Boss
 //
 // 坐标沿用「设计像素」：世界高固定 300，宽度按容器比例算，y 向下为正。
 //
 // 火力：默认 1 列，每列每 0.25 秒打一发，单发 10 点伤害。
-//   1~2 列直线；3 列 ±15°；4 列 ±25°；5 列 ±35°。
-//   吃到 P 加一列（上限 5），挨打掉一列（下限 1）。
+//   1~2 列直线；3 列 ±15°；4 列中间两列直线（错开 8px）、外侧 ±20°；
+//   5 列 ±25°；6 列中间两列直线、外侧最宽 ±15°（总 30°）。
+//   吃到 P 加一列（上限 6），挨打掉一列（下限 1）。
+//
+// 受伤：每次掉血自动套 3 秒护盾（见 AUTO_SHIELD_MS）。
 //
 // 道具（击落敌机按概率掉，H / S 拾取后要手动放）：
-//   P 火力 +1 列，上限 5 列
+//   P 火力 +1 列，上限 6 列
 //   X 回 1 格血
 //   H 护盾，拾取后手动开，10 秒无敌，身上最多存 1 个
 //   S 清屏，清掉全部敌弹 + 对所有敌机 100 伤害，最多存 3 个
 // 四种道具统一：已经到上限还吃到，一律折成 FULL_SCORE 分（见 addDropScore）。
+//
+// 僚机（另一种掉落，随机出 W / Q / T，最高 3 级；换类型直接回到 1 级）：
+//   W 激光：每 2 秒一轮，1/2/3 级打 2/3/4 条竖直光柱，每条 60 伤害
+//   Q 跟踪弹：每 1.5 秒一轮，1/2/3 级发 2/4/6 枚，每枚 40 伤害
+//   T 散弹：两侧各两颗大型子弹（4 颗，相邻差 10°），每颗 20 伤害；
+//           一轮间隔 1 / 0.75 / 0.5 秒
 //
 // 敌机 1~5 级见 ENEMY_TYPES；Boss 每 5 分钟来一次，打掉后下一次 +2000 血、
 // 高级敌机出现概率更高。
@@ -26,15 +35,73 @@ const SHIP_START_Y = 250;
 const BULLET_SPEED = 520;
 const BULLET_DMG = 10;
 const FIRE_MS = 250; // 每一列的开火间隔
-const MAX_COLS = 5;
-const COLS_ANGLE = { 1: 0, 2: 0, 3: 15, 4: 25, 5: 35 };
+const MAX_COLS = 6;
+// 每一列打出去的（横向偏移, 角度）：中间两列是直线但左右错开一点，不然会重叠成一条
+const COLS_PATTERN = {
+  1: [{ dx: 0, deg: 0 }],
+  2: [{ dx: -7, deg: 0 }, { dx: 7, deg: 0 }],
+  3: [{ dx: 0, deg: -15 }, { dx: 0, deg: 0 }, { dx: 0, deg: 15 }],
+  4: [{ dx: 0, deg: -20 }, { dx: -8, deg: 0 }, { dx: 8, deg: 0 }, { dx: 0, deg: 20 }],
+  5: [
+    { dx: 0, deg: -25 },
+    { dx: 0, deg: -12.5 },
+    { dx: 0, deg: 0 },
+    { dx: 0, deg: 12.5 },
+    { dx: 0, deg: 25 },
+  ],
+  6: [
+    { dx: 0, deg: -15 },
+    { dx: 0, deg: -7.5 },
+    { dx: -8, deg: 0 },
+    { dx: 8, deg: 0 },
+    { dx: 0, deg: 7.5 },
+    { dx: 0, deg: 15 },
+  ],
+};
+// 每档最大偏角（HUD / 测试用）
+const COLS_ANGLE = { 1: 0, 2: 0, 3: 15, 4: 20, 5: 25, 6: 15 };
 
 const SHIELD_MS = 10000;
-const HURT_INVULN_MS = 1600;
+const AUTO_SHIELD_MS = 3000; // 挨一下之后自动套 3 秒护盾
 const BOMB_DMG = 100;
 const MAX_SHIELD = 1;
 const MAX_BOMB = 3;
 const FULL_SCORE = 100; // 四道具统一：已经到上限还吃到，折 100 分
+
+// ---------- 僚机（W 激光 / Q 跟踪弹 / T 散弹）----------
+const WING_KINDS = ['W', 'Q', 'T'];
+const WING_MAX_LV = 3;
+const WING_LV_SCORE = 100; // 同类已满级再吃，折 100 分
+
+const WING_DEFS = {
+  W: { key: 'W', name: '激光', color: '#a78bfa', soft: 'rgba(167, 139, 250, 0.22)' },
+  Q: { key: 'Q', name: '跟踪弹', color: '#fb7185', soft: 'rgba(251, 113, 133, 0.22)' },
+  T: { key: 'T', name: '散弹', color: '#2dd4bf', soft: 'rgba(45, 212, 191, 0.22)' },
+};
+
+const LASER_MS = 2000; // 每 2 秒一轮
+const LASER_DMG = 60;
+const LASER_W = 6; // 光柱判定宽度
+const LASER_LIFE = 0.24; // 光柱残留时间（只影响观感）
+// 每级的光柱位置（相对机身中心）
+const LASER_OFFS = {
+  1: [-10, 10],
+  2: [-13, 0, 13],
+  3: [-16, -6, 6, 16],
+};
+
+const HOMING_MS = 1500; // 每 1.5 秒一轮
+const HOMING_DMG = 40;
+const HOMING_N = { 1: 2, 2: 4, 3: 6 };
+const HOMING_SPEED = 250;
+const HOMING_TURN = 5.2; // 每秒最多转多少弧度
+const HOMING_LIFE = 3.2;
+
+const SHOTGUN_MS = { 1: 1000, 2: 750, 3: 500 }; // 每级一轮的间隔
+const SHOTGUN_DMG = 20;
+const SHOTGUN_DEG = [-5, 5]; // 每一侧的两颗：一颗往左偏 5 度、一颗往右偏 5 度
+const SHOTGUN_SIDES = [-1, 1]; // 左右两个炮口
+const SHOTGUN_OFFS = 11; // 炮口离机身的横向距离
 
 const WAVE_MS = 25000; // 每 25 秒抬一档难度
 const BOSS_EVERY_MS = 300000; // 每 5 分钟来一架 Boss
@@ -107,6 +174,7 @@ const ENEMY_TYPES = {
     fire: 2,
     shots: 1,
     drops: [['P', 0.2], ['S', 0.05]],
+    wing: 0.05,
   },
   3: {
     key: 3,
@@ -120,6 +188,7 @@ const ENEMY_TYPES = {
     fire: 2,
     shots: 3,
     drops: [['P', 0.25], ['S', 0.1], ['H', 0.1], ['X', 0.05]],
+    wing: 0.1,
   },
   4: {
     key: 4,
@@ -133,6 +202,7 @@ const ENEMY_TYPES = {
     fire: 2,
     shots: 5,
     drops: [['P', 0.2], ['H', 0.15], ['S', 0.15], ['X', 0.1]],
+    wing: 0.15,
   },
   5: {
     key: 5,
@@ -146,6 +216,7 @@ const ENEMY_TYPES = {
     fire: 1.5,
     shots: 6,
     drops: [['S', 0.2], ['H', 0.2], ['X', 0.2]],
+    wing: 0.2,
   },
   boss: {
     key: 'boss',
@@ -160,6 +231,7 @@ const ENEMY_TYPES = {
     shots: 0,
     boss: true,
     drops: [['P', 1], ['H', 0.5], ['S', 0.5]],
+    wing: 0.5,
   },
 };
 
@@ -242,12 +314,17 @@ function newGame(mode, width, rng) {
       shieldUntil: 0,
       shieldCharges: 0,
       bombCharges: 0,
+      wing: '',
+      wingLv: 0,
+      wingCd: 0,
     },
     bullets: [],
     ebullets: [],
     enemies: [],
     drops: [],
     particles: [],
+    missiles: [],
+    beams: [],
     fireCd: 0,
     spawnCd: 1.1, // 开局先空一秒，让手指找位置
     nextId: 1,
@@ -286,24 +363,14 @@ function spreadDegOf(cols) {
   return COLS_ANGLE[c] || 0;
 }
 
-// 一列一发：1 列直打；2 列并排直打；3~5 列左右对称扇形
+// 一列一发，走 COLS_PATTERN：1~2 列直线，3~6 列越来越散
 function shoot(state) {
   const s = state.ship;
-  const cols = clamp(s.cols || 1, 1, MAX_COLS);
+  const cols = clamp(Math.round(s.cols || 1), 1, MAX_COLS);
+  const pat = COLS_PATTERN[cols] || COLS_PATTERN[1];
   const nose = s.y - s.h / 2 + 2;
-  if (cols === 1) {
-    addShipBullet(state, s.x, nose, 0);
-    return;
-  }
-  if (cols === 2) {
-    addShipBullet(state, s.x - 7, nose, 0);
-    addShipBullet(state, s.x + 7, nose, 0);
-    return;
-  }
-  const deg = spreadDegOf(cols);
-  for (let i = 0; i < cols; i++) {
-    const a = -deg + (2 * deg * i) / (cols - 1);
-    addShipBullet(state, s.x, nose, (a * Math.PI) / 180);
+  for (let i = 0; i < pat.length; i++) {
+    addShipBullet(state, s.x + pat[i].dx, nose, (pat[i].deg * Math.PI) / 180);
   }
 }
 
@@ -366,10 +433,177 @@ function isInvuln(state) {
   return !state || state.time < state.ship.invulnUntil || state.time < state.ship.shieldUntil;
 }
 
+// 手动护盾和「受伤自动护盾」都算，取剩余更久的那个
 function shieldLeft(state) {
   if (!state) return 0;
-  const left = state.ship.shieldUntil - state.time;
+  const s = state.ship;
+  const until = Math.max(s.shieldUntil || 0, s.invulnUntil || 0);
+  const left = until - state.time;
   return left > 0 ? left : 0;
+}
+
+// ---------- 僚机 ----------
+
+function wingOf(state) {
+  const s = state && state.ship;
+  return {
+    wing: s && s.wing ? s.wing : '',
+    lv: s && s.wing ? s.wingLv || 1 : 0,
+    name: s && s.wing && WING_DEFS[s.wing] ? WING_DEFS[s.wing].name : '',
+  };
+}
+
+function wingInterval(kind, lv) {
+  if (kind === 'W') return LASER_MS;
+  if (kind === 'Q') return HOMING_MS;
+  if (kind === 'T') return SHOTGUN_MS[lv] || SHOTGUN_MS[1];
+  return 0;
+}
+
+function nearestEnemy(state, x, y) {
+  let best = null;
+  let bestD = 0;
+  for (let i = 0; i < state.enemies.length; i++) {
+    const e = state.enemies[i];
+    const dx = e.x - x;
+    const dy = e.y - y;
+    const d = dx * dx + dy * dy;
+    if (!best || d < bestD) {
+      best = e;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+// W 激光：竖直光柱，打穿前方同一条线上的所有敌机
+function fireLaser(state, lv, events) {
+  const s = state.ship;
+  const offs = LASER_OFFS[lv] || LASER_OFFS[1];
+  const y0 = s.y - s.h / 2;
+  for (let i = 0; i < offs.length; i++) {
+    const x = clamp(s.x + offs[i], 6, state.W - 6);
+    state.beams.push({ x: x, y: y0, life: LASER_LIFE, max: LASER_LIFE, lv: lv });
+    for (let k = state.enemies.length - 1; k >= 0; k--) {
+      const e = state.enemies[k];
+      if (e.y > y0 + 2) continue; // 只打前方的
+      if (Math.abs(x - e.x) > e.w / 2 + LASER_W / 2) continue;
+      if (damageEnemy(state, e, LASER_DMG, events)) state.enemies.splice(k, 1);
+    }
+  }
+  events.push({ type: 'wing', kind: 'W', lv: lv, beams: offs.length });
+}
+
+// Q 跟踪弹：每轮 N 枚，先向两侧铺开再各自拐向最近的敌机
+function fireHoming(state, lv) {
+  const s = state.ship;
+  const n = HOMING_N[lv] || HOMING_N[1];
+  const y = s.y - s.h / 2 + 2;
+  const target = nearestEnemy(state, s.x, y);
+  for (let i = 0; i < n; i++) {
+    const a = (i - (n - 1) / 2) * 0.26;
+    state.missiles.push({
+      x: s.x,
+      y: y,
+      vx: Math.sin(a) * HOMING_SPEED,
+      vy: -Math.cos(a) * HOMING_SPEED,
+      target: target ? target.id : 0,
+      t: 0,
+      dmg: HOMING_DMG,
+      r: 3,
+    });
+  }
+  return n;
+}
+
+// T 散弹：左右两个炮口各打两颗大弹，每口一颗 -5 度、一颗 +5 度
+// （左右炮口用同一对角度，所以四颗呈两两对称的两对，而不是一整个扇形）
+function fireShotgun(state) {
+  const s = state.ship;
+  const y = s.y - s.h / 2 + 2;
+  let n = 0;
+  for (let k = 0; k < SHOTGUN_SIDES.length; k++) {
+    const x = s.x + SHOTGUN_SIDES[k] * SHOTGUN_OFFS;
+    for (let i = 0; i < SHOTGUN_DEG.length; i++) {
+      const a = (SHOTGUN_DEG[i] * Math.PI) / 180;
+      state.bullets.push({
+        x: x,
+        y: y,
+        vx: Math.sin(a) * BULLET_SPEED * 0.8,
+        vy: -Math.cos(a) * BULLET_SPEED * 0.8,
+        r: 4.4,
+        dmg: SHOTGUN_DMG,
+        big: true,
+      });
+      n += 1;
+    }
+  }
+  return n;
+}
+
+function tickWing(state, dt, events) {
+  const s = state.ship;
+  if (!s.wing) return;
+  s.wingCd = (s.wingCd || 0) - dt;
+  if (s.wingCd > 1e-6) return;
+  const lv = clamp(s.wingLv || 1, 1, WING_MAX_LV);
+  if (s.wing === 'W') {
+    fireLaser(state, lv, events);
+  } else if (s.wing === 'Q') {
+    events.push({ type: 'wing', kind: 'Q', lv: lv, n: fireHoming(state, lv) });
+  } else if (s.wing === 'T') {
+    events.push({ type: 'wing', kind: 'T', lv: lv, n: fireShotgun(state) });
+  }
+  s.wingCd = wingInterval(s.wing, lv) / 1000;
+}
+
+// 跟踪弹每帧：限速转向 + 命中判定
+function tickMissiles(state, dt, events) {
+  for (let i = state.missiles.length - 1; i >= 0; i--) {
+    const m = state.missiles[i];
+    m.t += dt;
+    let target = null;
+    for (let k = 0; k < state.enemies.length; k++) {
+      if (state.enemies[k].id === m.target) {
+        target = state.enemies[k];
+        break;
+      }
+    }
+    if (!target) target = nearestEnemy(state, m.x, m.y);
+    m.target = target ? target.id : 0;
+
+    let cur = Math.atan2(m.vy, m.vx);
+    const want = target ? Math.atan2(target.y - m.y, target.x - m.x) : -Math.PI / 2;
+    let diff = want - cur;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const maxTurn = HOMING_TURN * dt;
+    cur += clamp(diff, -maxTurn, maxTurn);
+    m.vx = Math.cos(cur) * HOMING_SPEED;
+    m.vy = Math.sin(cur) * HOMING_SPEED;
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+
+    let hit = false;
+    for (let k = state.enemies.length - 1; k >= 0; k--) {
+      const e = state.enemies[k];
+      if (Math.abs(m.x - e.x) > e.w / 2 + m.r) continue;
+      if (Math.abs(m.y - e.y) > e.h / 2 + m.r) continue;
+      if (damageEnemy(state, e, m.dmg, events)) state.enemies.splice(k, 1);
+      hit = true;
+      break;
+    }
+    if (hit || m.t > HOMING_LIFE || m.y < -20 || m.x < -20 || m.x > state.W + 20) {
+      state.missiles.splice(i, 1);
+    }
+  }
+}
+
+function tickBeams(state, dt) {
+  for (let i = state.beams.length - 1; i >= 0; i--) {
+    state.beams[i].life -= dt;
+    if (state.beams[i].life <= 0) state.beams.splice(i, 1);
+  }
 }
 
 // ---------- 生成 ----------
@@ -514,6 +748,13 @@ function rollDrops(state, e, events) {
       n += 1;
     }
   }
+  // 僚机另算一条：掉哪种随机
+  if (def.wing && state.rng() < def.wing) {
+    const kind = WING_KINDS[Math.floor(state.rng() * WING_KINDS.length) % WING_KINDS.length];
+    const offset = n === 0 ? 0 : (n % 2 ? 1 : -1) * 10 * Math.ceil(n / 2);
+    dropAt(state, e.x + offset, e.y, kind);
+    n += 1;
+  }
   return n;
 }
 
@@ -538,6 +779,28 @@ function damageEnemy(state, e, amount, events) {
   events.push({ type: 'kill', kind: e.boss ? 'boss' : e.type, score: def.score });
   rollDrops(state, e, events);
   return true;
+}
+
+// 僚机：没有就装上 1 级；同类升级；换类型回到 1 级；满级再吃折 100 分
+function applyWing(state, kind, events) {
+  const s = state.ship;
+  const prev = s.wing || '';
+  const lv = s.wingLv || 0;
+  if (prev === kind) {
+    if (lv >= WING_MAX_LV) {
+      state.score += WING_LV_SCORE;
+      events.push({ type: 'drop', kind: kind, wing: true, full: true, score: WING_LV_SCORE, lv: lv });
+      return;
+    }
+    s.wingLv = lv + 1;
+    s.wingCd = 0;
+    events.push({ type: 'drop', kind: kind, wing: true, lv: s.wingLv, up: true });
+    return;
+  }
+  s.wing = kind;
+  s.wingLv = 1;
+  s.wingCd = 0;
+  events.push({ type: 'drop', kind: kind, wing: true, lv: 1, swap: true, from: prev });
 }
 
 function applyDrop(state, kind, events) {
@@ -565,15 +828,17 @@ function applyDrop(state, kind, events) {
       s.bombCharges += 1;
       events.push({ type: 'drop', kind: 'S', left: s.bombCharges });
     }
+  } else if (WING_DEFS[kind]) {
+    applyWing(state, kind, events);
   }
 }
 
 function hurt(state, events) {
   const s = state.ship;
   s.hp -= 1;
-  s.invulnUntil = state.time + HURT_INVULN_MS / 1000;
+  s.invulnUntil = state.time + AUTO_SHIELD_MS / 1000; // 受伤自动 3 秒护盾
   if (s.cols > 1) s.cols -= 1; // 受伤同步掉一列火力
-  events.push({ type: 'hurt', left: s.hp, cols: s.cols });
+  events.push({ type: 'hurt', left: s.hp, cols: s.cols, shield: AUTO_SHIELD_MS });
   explode(state, s.x, s.y, 'rgba(248,113,113,', 14);
   if (s.hp <= 0) {
     s.hp = 0;
@@ -615,6 +880,11 @@ function step(state, dtMs) {
     shoot(state);
     state.fireCd = FIRE_MS / 1000;
   }
+
+  // 僚机（W 激光 / Q 跟踪弹 / T 散弹）
+  tickWing(state, dt, events);
+  tickMissiles(state, dt, events);
+  tickBeams(state, dt);
 
   // 刷敌
   state.spawnCd -= dt;
@@ -773,9 +1043,25 @@ module.exports = {
   FIRE_PER_SEC: 1000 / FIRE_MS,
   MAX_COLS: MAX_COLS,
   COLS_ANGLE: COLS_ANGLE,
+  COLS_PATTERN: COLS_PATTERN,
   SHIELD_MS: SHIELD_MS,
-  HURT_INVULN_MS: HURT_INVULN_MS,
+  AUTO_SHIELD_MS: AUTO_SHIELD_MS,
   BOMB_DMG: BOMB_DMG,
+  WING_KINDS: WING_KINDS,
+  WING_MAX_LV: WING_MAX_LV,
+  WING_LV_SCORE: WING_LV_SCORE,
+  WING_DEFS: WING_DEFS,
+  LASER_MS: LASER_MS,
+  LASER_DMG: LASER_DMG,
+  LASER_OFFS: LASER_OFFS,
+  HOMING_MS: HOMING_MS,
+  HOMING_DMG: HOMING_DMG,
+  HOMING_N: HOMING_N,
+  SHOTGUN_MS: SHOTGUN_MS,
+  SHOTGUN_DMG: SHOTGUN_DMG,
+  SHOTGUN_DEG: SHOTGUN_DEG,
+  SHOTGUN_SIDES: SHOTGUN_SIDES,
+  SHOTGUN_OFFS: SHOTGUN_OFFS,
   MAX_SHIELD: MAX_SHIELD,
   MAX_BOMB: MAX_BOMB,
   FULL_SCORE: FULL_SCORE,
@@ -804,6 +1090,9 @@ module.exports = {
   useShield: useShield,
   useBomb: useBomb,
   applyDrop: applyDrop,
+  applyWing: applyWing,
+  wingOf: wingOf,
+  wingInterval: wingInterval,
   damageEnemy: damageEnemy,
   colsOf: colsOf,
   spreadDegOf: spreadDegOf,

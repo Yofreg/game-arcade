@@ -48,15 +48,22 @@ const DROP_COLOR = {
   X: '#4ade80',
   H: '#67e8f9',
   S: '#fbbf24',
+  W: Shooter.WING_DEFS.W.color,
+  Q: Shooter.WING_DEFS.Q.color,
+  T: Shooter.WING_DEFS.T.color,
 };
 const DROP_SOFT = {
   P: 'rgba(251, 146, 60, 0.22)',
   X: 'rgba(74, 222, 128, 0.22)',
   H: 'rgba(103, 232, 249, 0.22)',
   S: 'rgba(251, 191, 36, 0.22)',
+  W: Shooter.WING_DEFS.W.soft,
+  Q: Shooter.WING_DEFS.Q.soft,
+  T: Shooter.WING_DEFS.T.soft,
 };
-// 道具满了再吃，统一折分提示
-const DROP_NAME = { P: '火力', X: '血量', H: '护盾', S: '清屏' };
+// 道具满了再吃，统一折分提示（僚机算一类）
+const DROP_NAME = { P: '火力', X: '血量', H: '护盾', S: '清屏', W: '僚机', Q: '僚机', T: '僚机' };
+const WING_LEVEL_PIPS = 3;
 
 // 敌机按等级上色：越高级越凶（琥珀 → 橙 → 粉 → 紫 → 红）
 const FOE_COLOR = {
@@ -81,8 +88,13 @@ Page({
     maxHp: 3,
     cells: hudCells(3, 3),
     cols: 1,
-    pips: powerPips(1, 5),
+    pips: powerPips(1, Shooter.MAX_COLS),
     fireText: '4 发/秒',
+    wing: '',
+    wingLv: 0,
+    wingName: '',
+    wingPips: powerPips(0, WING_LEVEL_PIPS),
+    wingText: '还没装僚机',
     shieldCharges: 0,
     bombCharges: 0,
     shieldReady: false,
@@ -249,6 +261,11 @@ Page({
       cols: 1,
       pips: powerPips(1, Shooter.MAX_COLS),
       fireText: this.fireTextFor(1),
+      wing: '',
+      wingLv: 0,
+      wingName: '',
+      wingPips: powerPips(0, WING_LEVEL_PIPS),
+      wingText: '还没装僚机',
       shieldCharges: 0,
       bombCharges: 0,
       shieldReady: false,
@@ -305,7 +322,11 @@ Page({
       } else if (ev.type === 'bomb') {
         this.flash('清屏 · 全体 -' + ev.dmg);
       } else if (ev.type === 'drop') {
-        if (ev.full) {
+        if (ev.wing && !ev.full) {
+          const def = Shooter.WING_DEFS[ev.kind];
+          const name = def ? def.name : '僚机';
+          this.flash(ev.swap ? '僚机换成 ' + name + ' · Lv1' : name + ' 升到 Lv' + ev.lv);
+        } else if (ev.full) {
           this.flash((DROP_NAME[ev.kind] || '道具') + '已满 · +' + ev.score + ' 分');
         } else if (ev.kind === 'X') {
           this.setData({ hp: this.state.ship.hp, cells: hudCells(this.state.ship.hp, this.state.ship.maxHp) });
@@ -342,6 +363,18 @@ Page({
       this.lastHud.bombCharges = s.ship.bombCharges;
       patch.bombCharges = s.ship.bombCharges;
       patch.bombReady = s.ship.bombCharges > 0;
+    }
+    const wing = s.ship.wing || '';
+    const wingLv = wing ? s.ship.wingLv || 1 : 0;
+    if (this.lastHud.wing !== wing || this.lastHud.wingLv !== wingLv) {
+      this.lastHud.wing = wing;
+      this.lastHud.wingLv = wingLv;
+      const def = Shooter.WING_DEFS[wing];
+      patch.wing = wing;
+      patch.wingLv = wingLv;
+      patch.wingName = def ? def.name : '';
+      patch.wingPips = powerPips(wingLv, WING_LEVEL_PIPS);
+      patch.wingText = def ? def.name + ' Lv' + wingLv : '还没装僚机';
     }
     if (this.lastHud.wave !== s.wave) {
       this.lastHud.wave = s.wave;
@@ -401,9 +434,28 @@ Page({
       if (s.enemies[i].boss) this.drawBoss(ctx, s.enemies[i], t);
     }
 
+    // 僚机激光：压在敌机上面，才看得出打穿一条线
+    for (let i = 0; i < s.beams.length; i++) this.drawBeam(ctx, s.beams[i]);
+
     // 我方子弹：跟着弹道转，扇形火力才看得出来
     for (let i = 0; i < s.bullets.length; i++) {
       const b = s.bullets[i];
+      if (b.big) {
+        // T 散弹的大弹：青色实心球 + 外圈光晕
+        ctx.fillStyle = 'rgba(45, 212, 191, 0.28)';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#5eead4';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ecfeff';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
@@ -414,6 +466,9 @@ Page({
       ctx.fillRect(-1.1, -8, 2.2, 10);
       ctx.restore();
     }
+
+    // 跟踪弹
+    for (let i = 0; i < s.missiles.length; i++) this.drawMissile(ctx, s.missiles[i]);
 
     // 掉落
     for (let i = 0; i < s.drops.length; i++) this.drawDrop(ctx, s.drops[i], t);
@@ -453,6 +508,39 @@ Page({
       const r = i % 5 === 0 ? 1.6 : 1;
       ctx.fillRect(x, y, r, r * 2.2);
     }
+  },
+
+  // W 激光：从机头一直顶到屏幕上方，越靠上越淡
+  drawBeam(ctx, b) {
+    const a = Math.max(0, b.life / b.max);
+    const grad = ctx.createLinearGradient(0, b.y, 0, 0);
+    grad.addColorStop(0, 'rgba(216, 180, 254, ' + (0.95 * a).toFixed(2) + ')');
+    grad.addColorStop(0.55, 'rgba(167, 139, 250, ' + (0.6 * a).toFixed(2) + ')');
+    grad.addColorStop(1, 'rgba(167, 139, 250, ' + (0.18 * a).toFixed(2) + ')');
+    ctx.fillStyle = grad;
+    ctx.fillRect(b.x - 3.4, 0, 6.8, b.y);
+    ctx.fillStyle = 'rgba(250, 245, 255, ' + (0.85 * a).toFixed(2) + ')';
+    ctx.fillRect(b.x - 1.2, 0, 2.4, b.y);
+  },
+
+  // Q 跟踪弹：小导弹，跟着速度方向转
+  drawMissile(ctx, m) {
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.rotate(Math.atan2(m.vy, m.vx) + Math.PI / 2);
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.3)';
+    ctx.fillRect(-1.8, 2, 3.6, 13);
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.moveTo(0, -6.5);
+    ctx.lineTo(3.4, 3);
+    ctx.lineTo(0, 1.2);
+    ctx.lineTo(-3.4, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffe4e6';
+    ctx.fillRect(-1, -3.4, 2, 4.2);
+    ctx.restore();
   },
 
   drawEnemyBullet(ctx, b) {
@@ -535,14 +623,38 @@ Page({
       ctx.fillRect(px - 1, y + 9, 2, 2);
     }
 
-    // 护盾泡
+    // 僚机吊舱：挂在两翼，颜色跟着当前僚机；等级用舱下的小点表示
+    const wing = ship.wing ? Shooter.WING_DEFS[ship.wing] : null;
+    if (wing) {
+      const lv = ship.wingLv || 1;
+      for (let side = -1; side <= 1; side += 2) {
+        const px = x + side * 12;
+        ctx.fillStyle = wing.color;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(px, y - 6);
+        ctx.lineTo(px + side * 4, y + 1);
+        ctx.lineTo(px, y + 4);
+        ctx.lineTo(px - side * 4, y + 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        for (let k = 0; k < lv; k++) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.fillRect(px - 2 + k * 2.4, y + 5.6, 1.6, 1.6);
+        }
+      }
+    }
+
+    // 护盾泡：青色是手动开的 10 秒盾，暖色是挨打后自动的 3 秒盾
     if (shielded) {
-      ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+      const itemShield = s.ship.shieldUntil > s.time;
+      ctx.strokeStyle = itemShield ? 'rgba(103, 232, 249, 0.85)' : 'rgba(253, 186, 116, 0.9)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(x, y - 2, 19, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.12)';
+      ctx.fillStyle = itemShield ? 'rgba(34, 211, 238, 0.12)' : 'rgba(251, 146, 60, 0.14)';
       ctx.fill();
     }
   },
@@ -715,15 +827,28 @@ Page({
     const pulse = 0.75 + Math.sin(t * 8 + d.t) * 0.25;
     const soft = DROP_SOFT[d.kind] || DROP_SOFT.P;
     const col = DROP_COLOR[d.kind] || DROP_COLOR.P;
+    const isWing = !!Shooter.WING_DEFS[d.kind];
     ctx.save();
     ctx.fillStyle = soft;
     ctx.beginPath();
     ctx.arc(d.x, d.y, d.r * 1.5 * pulse, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.arc(d.x, d.y, d.r * 0.86, 0, Math.PI * 2);
-    ctx.fill();
+    if (isWing) {
+      // 僚机用菱形底座，和普通道具的圆球区分开
+      const rr = d.r * 1.02;
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y - rr);
+      ctx.lineTo(d.x + rr, d.y);
+      ctx.lineTo(d.x, d.y + rr);
+      ctx.lineTo(d.x - rr, d.y);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r * 0.86, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = '#0b1120';
     ctx.font = '700 10px sans-serif';
     ctx.textAlign = 'center';
@@ -853,7 +978,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '星际射击：五档火力，能扛到第几架 BOSS？',
+      title: '星际射击：六档火力配僚机，能扛到第几架 BOSS？',
       path: '/pages/shooter/index/index',
     };
   },
