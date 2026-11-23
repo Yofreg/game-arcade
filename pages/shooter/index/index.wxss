@@ -1,0 +1,165 @@
+@import "../../arcade/arcade.wxss";
+
+/* 星际射击：冰蓝主色 */
+.sc .eyebrow {
+  color: #7dd3fc;
+}
+
+.sc .best-value {
+  color: #bae6fd;
+}
+
+.sc .best-small {
+  font-size: 14px;
+}
+
+.sc .best-tag {
+  background: rgba(125, 211, 252, 0.14);
+  color: #bae6fd;
+}
+
+.sc .mode-card-on {
+  border-color: rgba(125, 211, 252, 0.7);
+  background: rgba(125, 211, 252, 0.1);
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.22);
+}
+
+.sc .mode-meta {
+  color: #bae6fd;
+}
+
+.sc .start-btn {
+  background: linear-gradient(135deg, #7dd3fc, #0284c7);
+  color: #04141c;
+}
+
+.sc .rule-k {
+  background: rgba(125, 211, 252, 0.16);
+  color: #7dd3fc;
+}
+
+/* 示意图：小飞船 + 两架敌机 + 两颗子弹 */
+.demo {
+  position: relative;
+  width: 74px;
+  height: 52px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: radial-gradient(120% 90% at 50% 0%, #10233c 0%, #070b16 70%);
+  box-shadow: inset 0 0 0 1px rgba(120, 170, 220, 0.18);
+}
+
+.demo-star {
+  position: absolute;
+  width: 1px;
+  height: 2px;
+  background: rgba(226, 232, 240, 0.6);
+}
+
+.s1 {
+  top: 9px;
+  left: 12px;
+}
+
+.s2 {
+  top: 21px;
+  left: 56px;
+}
+
+.s3 {
+  top: 33px;
+  left: 24px;
+}
+
+.demo-ship {
+  position: absolute;
+  bottom: 5px;
+  left: 31px;
+  width: 0;
+  height: 0;
+  border-right: 7px solid transparent;
+  border-bottom: 13px solid #7dd3fc;
+  border-left: 7px solid transparent;
+  filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.8));
+}
+
+.demo-foe {
+  position: absolute;
+  width: 10px;
+  height: 8px;
+  border-radius: 2px 2px 4px 4px;
+}
+
+.f1 {
+  top: 7px;
+  left: 15px;
+  background: linear-gradient(180deg, #fbbf24, #b45309);
+}
+
+.f2 {
+  top: 14px;
+  left: 45px;
+  background: linear-gradient(180deg, #fb7185, #9f1239);
+}
+
+.demo-shot {
+  position: absolute;
+  width: 2px;
+  height: 7px;
+  border-radius: 1px;
+  background: #a5f3fc;
+  box-shadow: 0 0 4px rgba(34, 211, 238, 0.9);
+}
+
+.sh1 {
+  bottom: 20px;
+  left: 35px;
+}
+
+.sh2 {
+  bottom: 27px;
+  left: 37px;
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rule-k {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.rule-t {
+  flex: 1;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.foot-right {
+  margin-top: auto;
+}
+
+.page-narrow .demo {
+  margin-top: 8px;
+  transform: scale(0.9);
+  transform-origin: left top;
+}
+
+.page-narrow .best-small {
+  font-size: 12px;
+}

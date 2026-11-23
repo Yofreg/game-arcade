@@ -1,0 +1,88 @@
+const Safe = require('../../../utils/safe.js');
+const Shooter = require('../../../utils/shooter.js');
+
+const STORAGE_BEST = 'shooter_best_v1';
+
+const MODES = Shooter.MODE_ORDER.map(function (key) {
+  const m = Shooter.MODES[key];
+  return { key: m.key, name: m.name, badge: m.badge, desc: m.desc, meta: m.meta };
+});
+
+function readAll() {
+  try {
+    const raw = wx.getStorageSync(STORAGE_BEST);
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch (err) {
+    return {};
+  }
+}
+
+function readBest(mode) {
+  const one = readAll()[mode];
+  return {
+    score: Math.max(0, Math.round(Number(one && one.score) || 0)),
+    wave: Math.max(0, Math.round(Number(one && one.wave) || 0)),
+  };
+}
+
+Page({
+  data: {
+    modes: MODES,
+    mode: 'assault',
+    modeLabel: '突击',
+    bestScore: '—',
+    bestWave: '—',
+    capRight: 100,
+    narrow: false,
+  },
+
+  onLoad(query) {
+    const cap = Safe.capsule();
+    const mode = Shooter.MODES[query && query.mode] ? query.mode : 'assault';
+    this.setData({ capRight: cap.padRight, narrow: cap.width < 620 });
+    this.refresh(mode);
+  },
+
+  onShow() {
+    this.refresh(this.data.mode);
+  },
+
+  refresh(mode) {
+    const best = readBest(mode);
+    this.setData({
+      mode: mode,
+      modeLabel: Shooter.modeOf(mode).name,
+      bestScore: best.score > 0 ? best.score : '—',
+      bestWave: best.wave > 0 ? '第 ' + best.wave + ' 波' : '—',
+    });
+  },
+
+  pickMode(event) {
+    const mode = event.currentTarget.dataset.mode;
+    if (!Shooter.MODES[mode] || mode === this.data.mode) return;
+    this.refresh(mode);
+  },
+
+  startGame() {
+    wx.navigateTo({ url: '/pages/shooter/game/game?mode=' + this.data.mode });
+  },
+
+  goRank() {
+    wx.navigateTo({ url: '/pages/shooter/rank/rank?mode=' + this.data.mode });
+  },
+
+  goHome() {
+    wx.navigateBack({
+      fail() {
+        wx.redirectTo({ url: '/pages/home/home' });
+      },
+    });
+  },
+
+  onShareAppMessage() {
+    return {
+      title: '星际射击：2 格血能撑到第几波？',
+      path: '/pages/shooter/index/index',
+    };
+  },
+});

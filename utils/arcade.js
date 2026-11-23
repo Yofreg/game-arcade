@@ -13,6 +13,9 @@ const Sudoku = require('./sudoku.js');
 const Bubble = require('./bubble.js');
 const Runner = require('./runner.js');
 const Sokoban = require('./sokoban.js');
+const Match3 = require('./match3.js');
+const Gomoku = require('./gomoku.js');
+const Shooter = require('./shooter.js');
 
 const GAMES = {
   minesweeper: {
@@ -108,9 +111,58 @@ const GAMES = {
     path: '/pages/sokoban/index/index',
     tip: '只能推、不能拉',
   },
+  match3: {
+    key: 'match3',
+    name: '三消',
+    short: 'MATCH3',
+    accent: 'fuchsia',
+    unit: '分数',
+    modes: Match3.MODES,
+    order: Match3.MODE_ORDER,
+    defaultMode: 'sprint',
+    path: '/pages/match3/index/index',
+    tip: '一次交换能连好几层',
+  },
+  gomoku: {
+    key: 'gomoku',
+    name: '五子棋',
+    short: 'GOMOKU',
+    accent: 'wood',
+    unit: '用时',
+    modes: Gomoku.MODES,
+    // 榜单只收三档 AI，双人模式不进 order（否则会多一个永远空着的 tab）
+    order: Gomoku.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/gomoku/index/index',
+    tip: '连成五子即胜，赢了才上榜',
+  },
+  shooter: {
+    key: 'shooter',
+    name: '星际射击',
+    short: 'SHOOTER',
+    accent: 'ice',
+    unit: '分数',
+    modes: Shooter.MODES,
+    order: Shooter.MODE_ORDER,
+    defaultMode: 'assault',
+    path: '/pages/shooter/index/index',
+    tip: '躲弹幕，别撞机',
+  },
 };
 
-const GAME_ORDER = ['minesweeper', 'maze', 'linklink', 'breakout', 'sudoku', 'bubble', 'runner', 'sokoban'];
+const GAME_ORDER = [
+  'minesweeper',
+  'maze',
+  'linklink',
+  'breakout',
+  'sudoku',
+  'bubble',
+  'runner',
+  'sokoban',
+  'match3',
+  'gomoku',
+  'shooter',
+];
 
 function gameOf(game) {
   return GAMES[game] || null;

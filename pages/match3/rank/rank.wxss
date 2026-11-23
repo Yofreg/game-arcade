@@ -1,0 +1,35 @@
+@import "../../arcade/rank.wxss";
+
+/* 三消榜单：洋红主色，与难度页 / 对局页一致 */
+.m3 .tab-on {
+  border-color: rgba(232, 121, 249, 0.7);
+  background: rgba(232, 121, 249, 0.1);
+}
+
+.m3 .sp-on {
+  border-color: rgba(232, 121, 249, 0.6);
+  background: rgba(232, 121, 249, 0.14);
+  color: #f0abfc;
+}
+
+.m3 .board-top {
+  color: #f0abfc;
+}
+
+.m3 .mini-btn-hover {
+  border-color: rgba(232, 121, 249, 0.5);
+  background: rgba(232, 121, 249, 0.16);
+}
+
+/* 列：名次 / 分数 / 连击 / 日期 */
+.c-score {
+  flex: 1.1 1 0;
+  color: #dfe6ff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.c-level {
+  flex: 1 1 0;
+  text-align: center;
+}

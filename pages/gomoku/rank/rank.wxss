@@ -1,0 +1,22 @@
+@import "../../arcade/rank.wxss";
+
+/* 五子棋榜单：木色主色，与难度页 / 对局页一致 */
+.gm .tab-on {
+  border-color: rgba(224, 176, 113, 0.7);
+  background: rgba(224, 176, 113, 0.1);
+}
+
+.gm .sp-on {
+  border-color: rgba(224, 176, 113, 0.6);
+  background: rgba(224, 176, 113, 0.14);
+  color: #f0d2a4;
+}
+
+.gm .board-top {
+  color: #f0d2a4;
+}
+
+.gm .mini-btn-hover {
+  border-color: rgba(224, 176, 113, 0.5);
+  background: rgba(224, 176, 113, 0.16);
+}

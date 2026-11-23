@@ -173,6 +173,37 @@ const SOKOBAN_SHAPE = [
   { x: 2, y: 1, cls: 'pv-sk pv-sk-me' },
 ];
 
+// 三消：五颗不同色的宝石摆成一个能连上的十字
+const MATCH3_SHAPE = [
+  { x: 1, y: 0, cls: 'pv-g-red' },
+  { x: 0, y: 1, cls: 'pv-g-yellow' },
+  { x: 1, y: 1, cls: 'pv-g-cyan' },
+  { x: 2, y: 1, cls: 'pv-g-purple' },
+  { x: 1, y: 2, cls: 'pv-g-green' },
+];
+
+// 五子棋：3×3 的盘，斜着一串白子、两颗黑子
+const GOMOKU_SHAPE = [];
+for (let gy = 0; gy < 3; gy++) {
+  for (let gx = 0; gx < 3; gx++) {
+    GOMOKU_SHAPE.push({ x: gx, y: gy, cls: 'pv-gm' });
+  }
+}
+GOMOKU_SHAPE[0] = { x: 0, y: 0, cls: 'pv-gm pv-gm-w' };
+GOMOKU_SHAPE[4] = { x: 1, y: 1, cls: 'pv-gm pv-gm-w' };
+GOMOKU_SHAPE[8] = { x: 2, y: 2, cls: 'pv-gm pv-gm-w' };
+GOMOKU_SHAPE[6] = { x: 0, y: 2, cls: 'pv-gm pv-gm-b' };
+GOMOKU_SHAPE[3] = { x: 0, y: 1, cls: 'pv-gm pv-gm-b' };
+
+// 星际射击：底下小飞船、上面两架敌机、中间两颗子弹
+const SHOOTER_SHAPE = [
+  { x: 1, y: 0, cls: 'pv-ss-foe' },
+  { x: 2, y: 1, cls: 'pv-ss-foe pv-ss-foe2' },
+  { x: 1, y: 1, cls: 'pv-ss-shot' },
+  { x: 2, y: 2, cls: 'pv-ss-shot' },
+  { x: 1, y: 2, cls: 'pv-ss-ship' },
+];
+
 // 每个游戏在列表里的位置只由这份表决定；预览图案的列数 / 行数也一起登记
 const SHAPES = {
   tetris: [TETRIS_SHAPE, 4, 3],
@@ -190,6 +221,9 @@ const SHAPES = {
   bubble: [BUBBLE_SHAPE, 3, 3],
   runner: [RUNNER_SHAPE, 4, 3],
   sokoban: [SOKOBAN_SHAPE, 4, 3],
+  match3: [MATCH3_SHAPE, 3, 3],
+  gomoku: [GOMOKU_SHAPE, 3, 3],
+  shooter: [SHOOTER_SHAPE, 3, 3],
 };
 
 function layout(shape, cols, rows, block) {
@@ -369,6 +403,36 @@ const GAME_DEFS = [
     path: '/pages/sokoban/index/index',
     chips: ['2 箱', '3 箱', '4 箱', '撤销 / 重来', '通关数榜'],
   },
+  {
+    key: 'match3',
+    name: '三消',
+    acc: '#e879f9',
+    badge: '8 × 8',
+    desc: '交换相邻宝石，凑够三颗就消；掉落后还能接着连，连锁越深分越高。',
+    tag: '分数榜',
+    path: '/pages/match3/index/index',
+    chips: ['60 秒冲刺', '25 步精算', '冰封 7 色', '连锁倍率'],
+  },
+  {
+    key: 'gomoku',
+    name: '五子棋',
+    acc: '#e0b071',
+    badge: '15 × 15',
+    desc: '黑先白后，横竖斜连成五子即胜；三档 AI，也能一台手机两个人下。',
+    tag: '对弈 / 用时榜',
+    path: '/pages/gomoku/index/index',
+    chips: ['机灵', '老练', '宗师', '同屏双人', '赢棋才上榜'],
+  },
+  {
+    key: 'shooter',
+    name: '星际射击',
+    acc: '#7dd3fc',
+    badge: '3 档',
+    desc: '左右拖动飞船自动开火，躲弹幕、打敌机；每 18 秒进一波，越往后越密。',
+    tag: '分数榜',
+    path: '/pages/shooter/index/index',
+    chips: ['巡航 / 突击 / 炼狱', '三种敌机', '散射 / 护盾', '波次奖励'],
+  },
 ];
 
 // 小预览尺寸也一并留着（列表行太矮放不下图案，但尺寸字段有测试与后续复用），大预览给右侧详情栏
@@ -463,7 +527,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '游戏厅：十五个小游戏，泡泡龙、跑酷、推箱子都上了',
+      title: '游戏厅：十八个小游戏，三消、五子棋、星际射击都上了',
       path: '/pages/home/home',
     };
   },

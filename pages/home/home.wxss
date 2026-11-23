@@ -787,3 +787,61 @@
   background: radial-gradient(circle at 35% 32%, #a5f3fc, #0ea5e9 70%);
   box-shadow: 0 0 6px rgba(14, 165, 233, 0.6);
 }
+
+/* 三消 / 五子棋 / 星际射击的预览 */
+.pv-gm {
+  border-radius: 1px;
+  background: rgba(107, 83, 52, 0.9);
+  box-shadow: inset 0 0 0 0.5px rgba(240, 210, 164, 0.22);
+}
+
+.pv-gm-b {
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #6b7488, #141a28 70%);
+  box-shadow: 0 0 3px rgba(120, 150, 200, 0.35);
+}
+
+.pv-gm-w {
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ffffff, #c3cee3);
+  box-shadow: 0 0 3px rgba(255, 255, 255, 0.35);
+}
+
+.pv-ss-ship {
+  border-radius: 0;
+  background: linear-gradient(180deg, #e0f2fe, #38bdf8 60%, #0284c7);
+  clip-path: polygon(50% 0%, 100% 100%, 50% 76%, 0% 100%);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.5);
+}
+
+.pv-ss-foe {
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fbbf24, #b45309);
+  clip-path: polygon(50% 0%, 100% 76%, 50% 100%, 0% 76%);
+  box-shadow: 0 0 5px rgba(251, 191, 36, 0.45);
+}
+
+.pv-ss-foe2 {
+  background: linear-gradient(180deg, #fb7185, #9f1239);
+  box-shadow: 0 0 5px rgba(251, 113, 133, 0.45);
+}
+
+.pv-ss-shot {
+  width: 2px;
+  height: 6px;
+  border-radius: 1px;
+  background: #a5f3fc;
+  box-shadow: 0 0 4px rgba(34, 211, 238, 0.9);
+}
+
+/* 大预览里的子弹也要细，否则会被 .pv-block-lg 拉成方块 */
+.pv-block-lg.pv-ss-shot {
+  width: 3px;
+  height: 9px;
+}
+
+.pv-block-lg.pv-ss-ship,
+.pv-block-lg.pv-ss-foe {
+  width: 21px;
+  height: 21px;
+}

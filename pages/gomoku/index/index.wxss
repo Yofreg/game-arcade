@@ -1,0 +1,129 @@
+@import "../../arcade/arcade.wxss";
+
+/* 五子棋：木色主色，和棋盘上的木纹呼应 */
+.gm .eyebrow {
+  color: #e0b071;
+}
+
+.gm .best-value {
+  color: #f0d2a4;
+}
+
+.gm .best-small {
+  font-size: 14px;
+}
+
+.gm .best-tag {
+  background: rgba(224, 176, 113, 0.14);
+  color: #f0d2a4;
+}
+
+.gm .mode-card-on {
+  border-color: rgba(224, 176, 113, 0.7);
+  background: rgba(224, 176, 113, 0.1);
+  box-shadow: 0 0 0 1px rgba(224, 176, 113, 0.22);
+}
+
+.gm .mode-meta {
+  color: #f0d2a4;
+}
+
+.gm .start-btn {
+  background: linear-gradient(135deg, #e0b071, #a16207);
+  color: #1a1206;
+}
+
+.gm .rule-k {
+  background: rgba(224, 176, 113, 0.16);
+  color: #e0b071;
+}
+
+/* 左侧示意图：5×5 的小木盘，斜着一串白子。
+   网格线画在 13px 格子的正中，棋子落在交叉点上 */
+.demo {
+  display: flex;
+  flex-wrap: wrap;
+  width: 65px;
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 8px;
+  background-color: #5b4529;
+  background-image:
+    linear-gradient(to right, rgba(240, 210, 164, 0.3) 0, rgba(240, 210, 164, 0.3) 1px, rgba(240, 210, 164, 0) 1px),
+    linear-gradient(to bottom, rgba(240, 210, 164, 0.3) 0, rgba(240, 210, 164, 0.3) 1px, rgba(240, 210, 164, 0) 1px),
+    linear-gradient(150deg, #6b5334, #4a3822);
+  background-size:
+    13px 13px,
+    13px 13px,
+    100% 100%;
+  background-position:
+    6.5px 6.5px,
+    6.5px 6.5px,
+    0 0;
+  box-shadow: inset 0 0 0 1px rgba(224, 176, 113, 0.22);
+}
+
+.demo-cell {
+  display: flex;
+  width: 13px;
+  height: 13px;
+  align-items: center;
+  justify-content: center;
+}
+
+.demo-stone {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.demo-b {
+  background: radial-gradient(circle at 34% 28%, #6b7488 0%, #232a40 45%, #0a0e18 100%);
+  box-shadow: inset 0 0 0 0.5px rgba(190, 210, 255, 0.35);
+}
+
+.demo-w {
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #eef2ff 50%, #c3ccdd 100%);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rule-k {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.rule-t {
+  flex: 1;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.foot-right {
+  margin-top: auto;
+}
+
+.page-narrow .demo {
+  transform: scale(0.9);
+  transform-origin: left top;
+}
+
+.page-narrow .best-small {
+  font-size: 12px;
+}

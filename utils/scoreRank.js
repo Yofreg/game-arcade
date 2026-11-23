@@ -1,7 +1,7 @@
-// 「分数越高越好」类游戏（泡泡龙 / 跑酷 / 推箱子）的排行榜业务层。
+// 「分数越高越好」类游戏（泡泡龙 / 跑酷 / 推箱子 / 三消 / 星际射击）的排行榜业务层。
 //
 // 每个游戏**各自一张表、各自一个页面**：
-//   bubble_rank / runner_rank / sokoban_rank
+//   bubble_rank / runner_rank / sokoban_rank / match3_rank / shooter_rank
 // 三张表的文档形状一样，都是：
 //   mode / score / sub / at / ver
 //   · score 主维度，越大越前
@@ -51,9 +51,29 @@ const GAMES = {
     },
     scoreName: '通关',
   },
+  match3: {
+    collection: 'match3_rank',
+    name: '三消',
+    subName: '连击',
+    subDir: 'desc',
+    subText: function (n) {
+      return n > 1 ? '×' + n : '—';
+    },
+    scoreName: '分数',
+  },
+  shooter: {
+    collection: 'shooter_rank',
+    name: '星际射击',
+    subName: '波次',
+    subDir: 'desc',
+    subText: function (n) {
+      return n > 0 ? '第 ' + n + ' 波' : '—';
+    },
+    scoreName: '分数',
+  },
 };
 
-const GAME_ORDER = ['bubble', 'runner', 'sokoban'];
+const GAME_ORDER = ['bubble', 'runner', 'sokoban', 'match3', 'shooter'];
 const SCHEMA_VER = 1;
 const CLOUD_LIMIT = 50;
 const LOCAL_LIMIT = 20;

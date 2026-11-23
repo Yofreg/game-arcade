@@ -1,0 +1,86 @@
+@import "../../arcade/arcade.wxss";
+
+/* 星际射击：冰蓝主色，和飞船、子弹同色 */
+.sc .tag-sc {
+  background: rgba(125, 211, 252, 0.16);
+  color: #bae6fd;
+}
+
+.sc .dlg-badge-sc {
+  background: rgba(125, 211, 252, 0.16);
+  color: #bae6fd;
+}
+
+.sc .dlg-btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #7dd3fc, #0284c7);
+  color: #04141c;
+}
+
+.main {
+  gap: 8px;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #05070e;
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 170, 220, 0.14),
+    0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.space {
+  display: block;
+}
+
+.m-small {
+  font-size: 13px;
+}
+
+/* 护甲格：亮着的用冰蓝，掉了的留个空槽 */
+.hp-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.hp-cell {
+  flex: 1 1 0;
+  height: 7px;
+  border-radius: 3px;
+  background: rgba(120, 140, 200, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.22);
+}
+
+.hp-on {
+  background: linear-gradient(90deg, #7dd3fc, #38bdf8);
+  box-shadow:
+    0 0 6px rgba(56, 189, 248, 0.6),
+    inset 0 0 0 1px rgba(224, 242, 254, 0.5);
+}
+
+.panel-small {
+  font-size: 13px;
+}
+
+.panel-dim {
+  color: #4d5878;
+}
+
+.sc .mini-btn {
+  height: 30px;
+  font-size: 11px;
+}
+
+.game-narrow .dock {
+  flex: 0 0 16%;
+  max-width: 112px;
+}

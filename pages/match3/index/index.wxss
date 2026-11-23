@@ -1,0 +1,137 @@
+@import "../../arcade/arcade.wxss";
+
+/* 三消：洋红主色，与对局页里的宝石高光同色 */
+.m3 .eyebrow {
+  color: #e879f9;
+}
+
+.m3 .best-value {
+  color: #f0abfc;
+}
+
+.m3 .best-small {
+  font-size: 14px;
+}
+
+.m3 .best-tag {
+  background: rgba(232, 121, 249, 0.14);
+  color: #f0abfc;
+}
+
+.m3 .mode-card-on {
+  border-color: rgba(232, 121, 249, 0.7);
+  background: rgba(232, 121, 249, 0.1);
+  box-shadow: 0 0 0 1px rgba(232, 121, 249, 0.22);
+}
+
+.m3 .mode-meta {
+  color: #f0abfc;
+}
+
+.m3 .start-btn {
+  background: linear-gradient(135deg, #e879f9, #a21caf);
+  color: #1a0417;
+}
+
+.m3 .rule-k {
+  background: rgba(232, 121, 249, 0.16);
+  color: #e879f9;
+}
+
+/* 七种宝石：颜色 + 圆角各不相同，色弱也能靠形状区分 */
+.gem-0 {
+  background: radial-gradient(circle at 32% 28%, #fecaca 0%, #f87171 42%, #b91c1c 100%);
+  border-radius: 50%;
+}
+
+.gem-1 {
+  background: radial-gradient(circle at 32% 28%, #fef3c7 0%, #fbbf24 42%, #b45309 100%);
+  border-radius: 30%;
+}
+
+.gem-2 {
+  background: radial-gradient(circle at 32% 28%, #dcfce7 0%, #4ade80 42%, #15803d 100%);
+  border-radius: 22% 22% 48% 48%;
+}
+
+.gem-3 {
+  background: radial-gradient(circle at 32% 28%, #dbeafe 0%, #60a5fa 42%, #1d4ed8 100%);
+  border-radius: 48% 22% 48% 22%;
+}
+
+.gem-4 {
+  background: radial-gradient(circle at 32% 28%, #f3e8ff 0%, #c084fc 42%, #7e22ce 100%);
+  border-radius: 18%;
+}
+
+.gem-5 {
+  background: radial-gradient(circle at 32% 28%, #cffafe 0%, #22d3ee 42%, #0e7490 100%);
+  border-radius: 50% 18% 50% 18%;
+}
+
+.gem-6 {
+  background: radial-gradient(circle at 32% 28%, #fce7f3 0%, #f472b6 42%, #be185d 100%);
+  border-radius: 40% 40% 18% 18%;
+}
+
+/* 左侧示意图：7 颗宝石凑成一个能连的拐角 */
+/* 3 列 × 3 行正好装下那串 T 形，外面留 2px 内边距 */
+.demo {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  padding: 2px;
+  margin-top: 10px;
+  border-radius: 8px;
+  background: rgba(10, 14, 26, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.14);
+}
+
+.demo-gem {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rule-k {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.rule-t {
+  flex: 1;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.foot-right {
+  margin-top: auto;
+}
+
+.page-narrow .demo {
+  margin-top: 8px;
+  transform: scale(0.88);
+  transform-origin: left top;
+}
+
+.page-narrow .best-small {
+  font-size: 12px;
+}

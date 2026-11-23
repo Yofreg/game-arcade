@@ -1,0 +1,72 @@
+<view class="page gm">
+  <view class="head" style="padding-right:{{capRight}}px;">
+    <view class="head-left">
+      <text class="title">{{gameName}}排行榜</text>
+      <text class="sub">三档 AI 各自排名 · 只收赢棋，用时 / 手数越少越靠前</text>
+    </view>
+    <view class="head-right">
+      <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="refresh">{{loading ? '加载中' : '刷新'}}</view>
+    </view>
+  </view>
+
+  <view class="tabs" style="padding-right:{{capRight}}px;">
+    <view
+      class="tab {{tab === item.key ? 'tab-on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="key"
+      data-mode="{{item.key}}"
+      bindtap="switchTab"
+    >
+      <text class="tab-name">{{item.name}}</text>
+      <text class="tab-meta">{{item.label}} · {{item.count}} 局</text>
+    </view>
+    <view class="mini-btn back-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
+  </view>
+
+  <view class="sortbar">
+    <view
+      class="sp {{sort === item.value ? 'sp-on' : ''}}"
+      wx:for="{{sorts}}"
+      wx:key="value"
+      data-sort="{{item.value}}"
+      bindtap="switchSort"
+    >{{item.label}}</view>
+    <text class="done">全服获胜 {{done}} 局</text>
+  </view>
+
+  <view class="board">
+    <view class="board-head">
+      <text class="board-name">{{tabName}} · {{tabLabel}}</text>
+      <text class="board-top" wx:if="{{top}}">当前最好 {{top}}</text>
+      <text class="board-top board-top-none" wx:else>暂无记录</text>
+      <text class="board-count" wx:if="{{!loading}}">共 {{count}} 条</text>
+    </view>
+
+    <view class="th">
+      <text class="c-rank">名次</text>
+      <text class="c-time {{sort === 'time' ? 'c-on' : ''}}">用时</text>
+      <text class="c-steps {{sort === 'steps' ? 'c-on' : ''}}">手数</text>
+      <text class="c-date">日期</text>
+    </view>
+
+    <scroll-view class="list" scroll-y>
+      <view class="tr {{row.rank <= 3 ? 'tr-top tr-top-' + row.rank : ''}}" wx:for="{{rows}}" wx:for-item="row" wx:key="id">
+        <text class="c-rank rank-no">{{row.rank}}</text>
+        <text class="c-time {{sort === 'time' ? 'c-on' : ''}}">{{row.timeText}}</text>
+        <text class="c-steps {{sort === 'steps' ? 'c-on' : ''}}">{{row.stepsText}}</text>
+        <text class="c-date">{{row.dateText}}</text>
+      </view>
+
+      <view class="empty" wx:if="{{!loading && count === 0}}">
+        <text class="empty-t">还没有记录</text>
+        <text class="empty-s">{{source === 'local' ? '本机还没赢过这一档 AI' : '成为第一个赢过这档 AI 的人'}}</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="foot">
+    <text class="foot-text" wx:if="{{source === 'local' && cloudError}}">云端未连通（{{cloudError}}）· 请检查集合 {{collection}} 是否已建、权限是否为「所有用户可读」</text>
+    <text class="foot-text" wx:else>五子棋独占集合 {{collection}} · 只统计赢棋 · 取前 50 条</text>
+  </view>
+</view>

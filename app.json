@@ -45,7 +45,16 @@
     "pages/runner/rank/rank",
     "pages/sokoban/index/index",
     "pages/sokoban/game/game",
-    "pages/sokoban/rank/rank"
+    "pages/sokoban/rank/rank",
+    "pages/match3/index/index",
+    "pages/match3/game/game",
+    "pages/match3/rank/rank",
+    "pages/gomoku/index/index",
+    "pages/gomoku/game/game",
+    "pages/gomoku/rank/rank",
+    "pages/shooter/index/index",
+    "pages/shooter/game/game",
+    "pages/shooter/rank/rank"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",

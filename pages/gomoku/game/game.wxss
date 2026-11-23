@@ -1,0 +1,157 @@
+@import "../../arcade/arcade.wxss";
+
+/* 五子棋对局页：木色棋盘 + 黑白子 */
+.gm .tag-gm {
+  background: rgba(224, 176, 113, 0.16);
+  color: #f0d2a4;
+}
+
+.tag-turn {
+  color: #cbd5e1;
+}
+
+.tag-me {
+  background: rgba(224, 176, 113, 0.18);
+  color: #f7e2bd;
+}
+
+.m-small {
+  font-size: 13px;
+}
+
+/* 棋盘：15 等分靠百分比，格子大小只由 boardPx 决定 */
+.gm-board {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #6f5738 0%, #5b4529 55%, #4a3822 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 210, 164, 0.2),
+    0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+/* 网格线独立一层：位置由 js 按格子半宽算好，压在棋子下面 */
+.gm-grid {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.gm-cell {
+  position: relative;
+  display: flex;
+  width: 6.666667%;
+  height: 6.666667%;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.gm-star {
+  position: absolute;
+  width: 16%;
+  height: 16%;
+  border-radius: 50%;
+  background: rgba(40, 26, 12, 0.72);
+}
+
+.gm-stone {
+  position: absolute;
+  top: 6%;
+  left: 6%;
+  width: 88%;
+  height: 88%;
+  border-radius: 50%;
+}
+
+.gm-b {
+  background: radial-gradient(circle at 34% 28%, #6b7488 0%, #232a40 45%, #0a0e18 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(190, 210, 255, 0.3),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.gm-w {
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #eef2ff 48%, #c3ccdd 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.8),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* 最后一手：棋子中心的琥珀点 */
+.gm-last {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 4px rgba(251, 191, 36, 0.8);
+  transform: translate(-50%, -50%);
+}
+
+/* 成五的那一串：棋子外面套一圈金光，比给棋子上色更清楚 */
+.gm-cell-win::before {
+  content: '';
+  position: absolute;
+  top: 2%;
+  left: 2%;
+  width: 96%;
+  height: 96%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px rgba(251, 191, 36, 0.85),
+    0 0 10px rgba(251, 191, 36, 0.6);
+  pointer-events: none;
+}
+
+.turn-panel {
+  border-color: rgba(224, 176, 113, 0.28);
+  background: rgba(46, 35, 20, 0.7);
+}
+
+.panel-turn {
+  font-size: 15px;
+}
+
+.turn-me {
+  color: #f7e2bd;
+}
+
+.turn-opp {
+  color: #93a0c2;
+}
+
+.panel-small {
+  font-size: 14px;
+}
+
+.mini-btn-off {
+  opacity: 0.4;
+}
+
+.dlg-badge-gm {
+  background: rgba(224, 176, 113, 0.16);
+  color: #f0d2a4;
+}
+
+.dlg-badge-lose {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+.game-narrow .dock {
+  flex: 0 0 16%;
+  max-width: 112px;
+}
+
+.gm .mini-btn {
+  height: 30px;
+  font-size: 11px;
+}

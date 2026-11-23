@@ -1,0 +1,86 @@
+<view class="game gm {{narrow ? 'game-narrow' : ''}}">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">←</view>
+    <view class="tags">
+      <text class="tag tag-gm">{{modeName}}</text>
+      <text class="tag">{{modeBadge}}</text>
+      <text class="tag tag-turn {{turnTone === 'me' ? 'tag-me' : ''}}" wx:if="{{!over}}">{{turnText}}</text>
+      <text class="tag" wx:if="{{over}}">终局</text>
+    </view>
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">手数</text>
+        <text class="m-v">{{moves}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">用时</text>
+        <text class="m-v m-small">{{timeText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <view class="board-wrap">
+      <view class="gm-board" style="width:{{boardPx}}px;height:{{boardPx}}px;">
+        <view class="gm-grid" style="{{gridStyle}}"></view>
+        <view
+          class="gm-cell {{item.win ? 'gm-cell-win' : ''}}"
+          wx:for="{{cells}}"
+          wx:key="i"
+          data-i="{{item.i}}"
+          bindtap="onCell"
+        >
+          <view wx:if="{{item.star}}" class="gm-star"></view>
+          <view wx:if="{{item.stone}}" class="gm-stone {{item.stone === 1 ? 'gm-b' : 'gm-w'}}">
+            <view wx:if="{{item.last}}" class="gm-last"></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="dock dock-right">
+      <view class="panel turn-panel">
+        <text class="panel-k">{{duo ? '轮次' : '对局'}}</text>
+        <text class="panel-v panel-turn {{turnTone === 'me' ? 'turn-me' : 'turn-opp'}}">{{turnText}}</text>
+        <text class="panel-sub">{{duo ? '黑先白后，轮流落子' : '你是黑棋，先手'}}</text>
+      </view>
+      <view class="panel">
+        <text class="panel-k">棋盘</text>
+        <text class="panel-v panel-small">15 × 15</text>
+        <text class="panel-sub">连成五子即胜</text>
+      </view>
+      <view class="mini-btn {{canUndo ? '' : 'mini-btn-off'}}" hover-class="mini-btn-hover" bindtap="undo">悔棋</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">对局结束</text>
+        <text class="dlg-badge dlg-badge-gm {{dlgTone === 'lose' ? 'dlg-badge-lose' : ''}}">{{dlgResult}}</text>
+      </view>
+      <view class="dlg-stats">
+        <view class="dlg-stat">
+          <text class="dlg-k">结果</text>
+          <text class="dlg-v">{{dlgResult}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">手数</text>
+          <text class="dlg-v">{{dlgMoves}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">用时</text>
+          <text class="dlg-v">{{dlgTime}}</text>
+        </view>
+      </view>
+      <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="replay">再来一局</view>
+        <view class="dlg-btn" bindtap="goRank">排行榜</view>
+        <view class="dlg-btn" bindtap="goBack">退出</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,35 @@
+@import "../../arcade/rank.wxss";
+
+/* 星际射击榜单：冰蓝主色，与难度页 / 对局页一致 */
+.sc .tab-on {
+  border-color: rgba(125, 211, 252, 0.7);
+  background: rgba(125, 211, 252, 0.1);
+}
+
+.sc .sp-on {
+  border-color: rgba(125, 211, 252, 0.6);
+  background: rgba(125, 211, 252, 0.14);
+  color: #bae6fd;
+}
+
+.sc .board-top {
+  color: #bae6fd;
+}
+
+.sc .mini-btn-hover {
+  border-color: rgba(125, 211, 252, 0.5);
+  background: rgba(125, 211, 252, 0.16);
+}
+
+/* 列：名次 / 分数 / 波次 / 日期 */
+.c-score {
+  flex: 1.1 1 0;
+  color: #dfe6ff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.c-level {
+  flex: 1 1 0;
+  text-align: center;
+}
