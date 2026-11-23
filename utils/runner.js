@@ -15,9 +15,10 @@
 //   shield  拾取后 5 秒无敌
 //
 // 生成按距离排程（不是按屏幕刷新）：
-//   小金币  每 1000 米一个窗口，窗口里随机 1~5 枚
-//   大金币  每 2000 米一个窗口，窗口里随机 1~2 枚
-//   回血 / 护盾  各自独立，两枚之间隔 2000~5000 米
+//   小金币  每 500 米一个窗口，窗口里随机 2~5 枚
+//   大金币  每 1000 米一个窗口，窗口里随机 1~2 枚
+//   回血 / 护盾  同一个池子，两枚之间隔 1000~2000 米，出哪一枚各一半
+//                （仙人模式不刷回血，这一枚自动换成护盾）
 //
 // 所有函数都不碰 wx / DOM，纯状态进、纯状态出，可以在 node 里直接跑测试。
 
@@ -48,10 +49,10 @@ const SHIELD_MS = 5000;
 const HURT_GRACE_MS = 900;
 
 // 道具排程：窗口长度都按米算，生成位置再换算成像素
-const COIN_WINDOW_M = 1000;
-const BIG_WINDOW_M = 2000;
-const RARE_MIN_M = 2000;
-const RARE_MAX_M = 5000;
+const COIN_WINDOW_M = 500;
+const BIG_WINDOW_M = 1000;
+const RARE_MIN_M = 1000;
+const RARE_MAX_M = 2000;
 
 const OBSTACLES = {
   spike: { w: 34, h: 40, y: 0 },
@@ -185,8 +186,7 @@ function newGame(mode, rng) {
     bigPlan: [],
     coinWindowM: 0,
     bigWindowM: 0,
-    nextHealAt: 0,
-    nextShieldAt: 0,
+    nextRareAt: 0,
     nextSpawnAt: 460,
     lastType: '',
     over: false,
@@ -205,11 +205,9 @@ function newGame(mode, rng) {
   };
   state.speed = speedAt(state);
 
-  // 第一枚回血 / 护盾提前一点，别让玩家跑了半分钟还没见过道具；
-  // 之后严格按 2000~5000 米一枚的间隔刷。
-  state.nextHealAt = (260 + random() * 340) * PX_PER_METER;
-  state.nextShieldAt = (320 + random() * 380) * PX_PER_METER;
-  if (m.key === 'immortal') state.nextHealAt = Infinity;
+  // 第一枚稀有道具提前一点（200~500 米），别让玩家跑一分多钟还没见过回血 / 护盾；
+  // 之后严格按 1000~2000 米一枚的间隔刷。
+  state.nextRareAt = (200 + random() * 300) * PX_PER_METER;
 
   planCoins(state, random);
   planBig(state, random);
@@ -287,9 +285,9 @@ function spawnObstacle(state, type, rng) {
 
 // ---------- 道具排程 ----------
 
-// 每 1000 米开一个窗口，窗口里随机 1~5 枚小金币
+// 每 500 米开一个窗口，窗口里随机 2~5 枚小金币
 function planCoins(state, rng) {
-  const n = 1 + Math.floor(rng() * 5);
+  const n = 2 + Math.floor(rng() * 4);
   const from = state.coinWindowM;
   const opening = from === 0;
   const list = [];
@@ -307,7 +305,7 @@ function planCoins(state, rng) {
   state.coinWindowM = from + COIN_WINDOW_M;
 }
 
-// 每 2000 米开一个窗口，窗口里随机 1~2 枚大金币
+// 每 1000 米开一个窗口，窗口里随机 1~2 枚大金币
 function planBig(state, rng) {
   const n = 1 + Math.floor(rng() * 2);
   const from = state.bigWindowM;
@@ -326,7 +324,7 @@ function planBig(state, rng) {
   state.bigWindowM = from + BIG_WINDOW_M;
 }
 
-// 两枚稀有道具之间隔 2000~5000 米（回血和护盾各算各的）
+// 两枚稀有道具之间隔 1000~2000 米（回血和护盾共用一个池子）
 function rareGap(rng) {
   return (RARE_MIN_M + rng() * (RARE_MAX_M - RARE_MIN_M)) * PX_PER_METER;
 }
@@ -434,14 +432,13 @@ function step(state, dtMs, rng) {
     spawnPickup(state, 'bigcoin', random);
     state.bigPlan.shift();
   }
-  if (state.dist >= state.nextHealAt) {
-    spawnPickup(state, 'heal', random);
-    state.nextHealAt += rareGap(random);
-    if (state.mode === 'immortal') state.nextHealAt = Infinity;
-  }
-  if (state.dist >= state.nextShieldAt) {
-    spawnPickup(state, 'shield', random);
-    state.nextShieldAt += rareGap(random);
+  if (state.dist >= state.nextRareAt) {
+    // 回血 / 护盾共用一个池子，各一半；仙人模式没有回血，这一枚直接给护盾。
+    let rare = 'heal';
+    if (state.mode === 'immortal') rare = 'shield';
+    else if (random() < 0.5) rare = 'shield';
+    spawnPickup(state, rare, random);
+    state.nextRareAt += rareGap(random);
   }
 
   // 碰撞与拾取
