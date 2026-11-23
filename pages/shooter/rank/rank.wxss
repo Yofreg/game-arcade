@@ -21,6 +21,31 @@
   background: rgba(125, 211, 252, 0.16);
 }
 
+/* 竖屏：标题独占一行（右上角留给胶囊），来源和刷新挪到下一行 */
+.head {
+  display: block;
+}
+
+.head-bar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.head-bar .sub {
+  flex: 1 1 165px;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.head-bar .head-right {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 /* 列：名次 / 分数 / 波次 / 日期 */
 .c-score {
   flex: 1.1 1 0;

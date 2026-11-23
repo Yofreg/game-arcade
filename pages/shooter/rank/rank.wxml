@@ -2,15 +2,18 @@
   <view class="head" style="padding-right:{{capRight}}px;">
     <view class="head-left">
       <text class="title">{{gameName}}排行榜</text>
-      <text class="sub">三档难度各自排名 · {{scoreName}}高者在前，同分看{{subName}}</text>
     </view>
+  </view>
+
+  <view class="head-bar">
+    <text class="sub">三档各自排名 · {{scoreName}}高者在前，同分看{{subName}}</text>
     <view class="head-right">
       <text class="source-badge {{source === 'cloud' ? 'source-cloud' : 'source-local'}}">{{sourceText}}</text>
       <view class="mini-btn" hover-class="mini-btn-hover" bindtap="refresh">{{loading ? '加载中' : '刷新'}}</view>
     </view>
   </view>
 
-  <view class="tabs" style="padding-right:{{capRight}}px;">
+  <view class="tabs">
     <view
       class="tab {{tab === item.key ? 'tab-on' : ''}}"
       wx:for="{{tabs}}"

@@ -39,7 +39,7 @@ Page({
   onLoad(query) {
     const cap = Safe.capsule();
     const mode = Shooter.MODES[query && query.mode] ? query.mode : 'assault';
-    this.setData({ capRight: cap.padRight, narrow: cap.width < 620 });
+    this.setData({ capRight: cap.padRight, narrow: cap.width < 350 });
     this.refresh(mode);
   },
 
@@ -81,7 +81,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '星际射击：六档火力配僚机，能扛到第几架 BOSS？',
+      title: '星际射击：竖屏六列火力配僚机，能扛到第几架 BOSS？',
       path: '/pages/shooter/index/index',
     };
   },

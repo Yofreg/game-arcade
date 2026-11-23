@@ -1,6 +1,6 @@
 @import "../../arcade/arcade.wxss";
 
-/* 星际射击：冰蓝主色 */
+/* 星际射击：冰蓝主色。竖屏单列——标题 + 一排难度卡 + 玩法说明 */
 .sc .eyebrow {
   color: #7dd3fc;
 }
@@ -38,15 +38,32 @@
   color: #7dd3fc;
 }
 
-/* 示意图：小飞船 + 两架敌机 + 两颗子弹 */
+/* 标题 + 右边一条窄窄的战场示意 */
+.hero {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.hero-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 示意图：竖向窄条，飞船在下、敌机在上 */
 .demo {
   position: relative;
+  flex: 0 0 74px;
   width: 74px;
-  height: 52px;
-  margin-top: 10px;
+  height: 96px;
+  margin-top: 4px;
   overflow: hidden;
-  border-radius: 8px;
-  background: radial-gradient(120% 90% at 50% 0%, #10233c 0%, #070b16 70%);
+  border-radius: 10px;
+  background: radial-gradient(120% 80% at 50% 0%, #10233c 0%, #070b16 72%);
   box-shadow: inset 0 0 0 1px rgba(120, 170, 220, 0.18);
 }
 
@@ -58,24 +75,24 @@
 }
 
 .s1 {
-  top: 9px;
+  top: 14px;
   left: 12px;
 }
 
 .s2 {
-  top: 21px;
+  top: 40px;
   left: 56px;
 }
 
 .s3 {
-  top: 33px;
-  left: 24px;
+  top: 62px;
+  left: 22px;
 }
 
 .demo-ship {
   position: absolute;
-  bottom: 5px;
-  left: 31px;
+  bottom: 8px;
+  left: 30px;
   width: 0;
   height: 0;
   border-right: 7px solid transparent;
@@ -86,40 +103,55 @@
 
 .demo-foe {
   position: absolute;
-  width: 10px;
-  height: 8px;
+  width: 11px;
+  height: 9px;
   border-radius: 2px 2px 4px 4px;
 }
 
 .f1 {
-  top: 7px;
-  left: 15px;
+  top: 12px;
+  left: 14px;
   background: linear-gradient(180deg, #fbbf24, #b45309);
 }
 
 .f2 {
-  top: 14px;
-  left: 45px;
+  top: 26px;
+  left: 44px;
   background: linear-gradient(180deg, #fb7185, #9f1239);
 }
 
 .demo-shot {
   position: absolute;
   width: 2px;
-  height: 7px;
+  height: 8px;
   border-radius: 1px;
   background: #a5f3fc;
   box-shadow: 0 0 4px rgba(34, 211, 238, 0.9);
 }
 
 .sh1 {
-  bottom: 20px;
+  bottom: 34px;
   left: 35px;
 }
 
 .sh2 {
-  bottom: 27px;
-  left: 37px;
+  bottom: 54px;
+  left: 36px;
+}
+
+/* 难度卡三张并排，竖屏下有整行宽度，描述可以松一点 */
+.modes {
+  display: flex;
+  gap: 6px;
+}
+
+.mode-card {
+  flex: 1 1 0;
+  padding: 8px 9px;
+}
+
+.mode-desc {
+  font-size: 9.5px;
 }
 
 .rules {
@@ -146,20 +178,43 @@
 .rule-t {
   flex: 1;
   color: #8b96b8;
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.45;
 }
 
-.foot-right {
+.actions {
   margin-top: auto;
+  padding-top: 14px;
 }
 
-.page-narrow .demo {
+.foot {
   margin-top: 8px;
-  transform: scale(0.9);
-  transform-origin: left top;
+  padding-top: 0;
+}
+
+/* 320 宽：卡片刻度再收一档 */
+.page-narrow .demo {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 84px;
+}
+
+.page-narrow .demo-ship {
+  left: 25px;
 }
 
 .page-narrow .best-small {
   font-size: 12px;
+}
+
+.page-narrow .mode-card {
+  padding: 6px 7px;
+}
+
+.page-narrow .mode-desc {
+  font-size: 9px;
+}
+
+.page-narrow .rule-t {
+  font-size: 9.5px;
 }

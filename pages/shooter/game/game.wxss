@@ -1,6 +1,6 @@
 @import "../../arcade/arcade.wxss";
 
-/* 星际射击：冰蓝主色，和飞船、子弹同色 */
+/* 星际射击：冰蓝主色，和飞船、子弹同色。竖向玩法——上面一条竖着的战场，下面一排仪表 */
 .sc .tag-sc {
   background: rgba(125, 211, 252, 0.16);
   color: #bae6fd;
@@ -17,8 +17,14 @@
   color: #04141c;
 }
 
+/* 战场在上、仪表在下 */
 .main {
-  gap: 8px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding-top: 2px;
 }
 
 .stage {
@@ -27,31 +33,142 @@
   flex: 1;
   align-items: center;
   justify-content: center;
-  min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #05070e;
   box-shadow:
     inset 0 0 0 1px rgba(120, 170, 220, 0.14),
-    0 4px 14px rgba(0, 0, 0, 0.4);
+    0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .space {
   display: block;
 }
 
+/* BOSS 预警：贴在战场顶边的倒计时条 */
+.sc-warn {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 2;
+  max-width: 92%;
+  padding: 3px 10px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  border-radius: 999px;
+  background: rgba(69, 10, 10, 0.8);
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.25);
+  color: #fecaca;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* 顶栏第一行：左上 返回 / 暂停，右上 H / S / 重开（都排在胶囊左边，好按） */
+.sc .topbar {
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.top-left,
+.top-right {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+}
+
+.top-btn {
+  display: flex;
+  box-sizing: border-box;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px;
+  border: 1px solid rgba(120, 140, 200, 0.24);
+  border-radius: 9px;
+  background: rgba(24, 29, 52, 0.8);
+  color: #cfd7f5;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.top-btn-hover {
+  border-color: rgba(34, 211, 238, 0.5);
+  background: rgba(34, 211, 238, 0.16);
+}
+
+/* 顶栏第二行：模式标签 + 分数 / 波次 / 用时 */
+.subbar {
+  display: flex;
+  flex: 0 0 auto;
+  height: 26px;
+  align-items: center;
+  min-width: 0;
+}
+
+.sc .subbar .m-k {
+  line-height: 1.1;
+}
+
+.sc .subbar .m-v {
+  line-height: 1.15;
+}
+
+/* 顶栏数字在竖屏里更挤，缩小一点 */
 .m-small {
   font-size: 13px;
 }
 
-/* 右侧仪表盘要塞两个面板 + 一排道具键 + 三个按钮，整体收紧 */
+/* 竖屏顶栏右边要留给胶囊，数字和间距都收一档，5 位分数也不会顶到胶囊上 */
+.sc .metric {
+  margin-left: 9px;
+}
+
+.sc .m-v {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.sc .metrics {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sc .tag {
+  margin-right: 5px;
+  padding: 3px 8px;
+}
+
+/* 底部仪表盘：只剩一行 —— 护甲 / 火力 / 僚机（按钮都搬到上面去了） */
 .sc .dock {
-  gap: 4px;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  max-width: none;
+}
+
+.dock-row {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
 }
 
 .panel-tight {
   padding: 5px 8px;
+}
+
+.panel-armor {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.panel-power {
+  flex: 1.2 1 0;
+  min-width: 0;
 }
 
 /* 护甲格：亮着的用冰蓝，掉了的留个空槽 */
@@ -76,7 +193,7 @@
     inset 0 0 0 1px rgba(224, 242, 254, 0.5);
 }
 
-/* 火力：五格小灯，亮几格就是几列 */
+/* 火力：六格小灯，亮几格就是几列 */
 .pip-row {
   display: flex;
   gap: 3px;
@@ -98,76 +215,40 @@
     inset 0 0 0 1px rgba(254, 215, 170, 0.6);
 }
 
-/* 道具键：H 护盾 / S 清屏，有存货才亮 */
-.item-row {
-  display: flex;
-  gap: 5px;
-}
-
-.item-btn {
-  display: flex;
-  flex: 1 1 0;
-  height: 30px;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 1px solid rgba(120, 140, 200, 0.24);
-  border-radius: 9px;
-  background: rgba(24, 29, 52, 0.8);
-}
-
-.item-key {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-.item-num {
-  font-size: 9px;
-  opacity: 0.75;
-}
-
-.item-on-h {
-  border-color: rgba(103, 232, 249, 0.55);
-  background: rgba(34, 211, 238, 0.16);
-  color: #cffafe;
-  box-shadow: 0 0 8px rgba(34, 211, 238, 0.25);
-}
-
-.item-on-s {
-  border-color: rgba(251, 191, 36, 0.55);
-  background: rgba(251, 191, 36, 0.14);
-  color: #fef3c7;
-  box-shadow: 0 0 8px rgba(251, 191, 36, 0.22);
-}
-
-.item-off {
-  color: #5b6688;
-}
-
-.item-off .item-key {
-  color: #4d5878;
-}
-
-/* 僚机：压成一行，省竖向空间；左右各占一点，等级用三颗小点 */
+/* 僚机：整块可点，点了就锁 / 解锁 */
 .wing-row {
   display: flex;
+  flex: 1.05 1 0;
+  box-sizing: border-box;
   align-items: center;
   gap: 5px;
-  height: 22px;
+  min-width: 0;
   padding: 0 8px;
   border: 1px solid rgba(120, 140, 200, 0.18);
-  border-radius: 9px;
-  background: rgba(24, 29, 52, 0.62);
+  border-radius: 10px;
+  background: rgba(18, 22, 40, 0.78);
+}
+
+.wing-hover {
+  border-color: rgba(125, 211, 252, 0.55);
+  background: rgba(34, 211, 238, 0.12);
+}
+
+.wing-locked {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.1);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.18);
 }
 
 .wing-k {
-  font-size: 9px;
+  flex: 0 0 auto;
   color: #7d8bb0;
+  font-size: 9px;
   letter-spacing: 0.5px;
 }
 
 .wing-key {
+  flex: 0 0 auto;
   font-size: 13px;
   font-weight: 700;
 }
@@ -190,6 +271,7 @@
 
 .wing-pips {
   display: flex;
+  flex: 0 0 auto;
   gap: 3px;
   margin-left: auto;
 }
@@ -227,42 +309,141 @@
     inset 0 0 0 1px rgba(204, 251, 241, 0.5);
 }
 
+/* 锁标记：没装僚机时是灰的（点了会提示先捡一个） */
+.wing-lock {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border: 1px solid rgba(120, 140, 200, 0.28);
+  border-radius: 999px;
+  color: #7d8bb0;
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.wing-lock-on {
+  border-color: transparent;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #2a1704;
+  font-weight: 700;
+}
+
+/* 道具键：H 护盾 / S 清屏，缩成顶栏右上角的小方块，有存货才亮 */
+.item-btn {
+  display: flex;
+  box-sizing: border-box;
+  flex: 0 0 13%;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid rgba(120, 140, 200, 0.24);
+  border-radius: 10px;
+  background: rgba(24, 29, 52, 0.8);
+}
+
+.item-mini {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 30px;
+  gap: 2px;
+  padding: 0 4px;
+  border-radius: 9px;
+}
+
+.item-mini .item-key {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.item-mini .item-num {
+  font-size: 9px;
+  line-height: 1;
+}
+
+.item-key {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.item-num {
+  font-size: 9px;
+  opacity: 0.75;
+}
+
+.item-on-h {
+  border-color: rgba(103, 232, 249, 0.55);
+  background: rgba(34, 211, 238, 0.16);
+  color: #cffafe;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.25);
+}
+
+.item-on-s {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fef3c7;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.22);
+}
+
+.item-off {
+  color: #5b6688;
+}
+
+.item-off .item-key {
+  color: #4d5878;
+}
+
 .item-hover {
   transform: scale(0.96);
 }
 
-.sc .mini-btn {
-  height: 26px;
+/* 320 宽的窄屏：字号和内边距再收一档 */
+.game-narrow .ico {
+  width: 28px;
+  height: 28px;
+  font-size: 17px;
+  border-radius: 8px;
+}
+
+.game-narrow .top-btn {
+  height: 28px;
+  padding: 0 8px;
   font-size: 11px;
+  letter-spacing: 0;
 }
 
-.game-narrow .dock {
-  flex: 0 0 17%;
-  max-width: 118px;
-}
-
-/* 窄屏也得看得出存货数量，只把字号压小 */
-.game-narrow .item-row {
+.game-narrow .top-left,
+.game-narrow .top-right {
   gap: 4px;
 }
 
-.game-narrow .item-btn {
-  gap: 1px;
+.game-narrow .item-mini {
+  width: 34px;
+  height: 28px;
+  padding: 0 3px;
 }
 
-.game-narrow .item-key {
+.game-narrow .item-mini .item-key {
   font-size: 12px;
 }
 
-.game-narrow .item-num {
+.game-narrow .item-mini .item-num {
   font-size: 8px;
 }
 
-/* 窄屏：僚机行只留字母 + 三颗点 */
+.game-narrow .sc-warn {
+  top: 6px;
+  padding: 2px 8px;
+  font-size: 9px;
+}
+
+.game-narrow .panel-tight {
+  padding: 4px 6px;
+}
+
 .game-narrow .wing-row {
   gap: 4px;
   padding: 0 6px;
-  height: 20px;
 }
 
 .game-narrow .wing-k {
@@ -271,7 +452,7 @@
 }
 
 .game-narrow .wing-key {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .game-narrow .wing-pip {
@@ -279,6 +460,7 @@
   height: 5px;
 }
 
-.game-narrow .mini-btn {
-  height: 24px;
+.game-narrow .wing-lock {
+  padding: 1px 4px;
+  font-size: 8px;
 }

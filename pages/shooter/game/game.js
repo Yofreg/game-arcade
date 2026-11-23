@@ -95,6 +95,7 @@ Page({
     wingName: '',
     wingPips: powerPips(0, WING_LEVEL_PIPS),
     wingText: '还没装僚机',
+    wingLocked: false,
     shieldCharges: 0,
     bombCharges: 0,
     shieldReady: false,
@@ -103,8 +104,10 @@ Page({
     wave: 1,
     timeText: '00:00',
     flash: '',
+    bossWarn: '',
     paused: false,
     over: false,
+    backAsk: false,
     dlgOpen: false,
     dlgScore: 0,
     dlgWave: 0,
@@ -129,17 +132,20 @@ Page({
     this.boardH = 0;
     this.stageLeft = 0;
     this.stageTop = 0;
+    this.stagePadTop = 0;
     this.rafId = 0;
     this.lastTs = 0;
     this.flashUntil = 0;
     this.flashText = '';
     this.paused = false;
     this.over = false;
+    this.backAsk = false;
+    this.backWasPaused = false;
     this.lastHud = {};
 
     this.setData({
       capRight: cap.padRight,
-      narrow: cap.width < 620,
+      narrow: cap.width < 350,
       modeName: info.name,
       modeBadge: info.badge,
       hp: info.hp,
@@ -179,8 +185,8 @@ Page({
         } catch (err) {
           /* 用默认值 */
         }
-        w = Math.max(240, winW - 150);
-        h = Math.max(180, winH - 56);
+        w = Math.max(200, winW - 24);
+        h = Math.max(240, winH - 170);
       }
       // 触摸点要换算成画布内坐标，左上角一并记住
       this.stageLeft = rect && typeof rect.left === 'number' ? rect.left : 0;
@@ -189,11 +195,19 @@ Page({
     });
   },
 
-  // 世界高固定 300，按高度定缩放，宽度自然铺满
+  // 竖向玩法：世界宽度固定，按宽度定缩放，高度换算成世界高（夹在 280~440）
   layout(stageW, stageH) {
-    this.scale = stageH / Shooter.WORLD_H;
+    const scale = stageW / Shooter.WORLD_W;
+    const worldH = Math.max(
+      Shooter.MIN_WORLD_H,
+      Math.min(Shooter.MAX_WORLD_H, stageH / scale)
+    );
+    this.scale = scale;
+    this.worldH = worldH;
     this.boardW = Math.round(stageW);
-    this.boardH = Math.round(stageH);
+    this.boardH = Math.round(worldH * scale);
+    // 画布在 stage 里垂直居中：手指坐标要先减掉这段留白
+    this.stagePadTop = Math.max(0, (stageH - this.boardH) / 2);
     this.setData({ boardW: this.boardW, boardH: this.boardH }, () => {
       this.initCanvas();
     });
@@ -241,9 +255,15 @@ Page({
 
   resetGame() {
     const info = Shooter.MODES[this.mode];
-    this.state = Shooter.newGame(this.mode, this.boardW / this.scale, Math.random);
+    this.state = Shooter.newGame(
+      this.mode,
+      Shooter.WORLD_W,
+      Math.random,
+      this.worldH || Shooter.WORLD_H
+    );
     this.paused = false;
     this.over = false;
+    this.backAsk = false;
     this.lastTs = 0;
     this.flashText = '';
     this.flashUntil = 0;
@@ -251,6 +271,8 @@ Page({
     this.setData({
       paused: false,
       over: false,
+      backAsk: false,
+      bossWarn: '',
       dlgOpen: false,
       dlgRank: '',
       dlgRankOn: false,
@@ -266,6 +288,7 @@ Page({
       wingName: '',
       wingPips: powerPips(0, WING_LEVEL_PIPS),
       wingText: '还没装僚机',
+      wingLocked: false,
       shieldCharges: 0,
       bombCharges: 0,
       shieldReady: false,
@@ -315,6 +338,8 @@ Page({
         this.setData({ hp: ev.left, cells: hudCells(ev.left, this.state.ship.maxHp), cols: ev.cols });
       } else if (ev.type === 'wave') {
         this.setData({ wave: ev.wave });
+      } else if (ev.type === 'bossWarn') {
+        this.flash('前方 BOSS 出现 · ' + Math.round(ev.inMs / 1000) + ' 秒后抵达', 2200);
       } else if (ev.type === 'boss') {
         this.flash('BOSS 母舰来了 · ' + ev.hp + ' 血');
       } else if (ev.type === 'bossKill') {
@@ -322,7 +347,10 @@ Page({
       } else if (ev.type === 'bomb') {
         this.flash('清屏 · 全体 -' + ev.dmg);
       } else if (ev.type === 'drop') {
-        if (ev.wing && !ev.full) {
+        if (ev.wing && ev.locked) {
+          const def = Shooter.WING_DEFS[ev.kind];
+          this.flash('僚机已锁定 · ' + (def ? def.name : '僚机') + ' 不要，+' + ev.score + ' 分');
+        } else if (ev.wing && !ev.full) {
           const def = Shooter.WING_DEFS[ev.kind];
           const name = def ? def.name : '僚机';
           this.flash(ev.swap ? '僚机换成 ' + name + ' · Lv1' : name + ' 升到 Lv' + ev.lv);
@@ -376,6 +404,11 @@ Page({
       patch.wingPips = powerPips(wingLv, WING_LEVEL_PIPS);
       patch.wingText = def ? def.name + ' Lv' + wingLv : '还没装僚机';
     }
+    const locked = !!(s.ship.wing && s.ship.wingLocked);
+    if (this.lastHud.wingLocked !== locked) {
+      this.lastHud.wingLocked = locked;
+      patch.wingLocked = locked;
+    }
     if (this.lastHud.wave !== s.wave) {
       this.lastHud.wave = s.wave;
       patch.wave = s.wave;
@@ -389,6 +422,16 @@ Page({
     if (this.lastHud.shield !== shield) {
       this.lastHud.shield = shield;
       patch.shieldText = shield > 0 ? shield + 's' : '';
+    }
+    // BOSS 预警：最后 15 秒在画布上方挂一条倒计时
+    let warn = '';
+    if (!Shooter.bossOf(s)) {
+      const left = Math.ceil(s.nextBossAt - s.time);
+      if (left > 0 && left <= Shooter.BOSS_WARN_MS / 1000) warn = '前方 BOSS 出现 · ' + left + 's';
+    }
+    if (this.lastHud.bossWarn !== warn) {
+      this.lastHud.bossWarn = warn;
+      patch.bossWarn = warn;
     }
     if (this.flashText && Date.now() > this.flashUntil) {
       this.flashText = '';
@@ -646,6 +689,20 @@ Page({
       }
     }
 
+    // 锁定标记：机头上方挂一把小锁，锁着就不会被别的拾取顶掉
+    if (ship.wing && ship.wingLocked) {
+      const ly = y - 24;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.95)';
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.95)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(x, ly - 3, 3.1, Math.PI, 0);
+      ctx.stroke();
+      ctx.fillRect(x - 4.4, ly - 3, 8.8, 6.4);
+      ctx.fillStyle = 'rgba(69, 26, 3, 0.9)';
+      ctx.fillRect(x - 0.7, ly - 1.2, 1.4, 2.8);
+    }
+
     // 护盾泡：青色是手动开的 10 秒盾，暖色是挨打后自动的 3 秒盾
     if (shielded) {
       const itemShield = s.ship.shieldUntil > s.time;
@@ -872,8 +929,20 @@ Page({
     const touch = (event.touches && event.touches[0]) || (event.changedTouches && event.changedTouches[0]);
     if (!touch) return;
     const x = (Number(touch.clientX) || 0) - this.stageLeft;
-    const y = (Number(touch.clientY) || 0) - this.stageTop;
+    const y = (Number(touch.clientY) || 0) - this.stageTop - this.stagePadTop;
     Shooter.moveTo(this.state, x / this.scale, (y - FINGER_LIFT) / this.scale);
+  },
+
+  // 点僚机栏：锁住 / 解锁。锁住后吃到别的类型只加分，不换机
+  toggleWingLock() {
+    if (!this.state || this.over || this.paused) return;
+    const ev = Shooter.toggleWingLock(this.state);
+    if (!ev) {
+      this.flash('先捡一个僚机再锁', 900);
+      return;
+    }
+    this.flash(ev.locked ? '僚机已锁定 · 换类型只加分' : '僚机已解锁 · 可以换类型');
+    this.syncHud();
   },
 
   // 手动开护盾
@@ -936,6 +1005,7 @@ Page({
       dlgOpen: true,
       paused: false,
       over: true,
+      bossWarn: '',
       dlgScore: s.score,
       dlgWave: s.wave,
       dlgKills: s.kills,
@@ -968,7 +1038,26 @@ Page({
     wx.navigateTo({ url: '/pages/shooter/rank/rank?mode=' + this.mode });
   },
 
+  // 左上角返回：先弹二次确认，免得打了一半误触退出
+  askBack() {
+    if (this.backAsk) return;
+    this.backAsk = true;
+    this.backWasPaused = this.paused; // 本来就暂停着的话，取消后还是暂停
+    if (!this.over && this.state && !this.paused) this.pause();
+    this.setData({ backAsk: true });
+  },
+
+  cancelBack() {
+    if (!this.backAsk) return;
+    this.backAsk = false;
+    this.setData({ backAsk: false });
+    if (!this.over && !this.backWasPaused) this.resume();
+  },
+
+  // 真的退出：暂停弹窗、结算都走这里
   goBack() {
+    this.backAsk = false;
+    this.setData({ backAsk: false });
     wx.navigateBack({
       fail() {
         wx.redirectTo({ url: '/pages/home/home' });

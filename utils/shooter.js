@@ -1,10 +1,11 @@
-// 星际射击（Star Shooter）—— 全屏移动 + 六档火力 + 四道具 + 三僚机 + 五级敌机 + Boss
+// 星际射击（Star Shooter）—— 竖向玩法 · 全屏移动 + 六档火力 + 四道具 + 三僚机 + 五级敌机 + Boss
 //
-// 坐标沿用「设计像素」：世界高固定 300，宽度按容器比例算，y 向下为正。
+// 坐标沿用「设计像素」：世界宽度固定 240（竖屏一条竖带），高度按容器比例算，
+// y 向下为正。不传高度时退回 300，老调用与测试都还能用。
 //
 // 火力：默认 1 列，每列每 0.25 秒打一发，单发 10 点伤害。
-//   1~2 列直线；3 列 ±15°；4 列中间两列直线（错开 8px）、外侧 ±20°；
-//   5 列 ±25°；6 列中间两列直线、外侧最宽 ±15°（总 30°）。
+//   1~2 列直线；3 列 ±12°；4 列中间两列直线（错开 8px）、外侧 ±16°；
+//   5 列 ±20°；6 列中间两列直线、外侧最宽 ±12°（总 24°）。
 //   吃到 P 加一列（上限 6），挨打掉一列（下限 1）。
 //
 // 受伤：每次掉血自动套 3 秒护盾（见 AUTO_SHIELD_MS）。
@@ -15,22 +16,30 @@
 //   H 护盾，拾取后手动开，10 秒无敌，身上最多存 1 个
 //   S 清屏，清掉全部敌弹 + 对所有敌机 100 伤害，最多存 3 个
 // 四种道具统一：已经到上限还吃到，一律折成 FULL_SCORE 分（见 addDropScore）。
+// 一架敌机最多掉几个道具：1、2 级只掉 1 个，3 级以上最多 2 个（BOSS 不受限，
+// 见 ENEMY_TYPES 的 maxDrops）。僚机算另一类掉落，不占这个名额。
 //
-// 僚机（另一种掉落，随机出 W / Q / T，最高 3 级；换类型直接回到 1 级）：
+// 僚机（另一种掉落，随机出 W / Q / T，最高 3 级；换类型直接回到 1 级）
+//   拾取后可以把僚机栏锁上（toggleWingLock）：锁住时再吃到别的类型只加 100 分、
+//   不换机；同类照样升级。换机不会把锁带过去（能换就说明没锁）：
 //   W 激光：每 2 秒一轮，1/2/3 级打 2/3/4 条竖直光柱，每条 60 伤害
 //   Q 跟踪弹：每 1.5 秒一轮，1/2/3 级发 2/4/6 枚，每枚 40 伤害
-//   T 散弹：两侧各两颗大型子弹（4 颗，相邻差 10°），每颗 20 伤害；
+//   T 散弹：两侧各两颗大型子弹（4 颗，同一炮口 -4° / +4°），每颗 20 伤害；
 //           一轮间隔 1 / 0.75 / 0.5 秒
 //
-// 敌机 1~5 级见 ENEMY_TYPES；Boss 每 5 分钟来一次，打掉后下一次 +2000 血、
-// 高级敌机出现概率更高。
+// 敌机 1~5 级见 ENEMY_TYPES；Boss 每 4 分钟来一次（提前 15 秒预警，见 BOSS_WARN_MS），
+// 首架 6000 血，打掉后下一次 +2000 血、高级敌机出现概率更高。
+// 全场第一架被打掉的敌机保底掉一颗 P。
 //
 // 所有函数都不碰 wx / DOM，随机来源由调用方传入，方便 node 里复现测试。
 
-const WORLD_H = 300;
+const WORLD_W = 240; // 竖屏：宽度固定，高度随容器变
+const WORLD_H = 300; // 不传高度时的兜底（也用于测试）
+const MIN_WORLD_H = 280;
+const MAX_WORLD_H = 440;
 const SHIP_W = 22;
 const SHIP_H = 26;
-const SHIP_START_Y = 250;
+const SHIP_START_Y = 250; // 世界高 300 时飞船在这；换算法见 newGame 的 H-50
 
 const BULLET_SPEED = 520;
 const BULLET_DMG = 10;
@@ -40,26 +49,26 @@ const MAX_COLS = 6;
 const COLS_PATTERN = {
   1: [{ dx: 0, deg: 0 }],
   2: [{ dx: -7, deg: 0 }, { dx: 7, deg: 0 }],
-  3: [{ dx: 0, deg: -15 }, { dx: 0, deg: 0 }, { dx: 0, deg: 15 }],
-  4: [{ dx: 0, deg: -20 }, { dx: -8, deg: 0 }, { dx: 8, deg: 0 }, { dx: 0, deg: 20 }],
+  3: [{ dx: 0, deg: -12 }, { dx: 0, deg: 0 }, { dx: 0, deg: 12 }],
+  4: [{ dx: 0, deg: -16 }, { dx: -8, deg: 0 }, { dx: 8, deg: 0 }, { dx: 0, deg: 16 }],
   5: [
-    { dx: 0, deg: -25 },
-    { dx: 0, deg: -12.5 },
+    { dx: 0, deg: -20 },
+    { dx: 0, deg: -10 },
     { dx: 0, deg: 0 },
-    { dx: 0, deg: 12.5 },
-    { dx: 0, deg: 25 },
+    { dx: 0, deg: 10 },
+    { dx: 0, deg: 20 },
   ],
   6: [
-    { dx: 0, deg: -15 },
-    { dx: 0, deg: -7.5 },
+    { dx: 0, deg: -12 },
+    { dx: 0, deg: -6 },
     { dx: -8, deg: 0 },
     { dx: 8, deg: 0 },
-    { dx: 0, deg: 7.5 },
-    { dx: 0, deg: 15 },
+    { dx: 0, deg: 6 },
+    { dx: 0, deg: 12 },
   ],
 };
 // 每档最大偏角（HUD / 测试用）
-const COLS_ANGLE = { 1: 0, 2: 0, 3: 15, 4: 20, 5: 25, 6: 15 };
+const COLS_ANGLE = { 1: 0, 2: 0, 3: 12, 4: 16, 5: 20, 6: 12 };
 
 const SHIELD_MS = 10000;
 const AUTO_SHIELD_MS = 3000; // 挨一下之后自动套 3 秒护盾
@@ -99,13 +108,14 @@ const HOMING_LIFE = 3.2;
 
 const SHOTGUN_MS = { 1: 1000, 2: 750, 3: 500 }; // 每级一轮的间隔
 const SHOTGUN_DMG = 20;
-const SHOTGUN_DEG = [-5, 5]; // 每一侧的两颗：一颗往左偏 5 度、一颗往右偏 5 度
+const SHOTGUN_DEG = [-4, 4]; // 每一侧的两颗：一颗往左偏 4 度、一颗往右偏 4 度
 const SHOTGUN_SIDES = [-1, 1]; // 左右两个炮口
 const SHOTGUN_OFFS = 11; // 炮口离机身的横向距离
 
 const WAVE_MS = 25000; // 每 25 秒抬一档难度
-const BOSS_EVERY_MS = 300000; // 每 5 分钟来一架 Boss
-const BOSS_BASE_HP = 5000;
+const BOSS_EVERY_MS = 240000; // 每 4 分钟来一架 Boss
+const BOSS_WARN_MS = 15000; // 提前 15 秒预告「前方 BOSS 出现」
+const BOSS_BASE_HP = 6000;
 const BOSS_HP_STEP = 2000;
 const BOSS_SCORE = 1000;
 
@@ -147,7 +157,8 @@ const MODES = {
 
 const MODE_ORDER = ['cruise', 'assault', 'hell'];
 
-// 掉落表：[道具, 概率]，各自独立判定，所以一次可能掉好几个
+// 掉落表：[道具, 概率]，各自独立判定，所以一次可能掉好几个；
+// maxDrops 兜住：1、2 级只掉一个，3~5 级最多两个，BOSS 不受限
 const ENEMY_TYPES = {
   1: {
     key: 1,
@@ -160,7 +171,8 @@ const ENEMY_TYPES = {
     sway: 26,
     fire: 0,
     shots: 0,
-    drops: [['P', 0.15]],
+    drops: [['P', 0.1]],
+    maxDrops: 1,
   },
   2: {
     key: 2,
@@ -174,6 +186,7 @@ const ENEMY_TYPES = {
     fire: 2,
     shots: 1,
     drops: [['P', 0.2], ['S', 0.05]],
+    maxDrops: 1,
     wing: 0.05,
   },
   3: {
@@ -188,6 +201,7 @@ const ENEMY_TYPES = {
     fire: 2,
     shots: 3,
     drops: [['P', 0.25], ['S', 0.1], ['H', 0.1], ['X', 0.05]],
+    maxDrops: 2,
     wing: 0.1,
   },
   4: {
@@ -202,6 +216,7 @@ const ENEMY_TYPES = {
     fire: 2,
     shots: 5,
     drops: [['P', 0.2], ['H', 0.15], ['S', 0.15], ['X', 0.1]],
+    maxDrops: 2,
     wing: 0.15,
   },
   5: {
@@ -213,9 +228,10 @@ const ENEMY_TYPES = {
     score: 250,
     speed: 26,
     sway: 8,
-    fire: 1.5,
-    shots: 6,
+    fire: 2,
+    shots: 7,
     drops: [['S', 0.2], ['H', 0.2], ['X', 0.2]],
+    maxDrops: 2,
     wing: 0.2,
   },
   boss: {
@@ -231,6 +247,7 @@ const ENEMY_TYPES = {
     shots: 0,
     boss: true,
     drops: [['P', 1], ['H', 0.5], ['S', 0.5]],
+    maxDrops: 4, // BOSS 不设上限：P 必掉 + H/S + 僚机
     wing: 0.5,
   },
 };
@@ -285,14 +302,16 @@ function pickLevel(state, random) {
   return 1;
 }
 
-function newGame(mode, width, rng) {
+// width：世界宽度（竖屏固定 WORLD_W）；height：世界高度（按容器比例算，缺省 300）
+function newGame(mode, width, rng, height) {
   const m = modeOf(mode);
   const random = typeof rng === 'function' ? rng : Math.random;
   const W = Math.max(240, Math.round(Number(width) || 480));
+  const H = clamp(Math.round(Number(height) || WORLD_H), MIN_WORLD_H, MAX_WORLD_H);
   return {
     mode: m.key,
     W: W,
-    H: WORLD_H,
+    H: H,
     mul: m.mul,
     spawnBase: m.spawn,
     rng: random,
@@ -304,7 +323,8 @@ function newGame(mode, width, rng) {
     nextWaveAt: WAVE_MS / 1000,
     ship: {
       x: W / 2,
-      y: SHIP_START_Y,
+      // 屏幕越高，飞船就贴在离底 50 的位置
+      y: H - (WORLD_H - SHIP_START_Y),
       w: SHIP_W,
       h: SHIP_H,
       hp: m.hp,
@@ -317,6 +337,7 @@ function newGame(mode, width, rng) {
       wing: '',
       wingLv: 0,
       wingCd: 0,
+      wingLocked: false,
     },
     bullets: [],
     ebullets: [],
@@ -329,8 +350,10 @@ function newGame(mode, width, rng) {
     spawnCd: 1.1, // 开局先空一秒，让手指找位置
     nextId: 1,
     bossId: 0,
+    firstKillDone: false, // 第一架被击落的敌机保底掉 P
     nextBossAt: BOSS_EVERY_MS / 1000,
     nextBossHp: BOSS_BASE_HP,
+    bossWarned: false, // 这一轮的 15 秒预警已经发过了
     over: false,
     reason: '',
   };
@@ -740,15 +763,25 @@ function dropAt(state, x, y, kind) {
 function rollDrops(state, e, events) {
   const def = ENEMY_TYPES[e.boss ? 'boss' : e.type] || ENEMY_TYPES[1];
   const list = def.drops || [];
+  // 一架最多掉几个：1、2 级 1 个，3 级以上 2 个，BOSS 不设限
+  const cap = Math.max(1, def.maxDrops || 1);
   let n = 0;
-  for (let i = 0; i < list.length; i++) {
+  // 全场第一架被击落的敌机保底掉 P，开局不至于一列火力硬扛
+  const first = !e.boss && !state.firstKillDone;
+  if (first) {
+    dropAt(state, e.x, e.y, 'P');
+    state.firstKillDone = true;
+    n = 1;
+  }
+  for (let i = 0; i < list.length && n < cap; i++) {
+    if (first && list[i][0] === 'P') continue; // 保底已经给过 P，别叠成两颗
     if (state.rng() < list[i][1]) {
       const offset = n === 0 ? 0 : (n % 2 ? 1 : -1) * 10 * Math.ceil(n / 2);
       dropAt(state, e.x + offset, e.y, list[i][0]);
       n += 1;
     }
   }
-  // 僚机另算一条：掉哪种随机
+  // 僚机是另一类掉落，不占道具名额：低级机也能「一个道具 + 一架僚机」
   if (def.wing && state.rng() < def.wing) {
     const kind = WING_KINDS[Math.floor(state.rng() * WING_KINDS.length) % WING_KINDS.length];
     const offset = n === 0 ? 0 : (n % 2 ? 1 : -1) * 10 * Math.ceil(n / 2);
@@ -771,6 +804,7 @@ function damageEnemy(state, e, amount, events) {
     state.bossId = 0;
     state.nextBossHp = bossHpFor(state.bossKills);
     state.nextBossAt = state.time + BOSS_EVERY_MS / 1000;
+    state.bossWarned = false; // 下一架的 15 秒预警重新计时
     events.push({ type: 'bossKill', score: def.score, nextHp: state.nextBossHp });
     explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
   } else {
@@ -782,6 +816,7 @@ function damageEnemy(state, e, amount, events) {
 }
 
 // 僚机：没有就装上 1 级；同类升级；换类型回到 1 级；满级再吃折 100 分
+// 锁定之后，捡到别的类型只加分、不换机（同类照样升级）
 function applyWing(state, kind, events) {
   const s = state.ship;
   const prev = s.wing || '';
@@ -797,10 +832,32 @@ function applyWing(state, kind, events) {
     events.push({ type: 'drop', kind: kind, wing: true, lv: s.wingLv, up: true });
     return;
   }
+  if (prev && s.wingLocked) {
+    state.score += WING_LV_SCORE;
+    events.push({
+      type: 'drop',
+      kind: kind,
+      wing: true,
+      locked: true,
+      score: WING_LV_SCORE,
+      lv: lv,
+      keep: prev,
+    });
+    return;
+  }
   s.wing = kind;
   s.wingLv = 1;
   s.wingCd = 0;
   events.push({ type: 'drop', kind: kind, wing: true, lv: 1, swap: true, from: prev });
+}
+
+// 点僚机栏：锁住 / 解锁。身上没僚机时没得锁
+function toggleWingLock(state) {
+  if (!state || state.over) return null;
+  const s = state.ship;
+  if (!s.wing) return null;
+  s.wingLocked = !s.wingLocked;
+  return { type: 'wingLock', locked: !!s.wingLocked, wing: s.wing };
 }
 
 function applyDrop(state, kind, events) {
@@ -870,8 +927,14 @@ function step(state, dtMs) {
     events.push({ type: 'wave', wave: state.wave });
   }
 
-  // Boss 到场
-  if (!state.bossId && state.time >= state.nextBossAt) spawnBoss(state, events);
+  // Boss 到场：提前 15 秒先喊一嗓子，到点再放出来
+  if (!state.bossId) {
+    if (!state.bossWarned && state.time >= state.nextBossAt - BOSS_WARN_MS / 1000) {
+      state.bossWarned = true;
+      events.push({ type: 'bossWarn', inMs: BOSS_WARN_MS, hp: state.nextBossHp });
+    }
+    if (state.time >= state.nextBossAt) spawnBoss(state, events);
+  }
 
   // 自动开火：每列 0.25 秒一发，一起打出去
   state.fireCd -= dt;
@@ -1033,7 +1096,10 @@ function formatTime(seconds) {
 }
 
 module.exports = {
+  WORLD_W: WORLD_W,
   WORLD_H: WORLD_H,
+  MIN_WORLD_H: MIN_WORLD_H,
+  MAX_WORLD_H: MAX_WORLD_H,
   SHIP_W: SHIP_W,
   SHIP_H: SHIP_H,
   SHIP_START_Y: SHIP_START_Y,
@@ -1067,6 +1133,7 @@ module.exports = {
   FULL_SCORE: FULL_SCORE,
   WAVE_MS: WAVE_MS,
   BOSS_EVERY_MS: BOSS_EVERY_MS,
+  BOSS_WARN_MS: BOSS_WARN_MS,
   BOSS_BASE_HP: BOSS_BASE_HP,
   BOSS_HP_STEP: BOSS_HP_STEP,
   BOSS_SCORE: BOSS_SCORE,
@@ -1091,6 +1158,7 @@ module.exports = {
   useBomb: useBomb,
   applyDrop: applyDrop,
   applyWing: applyWing,
+  toggleWingLock: toggleWingLock,
   wingOf: wingOf,
   wingInterval: wingInterval,
   damageEnemy: damageEnemy,
