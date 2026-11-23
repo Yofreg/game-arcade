@@ -1,42 +1,46 @@
-// 星际射击（Star Shooter）的核心逻辑：左右拖动飞船，自动开火，躲弹幕、打敌机。
+// 星际射击（Star Shooter）—— 全屏移动 + 五档火力 + 四道具 + 五级敌机 + Boss
 //
-// 坐标系和跑酷一样用「设计像素」：世界高固定 300，宽度按容器比例算出来，
-// y 轴向下为正（和画布一致），所以敌机是从 y = -30 往 y = 300 飞。
+// 坐标沿用「设计像素」：世界高固定 300，宽度按容器比例算，y 向下为正。
 //
-// 三种难度：
-//   cruise  巡航  4 格血，敌人慢、弹幕稀
-//   assault 突击  3 格血，标准节奏
-//   hell    炼狱  2 格血，敌人快、弹幕密
+// 火力：默认 1 列，每列每 0.25 秒打一发，单发 10 点伤害。
+//   1~2 列直线；3 列 ±15°；4 列 ±25°；5 列 ±35°。
+//   吃到 P 加一列（上限 5），挨打掉一列（下限 1）。
 //
-// 三种敌机：
-//   grunt 小兵  1 血，慢慢降、左右摆，10 分
-//   dart  冲刺  1 血，直冲下来，20 分
-//   tank  重装  4 血，会朝你打子弹，40 分
+// 道具（击落敌机按概率掉，H / S 拾取后要手动放）：
+//   P 火力 +1 列，上限 5 列
+//   X 回 1 格血
+//   H 护盾，拾取后手动开，10 秒无敌，身上最多存 1 个
+//   S 清屏，清掉全部敌弹 + 对所有敌机 100 伤害，最多存 3 个
+// 四种道具统一：已经到上限还吃到，一律折成 FULL_SCORE 分（见 addDropScore）。
 //
-// 三种掉落（击杀后小概率）：
-//   power  散射 10 秒（三发）
-//   shield 护盾 5 秒（无敌）
-//   heal   补 1 格血（满血时折 50 分）
+// 敌机 1~5 级见 ENEMY_TYPES；Boss 每 5 分钟来一次，打掉后下一次 +2000 血、
+// 高级敌机出现概率更高。
 //
-// 每 18 秒进一波，波数越高敌机越快、刷得越密。被击中掉 1 格血，血扣光结束。
-//
-// 所有函数都不碰 wx / DOM，随机来源由调用方传入，方便在 node 里复现测试。
+// 所有函数都不碰 wx / DOM，随机来源由调用方传入，方便 node 里复现测试。
 
 const WORLD_H = 300;
 const SHIP_W = 22;
 const SHIP_H = 26;
-const SHIP_Y = 254;
+const SHIP_START_Y = 250;
 
-const FIRE_MS = 150;
 const BULLET_SPEED = 520;
-const BULLET_DMG = 1;
-const SPREAD_MS = 10000;
-const SHIELD_MS = 5000;
-const HURT_INVULN_MS = 1600;
-const WAVE_BONUS = 60; // 进新一波的奖励：60 × 波数
-const HEAL_FULL_SCORE = 50;
+const BULLET_DMG = 10;
+const FIRE_MS = 250; // 每一列的开火间隔
+const MAX_COLS = 5;
+const COLS_ANGLE = { 1: 0, 2: 0, 3: 15, 4: 25, 5: 35 };
 
-const WAVE_MS = 18000;
+const SHIELD_MS = 10000;
+const HURT_INVULN_MS = 1600;
+const BOMB_DMG = 100;
+const MAX_SHIELD = 1;
+const MAX_BOMB = 3;
+const FULL_SCORE = 100; // 四道具统一：已经到上限还吃到，折 100 分
+
+const WAVE_MS = 25000; // 每 25 秒抬一档难度
+const BOSS_EVERY_MS = 300000; // 每 5 分钟来一架 Boss
+const BOSS_BASE_HP = 5000;
+const BOSS_HP_STEP = 2000;
+const BOSS_SCORE = 1000;
 
 const MODES = {
   cruise: {
@@ -48,18 +52,18 @@ const MODES = {
     meta: '敌机慢 · 弹幕稀',
     hp: 4,
     mul: 1,
-    spawn: 1.6,
+    spawn: 1.55,
   },
   assault: {
     key: 'assault',
     name: '突击',
     badge: '3 格血',
     label: '3 格血',
-    desc: '标准节奏，重装敌机会追着你打。',
-    meta: '标准节奏 · 会追人',
+    desc: '标准节奏，三级开始会朝你开火。',
+    meta: '标准节奏 · 会开火',
     hp: 3,
-    mul: 1.25,
-    spawn: 1.25,
+    mul: 1.15,
+    spawn: 1.2,
   },
   hell: {
     key: 'hell',
@@ -69,23 +73,144 @@ const MODES = {
     desc: '两格血，弹幕密到没地方站。',
     meta: '弹幕密 · 硬碰硬',
     hp: 2,
-    mul: 1.55,
-    spawn: 0.92,
+    mul: 1.35,
+    spawn: 0.95,
   },
 };
 
 const MODE_ORDER = ['cruise', 'assault', 'hell'];
 
+// 掉落表：[道具, 概率]，各自独立判定，所以一次可能掉好几个
 const ENEMY_TYPES = {
-  grunt: { hp: 1, w: 22, h: 20, score: 10, vy: 46, sway: 26 },
-  dart: { hp: 1, w: 18, h: 18, score: 20, vy: 118, sway: 0 },
-  tank: { hp: 3, w: 30, h: 26, score: 50, vy: 26, sway: 12 },
+  1: {
+    key: 1,
+    name: '侦察机',
+    hp: 20,
+    w: 20,
+    h: 18,
+    score: 10,
+    speed: 54,
+    sway: 26,
+    fire: 0,
+    shots: 0,
+    drops: [['P', 0.15]],
+  },
+  2: {
+    key: 2,
+    name: '截击机',
+    hp: 40,
+    w: 24,
+    h: 20,
+    score: 40,
+    speed: 46,
+    sway: 20,
+    fire: 2,
+    shots: 1,
+    drops: [['P', 0.2], ['S', 0.05]],
+  },
+  3: {
+    key: 3,
+    name: '重型机',
+    hp: 80,
+    w: 28,
+    h: 24,
+    score: 90,
+    speed: 38,
+    sway: 16,
+    fire: 2,
+    shots: 3,
+    drops: [['P', 0.25], ['S', 0.1], ['H', 0.1], ['X', 0.05]],
+  },
+  4: {
+    key: 4,
+    name: '战舰',
+    hp: 140,
+    w: 32,
+    h: 28,
+    score: 160,
+    speed: 32,
+    sway: 12,
+    fire: 2,
+    shots: 5,
+    drops: [['P', 0.2], ['H', 0.15], ['S', 0.15], ['X', 0.1]],
+  },
+  5: {
+    key: 5,
+    name: '要塞',
+    hp: 220,
+    w: 36,
+    h: 32,
+    score: 250,
+    speed: 26,
+    sway: 8,
+    fire: 1.5,
+    shots: 6,
+    drops: [['S', 0.2], ['H', 0.2], ['X', 0.2]],
+  },
+  boss: {
+    key: 'boss',
+    name: '母舰',
+    hp: BOSS_BASE_HP,
+    w: 92,
+    h: 58,
+    score: BOSS_SCORE,
+    speed: 16,
+    sway: 0,
+    fire: 3,
+    shots: 0,
+    boss: true,
+    drops: [['P', 1], ['H', 0.5], ['S', 0.5]],
+  },
 };
 
-const ENEMY_ORDER = ['grunt', 'dart', 'tank'];
+const ENEMY_ORDER = [1, 2, 3, 4, 5];
+const DROP_KINDS = ['P', 'X', 'H', 'S'];
+
+// 每一档的敌机等级权重（下标 0 对应 1 级）
+const WAVE_TABLE = [
+  [1.0, 0.0, 0.0, 0.0, 0.0],
+  [0.74, 0.26, 0.0, 0.0, 0.0],
+  [0.56, 0.3, 0.14, 0.0, 0.0],
+  [0.44, 0.3, 0.18, 0.08, 0.0],
+  [0.34, 0.28, 0.22, 0.12, 0.04],
+  [0.26, 0.27, 0.24, 0.15, 0.08],
+];
 
 function modeOf(mode) {
   return MODES[mode] || MODES.assault;
+}
+
+function bossHpFor(bossKills) {
+  return BOSS_BASE_HP + BOSS_HP_STEP * Math.max(0, bossKills || 0);
+}
+
+// 当前这一档的等级权重；每打掉一架 Boss，权重就往 4、5 级挪一档
+function levelWeights(state) {
+  const idx = Math.min(WAVE_TABLE.length, Math.max(1, Math.round(state.wave || 1))) - 1;
+  const row = WAVE_TABLE[idx].slice();
+  const boost = Math.min(3, state.bossKills || 0);
+  for (let i = 0; i < boost; i++) {
+    const cut = Math.min(0.09, Math.max(0, row[0] - 0.12));
+    row[0] -= cut;
+    row[3] += cut * 0.55;
+    row[4] += cut * 0.45;
+  }
+  let sum = 0;
+  for (let i = 0; i < row.length; i++) sum += row[i];
+  if (!sum) sum = 1;
+  return row.map(function (v) {
+    return v / sum;
+  });
+}
+
+function pickLevel(state, random) {
+  const w = levelWeights(state);
+  let roll = random();
+  for (let i = 0; i < w.length; i++) {
+    if (roll < w[i]) return i + 1;
+    roll -= w[i];
+  }
+  return 1;
 }
 
 function newGame(mode, width, rng) {
@@ -101,19 +226,22 @@ function newGame(mode, width, rng) {
     rng: random,
     score: 0,
     kills: 0,
+    bossKills: 0,
     time: 0,
     wave: 1,
     nextWaveAt: WAVE_MS / 1000,
     ship: {
       x: W / 2,
-      y: SHIP_Y,
+      y: SHIP_START_Y,
       w: SHIP_W,
       h: SHIP_H,
       hp: m.hp,
       maxHp: m.hp,
+      cols: 1,
       invulnUntil: 0,
       shieldUntil: 0,
-      spreadUntil: 0,
+      shieldCharges: 0,
+      bombCharges: 0,
     },
     bullets: [],
     ebullets: [],
@@ -121,59 +249,151 @@ function newGame(mode, width, rng) {
     drops: [],
     particles: [],
     fireCd: 0,
-    // 开局给两秒空场，先把手指放上来
-    spawnCd: 2.0,
+    spawnCd: 1.1, // 开局先空一秒，让手指找位置
+    nextId: 1,
+    bossId: 0,
+    nextBossAt: BOSS_EVERY_MS / 1000,
+    nextBossHp: BOSS_BASE_HP,
     over: false,
     reason: '',
-    nextId: 1,
   };
 }
 
-// 手指（或触摸点）横坐标换到世界坐标，交给页面按缩放换算
-function moveTo(state, x) {
+// ---------- 飞行与开火 ----------
+
+function clamp(v, lo, hi) {
+  if (v < lo) return lo;
+  if (v > hi) return hi;
+  return v;
+}
+
+// 全屏移动：x、y 都跟手，留一点边距别让机体被裁掉
+function moveTo(state, x, y) {
   if (!state || state.over) return;
-  const half = state.ship.w / 2;
-  const min = half + 6;
-  const max = state.W - half - 6;
-  let nx = Number(x) || 0;
-  if (nx < min) nx = min;
-  if (nx > max) nx = max;
-  state.ship.x = nx;
+  const s = state.ship;
+  const nx = Number(x);
+  const hasY = typeof y === 'number' && isFinite(y);
+  if (isFinite(nx)) s.x = clamp(nx, s.w / 2 + 5, state.W - s.w / 2 - 5);
+  if (hasY) s.y = clamp(y, s.h / 2 + 8, state.H - s.h / 2 - 6);
+}
+
+function colsOf(state) {
+  return state && state.ship ? state.ship.cols : 1;
+}
+
+function spreadDegOf(cols) {
+  const c = clamp(Math.round(cols || 1), 1, MAX_COLS);
+  return COLS_ANGLE[c] || 0;
+}
+
+// 一列一发：1 列直打；2 列并排直打；3~5 列左右对称扇形
+function shoot(state) {
+  const s = state.ship;
+  const cols = clamp(s.cols || 1, 1, MAX_COLS);
+  const nose = s.y - s.h / 2 + 2;
+  if (cols === 1) {
+    addShipBullet(state, s.x, nose, 0);
+    return;
+  }
+  if (cols === 2) {
+    addShipBullet(state, s.x - 7, nose, 0);
+    addShipBullet(state, s.x + 7, nose, 0);
+    return;
+  }
+  const deg = spreadDegOf(cols);
+  for (let i = 0; i < cols; i++) {
+    const a = -deg + (2 * deg * i) / (cols - 1);
+    addShipBullet(state, s.x, nose, (a * Math.PI) / 180);
+  }
+}
+
+function addShipBullet(state, x, y, rad) {
+  state.bullets.push({
+    x: x,
+    y: y,
+    vx: Math.sin(rad) * BULLET_SPEED,
+    vy: -Math.cos(rad) * BULLET_SPEED,
+    r: 2.6,
+    dmg: BULLET_DMG,
+  });
+}
+
+// 四道具共用：已经到上限还吃到，统一折分
+function addDropScore(state, kind, events) {
+  state.score += FULL_SCORE;
+  events.push({ type: 'drop', kind: kind, full: true, score: FULL_SCORE });
+}
+
+function addPower(state, events) {
+  const s = state.ship;
+  if (s.cols >= MAX_COLS) {
+    addDropScore(state, 'P', events);
+    return;
+  }
+  s.cols += 1;
+  events.push({ type: 'drop', kind: 'P', full: false, cols: s.cols });
+}
+
+function useShield(state) {
+  if (!state || state.over) return null;
+  const s = state.ship;
+  if (s.shieldCharges <= 0) return null;
+  s.shieldCharges -= 1;
+  s.shieldUntil = state.time + SHIELD_MS / 1000;
+  return { type: 'shield', ms: SHIELD_MS };
+}
+
+// 清屏：敌弹全清，敌机（含 Boss）各吃 100 伤害
+function useBomb(state) {
+  if (!state || state.over) return null;
+  const s = state.ship;
+  if (s.bombCharges <= 0) return null;
+  s.bombCharges -= 1;
+  const events = [{ type: 'bomb', cleared: state.ebullets.length, dmg: BOMB_DMG }];
+  state.ebullets.length = 0;
+  for (let i = state.enemies.length - 1; i >= 0; i--) {
+    const e = state.enemies[i];
+    if (damageEnemy(state, e, BOMB_DMG, events)) state.enemies.splice(i, 1);
+  }
+  return events;
 }
 
 function shipAlive(state) {
-  return state.ship.hp > 0;
+  return !!state && state.ship.hp > 0;
 }
 
 function isInvuln(state) {
-  return state.time < state.ship.invulnUntil || state.time < state.ship.shieldUntil;
+  return !state || state.time < state.ship.invulnUntil || state.time < state.ship.shieldUntil;
 }
 
-function fireRate(state) {
-  return FIRE_MS / 1000;
+function shieldLeft(state) {
+  if (!state) return 0;
+  const left = state.ship.shieldUntil - state.time;
+  return left > 0 ? left : 0;
 }
-
 
 // ---------- 生成 ----------
 
 function spawnEnemy(state, type, x) {
-  const def = ENEMY_TYPES[type] || ENEMY_TYPES.grunt;
+  const def = ENEMY_TYPES[type] || ENEMY_TYPES[1];
   const random = state.rng;
-  const boost = 1 + (state.wave - 1) * 0.07;
   const e = {
     id: state.nextId++,
-    type: type,
+    type: def.key,
+    level: def.boss ? 6 : def.key,
+    boss: !!def.boss,
     x: x,
     baseX: x,
-    y: -def.h - 6,
+    y: -def.h / 2 - 8,
     w: def.w,
     h: def.h,
     hp: def.hp,
     maxHp: def.hp,
-    vy: def.vy * state.mul * boost,
+    vy: def.speed * state.mul,
     sway: def.sway,
     phase: random() * Math.PI * 2,
-    fireAt: 1.8 + random() * 1.6,
+    fireAt: def.fire ? def.fire * (0.6 + random() * 0.6) : 0,
+    plan: null,
     hitAt: 0,
   };
   state.enemies.push(e);
@@ -182,53 +402,84 @@ function spawnEnemy(state, type, x) {
 
 function spawnWave(state) {
   const random = state.rng;
-  const wave = state.wave;
-  const count = 1 + Math.floor(random() * (wave >= 4 ? 3 : 2));
+  const count = state.wave >= 4 && random() < 0.45 ? 2 : 1;
   for (let i = 0; i < count; i++) {
-    const roll = random();
-    let type = 'grunt';
-    if (roll > 0.82 && wave >= 2) type = 'tank';
-    else if (roll > 0.5) type = 'dart';
-    const pad = 40;
+    const pad = 28;
     const x = pad + random() * Math.max(1, state.W - pad * 2);
-    spawnEnemy(state, type, x);
+    spawnEnemy(state, pickLevel(state, random), x);
   }
-  const interval = (state.spawnBase / (1 + (wave - 1) * 0.11)) * (0.85 + random() * 0.3);
-  state.spawnCd = Math.max(0.42, interval);
+  const base = state.spawnBase / (1 + (state.wave - 1) * 0.09);
+  state.spawnCd = clamp(base * (0.85 + random() * 0.3), 0.5, 2.4);
 }
 
-function addBullet(state, x, y, vx, vy, from) {
-  state[from === 'enemy' ? 'ebullets' : 'bullets'].push({
-    x: x,
-    y: y,
-    vx: vx,
-    vy: vy,
-    r: from === 'enemy' ? 4 : 2.6,
-  });
+function spawnBoss(state, events) {
+  const boss = spawnEnemy(state, 'boss', state.W / 2);
+  boss.hp = boss.maxHp = state.nextBossHp;
+  boss.y = -boss.h / 2 - 10;
+  boss.targetY = 64;
+  boss.phase = 0;
+  boss.fireAt = 1.6;
+  state.bossId = boss.id;
+  events.push({ type: 'boss', hp: boss.hp, kills: state.bossKills });
+  return boss;
 }
 
-function shoot(state) {
+// 敌弹：以「指向玩家」为中线做扇形
+function enemyShootFan(state, e, count, spreadDeg, opts) {
+  const o = opts || {};
   const s = state.ship;
-  const spread = state.time < s.spreadUntil;
-  const nose = s.y - s.h / 2;
-  if (spread) {
-    addBullet(state, s.x, nose, -120, -BULLET_SPEED, 'ship');
-    addBullet(state, s.x, nose, 0, -BULLET_SPEED * 1.05, 'ship');
-    addBullet(state, s.x, nose, 120, -BULLET_SPEED, 'ship');
+  const base = Math.atan2(s.y - e.y, s.x - e.x);
+  const speed = (o.speed || 108) * state.mul;
+  const total = Math.max(1, Math.round(count));
+  for (let i = 0; i < total; i++) {
+    const off = total === 1 ? 0 : ((-spreadDeg + (2 * spreadDeg * i) / (total - 1)) * Math.PI) / 180;
+    const a = base + off;
+    state.ebullets.push({
+      x: e.x,
+      y: e.y + e.h / 2 - 4,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      r: o.r || 3.6,
+      big: !!o.big,
+    });
+  }
+}
+
+// Boss 每 3 秒起一轮，三种随机弹幕
+function startBossPlan(state, e) {
+  const roll = state.rng();
+  if (roll < 0.34) {
+    // 连续三波、每波 5 颗，共 15 颗
+    e.plan = { kind: 'waves', left: 3, gap: 0.34, cd: 0, per: 5, spread: 34 };
+  } else if (roll < 0.67) {
+    // 快速连发 12 颗
+    e.plan = { kind: 'burst', left: 12, gap: 0.08, cd: 0, per: 1, spread: 0 };
   } else {
-    addBullet(state, s.x - 5, nose, 0, -BULLET_SPEED, 'ship');
-    addBullet(state, s.x + 5, nose, 0, -BULLET_SPEED, 'ship');
+    // 三轮、每轮 3 颗大型弹，共 9 颗
+    e.plan = { kind: 'heavy', left: 3, gap: 0.42, cd: 0, per: 3, spread: 22, big: true };
   }
 }
 
-function enemyShoot(state, e) {
-  const s = state.ship;
-  const dx = s.x - e.x;
-  const dy = s.y - e.y;
-  const len = Math.sqrt(dx * dx + dy * dy) || 1;
-  const speed = 120 * state.mul;
-  addBullet(state, e.x, e.y + e.h / 2, (dx / len) * speed, Math.max(40, (dy / len) * speed), 'enemy');
+function tickBossPlan(state, e, dt) {
+  const plan = e.plan;
+  if (!plan) return;
+  plan.cd -= dt;
+  if (plan.cd > 0) return;
+  if (plan.left <= 0) {
+    e.plan = null;
+    return;
+  }
+  enemyShootFan(state, e, plan.per, plan.spread, {
+    big: plan.big,
+    r: plan.big ? 7 : 3.6,
+    speed: plan.big ? 88 : 116,
+  });
+  plan.left -= 1;
+  plan.cd = plan.gap;
+  if (plan.left <= 0) e.plan = null;
 }
+
+// ---------- 伤害与掉落 ----------
 
 function explode(state, x, y, color, count) {
   const random = state.rng;
@@ -248,19 +499,93 @@ function explode(state, x, y, color, count) {
   }
 }
 
-function dropAt(state, x, y) {
-  const random = state.rng;
-  const roll = random();
-  let kind = 'power';
-  if (roll > 0.62) kind = 'heal';
-  else if (roll > 0.3) kind = 'shield';
-  state.drops.push({ x: x, y: y, vy: 60, kind: kind, r: 9, t: 0 });
+function dropAt(state, x, y, kind) {
+  state.drops.push({ x: x, y: y, vy: 58, kind: kind, r: 9, t: 0 });
 }
 
-// 击杀掉落概率：普通 12%，重装 40%
-function maybeDrop(state, e) {
-  const chance = e.type === 'tank' ? 0.4 : 0.12;
-  if (state.rng() < chance) dropAt(state, e.x, e.y);
+function rollDrops(state, e, events) {
+  const def = ENEMY_TYPES[e.boss ? 'boss' : e.type] || ENEMY_TYPES[1];
+  const list = def.drops || [];
+  let n = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (state.rng() < list[i][1]) {
+      const offset = n === 0 ? 0 : (n % 2 ? 1 : -1) * 10 * Math.ceil(n / 2);
+      dropAt(state, e.x + offset, e.y, list[i][0]);
+      n += 1;
+    }
+  }
+  return n;
+}
+
+// 返回 true 表示这架被打掉了
+function damageEnemy(state, e, amount, events) {
+  e.hp -= amount;
+  e.hitAt = state.time;
+  if (e.hp > 0) return false;
+  const def = ENEMY_TYPES[e.boss ? 'boss' : e.type] || ENEMY_TYPES[1];
+  state.score += def.score;
+  state.kills += 1;
+  if (e.boss) {
+    state.bossKills += 1;
+    state.bossId = 0;
+    state.nextBossHp = bossHpFor(state.bossKills);
+    state.nextBossAt = state.time + BOSS_EVERY_MS / 1000;
+    events.push({ type: 'bossKill', score: def.score, nextHp: state.nextBossHp });
+    explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
+  } else {
+    explode(state, e.x, e.y, 'rgba(251,191,36,', 10);
+  }
+  events.push({ type: 'kill', kind: e.boss ? 'boss' : e.type, score: def.score });
+  rollDrops(state, e, events);
+  return true;
+}
+
+function applyDrop(state, kind, events) {
+  const s = state.ship;
+  if (kind === 'P') {
+    addPower(state, events);
+  } else if (kind === 'X') {
+    if (s.hp < s.maxHp) {
+      s.hp += 1;
+      events.push({ type: 'drop', kind: 'X', left: s.hp });
+    } else {
+      addDropScore(state, 'X', events);
+    }
+  } else if (kind === 'H') {
+    if (s.shieldCharges >= MAX_SHIELD) {
+      addDropScore(state, 'H', events);
+    } else {
+      s.shieldCharges += 1;
+      events.push({ type: 'drop', kind: 'H', left: s.shieldCharges });
+    }
+  } else if (kind === 'S') {
+    if (s.bombCharges >= MAX_BOMB) {
+      addDropScore(state, 'S', events);
+    } else {
+      s.bombCharges += 1;
+      events.push({ type: 'drop', kind: 'S', left: s.bombCharges });
+    }
+  }
+}
+
+function hurt(state, events) {
+  const s = state.ship;
+  s.hp -= 1;
+  s.invulnUntil = state.time + HURT_INVULN_MS / 1000;
+  if (s.cols > 1) s.cols -= 1; // 受伤同步掉一列火力
+  events.push({ type: 'hurt', left: s.hp, cols: s.cols });
+  explode(state, s.x, s.y, 'rgba(248,113,113,', 14);
+  if (s.hp <= 0) {
+    s.hp = 0;
+    state.over = true;
+    state.reason = 'down';
+    events.push({ type: 'over' });
+  }
+}
+
+function overlapsShip(state, e) {
+  const s = state.ship;
+  return Math.abs(e.x - s.x) < (e.w + s.w) / 2 - 3 && Math.abs(e.y - s.y) < (e.h + s.h) / 2 - 3;
 }
 
 // ---------- 主循环 ----------
@@ -268,26 +593,27 @@ function maybeDrop(state, e) {
 function step(state, dtMs) {
   if (!state || state.over) return [];
   const events = [];
-  let dt = Math.max(0, Math.min(50, Number(dtMs) || 0)) / 1000;
+  const dt = Math.max(0, Math.min(50, Number(dtMs) || 0)) / 1000;
   if (!dt) return events;
   const random = state.rng;
   state.time += dt;
 
-  // 波次：时间到就进下一波
-  if (state.time >= state.nextWaveAt) {
+  // 难度台阶
+  while (state.time >= state.nextWaveAt) {
     state.wave += 1;
     state.nextWaveAt += WAVE_MS / 1000;
-    const bonus = WAVE_BONUS * state.wave;
-    state.score += bonus;
-    events.push({ type: 'wave', wave: state.wave, bonus: bonus });
-    explode(state, state.W / 2, 12, 'rgba(125,211,252,', 10);
+    events.push({ type: 'wave', wave: state.wave });
   }
 
-  // 自动开火
+  // Boss 到场
+  if (!state.bossId && state.time >= state.nextBossAt) spawnBoss(state, events);
+
+  // 自动开火：每列 0.25 秒一发，一起打出去
   state.fireCd -= dt;
-  if (state.fireCd <= 0) {
+  // 留一点容差：0.25 减若干次浮点 dt 不一定正好落到 0
+  if (state.fireCd <= 1e-6) {
     shoot(state);
-    state.fireCd = fireRate(state);
+    state.fireCd = FIRE_MS / 1000;
   }
 
   // 刷敌
@@ -299,45 +625,69 @@ function step(state, dtMs) {
     const b = state.bullets[i];
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    if (b.y < -12 || b.x < -12 || b.x > state.W + 12) state.bullets.splice(i, 1);
+    if (b.y < -14 || b.x < -14 || b.x > state.W + 14) state.bullets.splice(i, 1);
   }
 
-  // 敌机
+  // 敌机移动与开火
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
-    e.y += e.vy * dt;
-    if (e.sway) {
-      e.phase += dt * 2.2;
-      e.x = e.baseX + Math.sin(e.phase) * e.sway;
-      if (e.x < e.w / 2 + 4) e.x = e.w / 2 + 4;
-      if (e.x > state.W - e.w / 2 - 4) e.x = state.W - e.w / 2 - 4;
-    }
-    if (e.type === 'tank') {
-      e.fireAt -= dt;
-      if (e.fireAt <= 0 && e.y > 0) {
-        enemyShoot(state, e);
-        e.fireAt = 2.1 + random() * 1.0;
+    if (e.boss) {
+      if (e.y < e.targetY) {
+        e.y += e.vy * dt;
+        if (e.y > e.targetY) e.y = e.targetY;
+      } else {
+        e.phase += dt * 0.55;
+        e.x = state.W / 2 + Math.sin(e.phase) * Math.max(10, state.W / 2 - e.w / 2 - 12);
+        e.y = e.targetY + Math.sin(e.phase * 1.7) * 8;
+      }
+      if (e.plan) tickBossPlan(state, e, dt);
+      else {
+        e.fireAt -= dt;
+        if (e.fireAt <= 0 && e.y > 8) {
+          startBossPlan(state, e);
+          e.fireAt = 3;
+        }
+      }
+    } else {
+      e.y += e.vy * dt;
+      if (e.sway) {
+        e.phase += dt * 2.2;
+        e.x = e.baseX + Math.sin(e.phase) * e.sway;
+        if (e.x < e.w / 2 + 4) e.x = e.w / 2 + 4;
+        if (e.x > state.W - e.w / 2 - 4) e.x = state.W - e.w / 2 - 4;
+      }
+      const def = ENEMY_TYPES[e.type];
+      if (def && def.fire) {
+        e.fireAt -= dt;
+        if (e.fireAt <= 0 && e.y > 0) {
+          enemyShootFan(state, e, def.shots, def.shots <= 1 ? 0 : 10 + def.shots * 4);
+          e.fireAt = def.fire * (0.85 + random() * 0.3);
+        }
       }
     }
-    if (e.y - e.h / 2 > state.H + 20) {
+
+    if (e.y - e.h / 2 > state.H + 24 && !e.boss) {
       state.enemies.splice(i, 1);
       continue;
     }
-    // 撞机：直接掉血 + 敌机炸掉
+
+    // 撞机：扣一血；普通敌机一起炸掉，Boss 撞不动
     if (!isInvuln(state) && overlapsShip(state, e)) {
       hurt(state, events);
-      explode(state, e.x, e.y, 'rgba(248,113,113,', 12);
-      state.enemies.splice(i, 1);
+      if (!e.boss) {
+        explode(state, e.x, e.y, 'rgba(248,113,113,', 12);
+        state.enemies.splice(i, 1);
+      }
       if (state.over) return events;
     }
   }
 
-  // 敌方子弹
+  // 敌弹
   for (let i = state.ebullets.length - 1; i >= 0; i--) {
     const b = state.ebullets[i];
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    if (b.y > state.H + 14 || b.y < -20 || b.x < -20 || b.x > state.W + 20) {
+    if (b.y > state.H + 16 || b.y < -24 || b.x < -24 || b.x > state.W + 24) {
       state.ebullets.splice(i, 1);
       continue;
     }
@@ -354,30 +704,17 @@ function step(state, dtMs) {
   // 我方子弹打敌机
   for (let i = state.bullets.length - 1; i >= 0; i--) {
     const b = state.bullets[i];
-    let hit = false;
     for (let k = state.enemies.length - 1; k >= 0; k--) {
       const e = state.enemies[k];
       if (Math.abs(b.x - e.x) > e.w / 2 + b.r) continue;
       if (Math.abs(b.y - e.y) > e.h / 2 + b.r) continue;
-      hit = true;
-      e.hp -= BULLET_DMG;
-      e.hitAt = state.time;
       state.bullets.splice(i, 1);
-      if (e.hp <= 0) {
-        const def = ENEMY_TYPES[e.type];
-        state.score += def.score;
-        state.kills += 1;
-        events.push({ type: 'kill', kind: e.type, score: def.score });
-        explode(state, e.x, e.y, 'rgba(251,191,36,', 10);
-        maybeDrop(state, e);
-        state.enemies.splice(k, 1);
-      }
+      if (damageEnemy(state, e, b.dmg || BULLET_DMG, events)) state.enemies.splice(k, 1);
       break;
     }
-    if (hit) continue;
   }
 
-  // 掉落物
+  // 掉落
   for (let i = state.drops.length - 1; i >= 0; i--) {
     const d = state.drops[i];
     d.y += d.vy * dt;
@@ -410,52 +747,12 @@ function step(state, dtMs) {
   return events;
 }
 
-function overlapsShip(state, e) {
-  const s = state.ship;
-  return Math.abs(e.x - s.x) < (e.w + s.w) / 2 - 2 && Math.abs(e.y - s.y) < (e.h + s.h) / 2 - 2;
-}
-
-function hurt(state, events) {
-  const s = state.ship;
-  s.hp -= 1;
-  s.invulnUntil = state.time + HURT_INVULN_MS / 1000;
-  events.push({ type: 'hurt', left: s.hp });
-  explode(state, s.x, s.y, 'rgba(248,113,113,', 14);
-  if (s.hp <= 0) {
-    s.hp = 0;
-    state.over = true;
-    state.reason = 'down';
-    events.push({ type: 'over' });
+function bossOf(state) {
+  if (!state || !state.bossId) return null;
+  for (let i = 0; i < state.enemies.length; i++) {
+    if (state.enemies[i].id === state.bossId) return state.enemies[i];
   }
-}
-
-function applyDrop(state, kind, events) {
-  const s = state.ship;
-  if (kind === 'power') {
-    s.spreadUntil = state.time + SPREAD_MS / 1000;
-    events.push({ type: 'drop', kind: 'power', ms: SPREAD_MS });
-  } else if (kind === 'shield') {
-    s.shieldUntil = state.time + SHIELD_MS / 1000;
-    events.push({ type: 'drop', kind: 'shield', ms: SHIELD_MS });
-  } else {
-    if (s.hp < s.maxHp) {
-      s.hp += 1;
-      events.push({ type: 'drop', kind: 'heal', full: false, left: s.hp });
-    } else {
-      state.score += HEAL_FULL_SCORE;
-      events.push({ type: 'drop', kind: 'heal', full: true, score: HEAL_FULL_SCORE });
-    }
-  }
-}
-
-function spreadLeft(state) {
-  const left = state.ship.spreadUntil - state.time;
-  return left > 0 ? left : 0;
-}
-
-function shieldLeft(state) {
-  const left = state.ship.shieldUntil - state.time;
-  return left > 0 ? left : 0;
+  return null;
 }
 
 function formatTime(seconds) {
@@ -469,29 +766,50 @@ module.exports = {
   WORLD_H: WORLD_H,
   SHIP_W: SHIP_W,
   SHIP_H: SHIP_H,
-  SHIP_Y: SHIP_Y,
-  FIRE_MS: FIRE_MS,
+  SHIP_START_Y: SHIP_START_Y,
   BULLET_SPEED: BULLET_SPEED,
-  SPREAD_MS: SPREAD_MS,
+  BULLET_DMG: BULLET_DMG,
+  FIRE_MS: FIRE_MS,
+  FIRE_PER_SEC: 1000 / FIRE_MS,
+  MAX_COLS: MAX_COLS,
+  COLS_ANGLE: COLS_ANGLE,
   SHIELD_MS: SHIELD_MS,
   HURT_INVULN_MS: HURT_INVULN_MS,
-  HEAL_FULL_SCORE: HEAL_FULL_SCORE,
+  BOMB_DMG: BOMB_DMG,
+  MAX_SHIELD: MAX_SHIELD,
+  MAX_BOMB: MAX_BOMB,
+  FULL_SCORE: FULL_SCORE,
   WAVE_MS: WAVE_MS,
-  WAVE_BONUS: WAVE_BONUS,
+  BOSS_EVERY_MS: BOSS_EVERY_MS,
+  BOSS_BASE_HP: BOSS_BASE_HP,
+  BOSS_HP_STEP: BOSS_HP_STEP,
+  BOSS_SCORE: BOSS_SCORE,
   MODES: MODES,
   MODE_ORDER: MODE_ORDER,
   ENEMY_TYPES: ENEMY_TYPES,
   ENEMY_ORDER: ENEMY_ORDER,
+  DROP_KINDS: DROP_KINDS,
+  WAVE_TABLE: WAVE_TABLE,
   modeOf: modeOf,
+  bossHpFor: bossHpFor,
+  levelWeights: levelWeights,
+  pickLevel: pickLevel,
   newGame: newGame,
   moveTo: moveTo,
   step: step,
   shoot: shoot,
-  spawnWave: spawnWave,
   spawnEnemy: spawnEnemy,
+  spawnWave: spawnWave,
+  spawnBoss: spawnBoss,
+  useShield: useShield,
+  useBomb: useBomb,
+  applyDrop: applyDrop,
+  damageEnemy: damageEnemy,
+  colsOf: colsOf,
+  spreadDegOf: spreadDegOf,
   isInvuln: isInvuln,
-  spreadLeft: spreadLeft,
   shieldLeft: shieldLeft,
+  bossOf: bossOf,
   shipAlive: shipAlive,
   formatTime: formatTime,
 };

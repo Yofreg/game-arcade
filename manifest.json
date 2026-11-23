@@ -209,6 +209,10 @@
       "sha256": "ff1c37b34bae1751312ab46e484e03bb61cced4fa6912f45d61d39fd3ada22e4"
     },
     {
+      "path": "pages/gomoku/game/game.json",
+      "sha256": "364953bcaa8f2d2dd05ebcbc55525d598a2916d41a3a1fd31609faef56ab876c"
+    },
+    {
       "path": "pages/gomoku/game/game.wxml",
       "sha256": "9d882eb43716b1a2737ac977bcfc7474be16d71505e13b225afb08998882603c"
     },
@@ -221,6 +225,10 @@
       "sha256": "1a237208ef30812913469d8f3b9d7bd7f318b7545e6392e895803e0687c8fb38"
     },
     {
+      "path": "pages/gomoku/index/index.json",
+      "sha256": "364953bcaa8f2d2dd05ebcbc55525d598a2916d41a3a1fd31609faef56ab876c"
+    },
+    {
       "path": "pages/gomoku/index/index.wxml",
       "sha256": "a3b2478cff2c678dd31c2fdbe449ebed3ed0bda5ebd9f6a6304b5a5d98477eec"
     },
@@ -231,6 +239,10 @@
     {
       "path": "pages/gomoku/rank/rank.js",
       "sha256": "5dd5e5b2b8949dd78caa0de3a06899de51b64a60d28a2cc20037eaa69d764b83"
+    },
+    {
+      "path": "pages/gomoku/rank/rank.json",
+      "sha256": "364953bcaa8f2d2dd05ebcbc55525d598a2916d41a3a1fd31609faef56ab876c"
     },
     {
       "path": "pages/gomoku/rank/rank.wxml",
@@ -405,6 +417,10 @@
       "sha256": "0238a1cb23b0557f5bf197c8694aa03222e5d4a8d4a7c132ec2824f06a204bf6"
     },
     {
+      "path": "pages/match3/game/game.json",
+      "sha256": "364953bcaa8f2d2dd05ebcbc55525d598a2916d41a3a1fd31609faef56ab876c"
+    },
+    {
       "path": "pages/match3/game/game.wxml",
       "sha256": "e48a9c5e523d6d514456a15c0f77e0e6f3728d0c8d41dcaf4e391e3beb225f38"
     },
@@ -417,6 +433,10 @@
       "sha256": "a7f319e62c4f81de47ba4b784a0712ba7b0c0eb24c71b04da116385d761dea60"
     },
     {
+      "path": "pages/match3/index/index.json",
+      "sha256": "364953bcaa8f2d2dd05ebcbc55525d598a2916d41a3a1fd31609faef56ab876c"
+    },
+    {
       "path": "pages/match3/index/index.wxml",
       "sha256": "f6e0d2309d2a5bde034feea19b2e4582dd7bf3e2f7df6fbeb09d6dc6fcfdc0fe"
     },
@@ -427,6 +447,10 @@
     {
       "path": "pages/match3/rank/rank.js",
       "sha256": "fd726e635bfe2a4e4039595a1eb7050a4cae01c59981f7e12309aab0ff26d8f8"
+    },
+    {
+      "path": "pages/match3/rank/rank.json",
+      "sha256": "364953bcaa8f2d2dd05ebcbc55525d598a2916d41a3a1fd31609faef56ab876c"
     },
     {
       "path": "pages/match3/rank/rank.wxml",
@@ -630,23 +654,31 @@
     },
     {
       "path": "pages/shooter/game/game.js",
-      "sha256": "327590422fa411d504eb3798e7d6515c502b3ff5f6ccfb13fbf673ae7b29b503"
+      "sha256": "76aaead55ecb70c1e474804ae716e4a994b2d33f8e038ceb12e65a1f5c028cd9"
+    },
+    {
+      "path": "pages/shooter/game/game.json",
+      "sha256": "364953bcaa8f2d2dd05ebcbc55525d598a2916d41a3a1fd31609faef56ab876c"
     },
     {
       "path": "pages/shooter/game/game.wxml",
-      "sha256": "d6a1af493447041c1b1dad6700bd1565c1d989574b1e5d14e748200e7bbee134"
+      "sha256": "614cabb3f23f4df9624c1420860300dcda6271c88bf15c2a322cce401f577195"
     },
     {
       "path": "pages/shooter/game/game.wxss",
-      "sha256": "b87185b2da694fc5815a239040a516c82d09254cc3886d17901afb0da0e0d3f6"
+      "sha256": "6a3ea77044d6f522ca21996d4c1b286130d364a25193b4149ee27f7da5559133"
     },
     {
       "path": "pages/shooter/index/index.js",
-      "sha256": "d79a45224e31f659583a7ea98561db6baa1070830fa4bf691e5386d7795640ff"
+      "sha256": "b868335de3073abf50b0da61055a3620a3cdc216c38254d7dc7ac04358ac2ddc"
+    },
+    {
+      "path": "pages/shooter/index/index.json",
+      "sha256": "364953bcaa8f2d2dd05ebcbc55525d598a2916d41a3a1fd31609faef56ab876c"
     },
     {
       "path": "pages/shooter/index/index.wxml",
-      "sha256": "493efa24b157f56d6f2f42a538603a1bdc197b9b554d46077243d276191ef8f5"
+      "sha256": "b3357138c2b0aaba7d2d2d69d3b250959f3368352a42375e69248bebf1095a28"
     },
     {
       "path": "pages/shooter/index/index.wxss",
@@ -655,6 +687,10 @@
     {
       "path": "pages/shooter/rank/rank.js",
       "sha256": "ac4b6f5c31eebe4e69d45f7e9baa856c795fb8c6a790d7a71f833d7ae5118ae8"
+    },
+    {
+      "path": "pages/shooter/rank/rank.json",
+      "sha256": "364953bcaa8f2d2dd05ebcbc55525d598a2916d41a3a1fd31609faef56ab876c"
     },
     {
       "path": "pages/shooter/rank/rank.wxml",
@@ -974,7 +1010,7 @@
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "4b3a6a4e83c45368cbf196c9dfc5b2afe7f0923ff6655df15d85e5d5fc28fa19"
+      "sha256": "158341afd473198b4be3a8a163979926a41f0dff07a965b36e5d3d75f62ae2f4"
     },
     {
       "path": "utils/snake.js",

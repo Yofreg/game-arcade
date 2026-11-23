@@ -81,7 +81,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '星际射击：2 格血能撑到第几波？',
+      title: '星际射击：五档火力，能扛到第几架 BOSS？',
       path: '/pages/shooter/index/index',
     };
   },

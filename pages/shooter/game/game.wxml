@@ -30,19 +30,33 @@
     </view>
 
     <view class="dock dock-right">
-      <view class="panel">
+      <view class="panel panel-tight">
         <text class="panel-k">护甲</text>
         <view class="hp-row">
           <view class="hp-cell {{item.on ? 'hp-on' : ''}}" wx:for="{{cells}}" wx:key="i"></view>
         </view>
-        <text class="panel-sub">{{hp}} / {{maxHp}} 格</text>
+        <text class="panel-sub">{{hp}} / {{maxHp}} 格{{shieldText ? ' · 盾 ' + shieldText : ''}}</text>
       </view>
-      <view class="panel">
-        <text class="panel-k">道具</text>
-        <text class="panel-v panel-small" wx:if="{{spreadText || shieldText}}">{{spreadText ? '散射 ' + spreadText : ''}}{{spreadText && shieldText ? ' · ' : ''}}{{shieldText ? '护盾 ' + shieldText : ''}}</text>
-        <text class="panel-v panel-small panel-dim" wx:else>—</text>
-        <text class="panel-sub">打敌机随机掉落</text>
+
+      <view class="panel panel-tight">
+        <text class="panel-k">火力</text>
+        <view class="pip-row">
+          <view class="pip {{item.on ? 'pip-on' : ''}}" wx:for="{{pips}}" wx:key="i"></view>
+        </view>
+        <text class="panel-sub">{{cols}} 列 · {{fireText}}</text>
       </view>
+
+      <view class="item-row">
+        <view class="item-btn {{shieldReady ? 'item-on-h' : 'item-off'}}" hover-class="item-hover" bindtap="fireShield">
+          <text class="item-key">H</text>
+          <text class="item-num">{{shieldCharges}}/1</text>
+        </view>
+        <view class="item-btn {{bombReady ? 'item-on-s' : 'item-off'}}" hover-class="item-hover" bindtap="fireBomb">
+          <text class="item-key">S</text>
+          <text class="item-num">{{bombCharges}}/3</text>
+        </view>
+      </view>
+
       <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
       <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
       <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
@@ -75,12 +89,12 @@
           <text class="dlg-v">{{dlgScore}}</text>
         </view>
         <view class="dlg-stat">
-          <text class="dlg-k">撑到</text>
-          <text class="dlg-v">第 {{dlgWave}} 波</text>
-        </view>
-        <view class="dlg-stat">
           <text class="dlg-k">击落</text>
           <text class="dlg-v">{{dlgKills}} 架</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">母舰</text>
+          <text class="dlg-v">{{dlgBoss}} 架</text>
         </view>
       </view>
       <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
