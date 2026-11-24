@@ -356,7 +356,7 @@ Page({
           const bits = [];
           if (ev.downMain) bits.push('主机 Lv' + ev.mainLv);
           if (ev.downWing) bits.push('僚机 Lv' + ev.wingLv);
-          this.flash('受伤 · ' + bits.join(' / ') + ' · 3 秒盾');
+          this.flash('受伤 · ' + bits.join(' / ') + ' · 2.5 秒盾');
         }
       } else if (ev.type === 'wave') {
         this.setData({ wave: ev.wave });
@@ -391,7 +391,7 @@ Page({
             cells: hudCells(this.state.ship.hp, this.state.ship.maxHp),
           });
         } else if (ev.kind === 'H') {
-          this.flash('护盾自动开 · 10 秒无敌');
+          this.flash('护盾自动开 · ' + Shooter.SHIELD_MS / 1000 + ' 秒无敌');
         }
       }
     }
@@ -494,8 +494,14 @@ Page({
     for (let i = 0; i < s.beams.length; i++) this.drawBeam(ctx, s.beams[i]);
 
     // 我方子弹：跟着弹道转，扇形火力才看得出来
+    const fdef = Shooter.FIGHTERS[s.fighter] || Shooter.FIGHTERS.A;
     for (let i = 0; i < s.bullets.length; i++) {
       const b = s.bullets[i];
+      // C 的防爆弹：旋转的星形 + 脉冲圈，一眼和主机子弹分开
+      if (b.guard) {
+        this.drawGuardBullet(ctx, b, t);
+        continue;
+      }
       if (b.big) {
         // T 散弹的大弹：青色实心球 + 外圈光晕
         ctx.fillStyle = 'rgba(45, 212, 191, 0.28)';
@@ -515,10 +521,10 @@ Page({
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
-      // 外发光比弹芯略长一点，看起来才有尾迹
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.4)';
+      // 外发光比弹芯略长一点，看起来才有尾迹；颜色跟着战机走
+      ctx.fillStyle = b.soft || fdef.mainSoft;
       ctx.fillRect(-1.8, -10, 3.6, 14);
-      ctx.fillStyle = 'rgba(186, 250, 255, 0.98)';
+      ctx.fillStyle = b.color || fdef.mainColor;
       ctx.fillRect(-1.1, -8, 2.2, 10);
       ctx.restore();
     }
@@ -564,6 +570,39 @@ Page({
       const r = i % 5 === 0 ? 1.6 : 1;
       ctx.fillRect(x, y, r, r * 2.2);
     }
+  },
+
+  // 防爆弹：四角星 + 会呼吸的圈，和主机的细长弹条完全两种画法
+  drawGuardBullet(ctx, b, t) {
+    const pulse = 1 + Math.sin(t * 11 + b.x * 0.25) * 0.14;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, (b.r + 3) * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.rotate(t * 3.6 + b.x * 0.06);
+    const R = b.r + 1.8;
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      const rad = i % 2 === 0 ? R : R * 0.4;
+      const px = Math.cos(ang) * rad;
+      const py = Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#fffbeb';
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   },
 
   // W 激光：从机头一直顶到屏幕上方，越靠上越淡
@@ -746,7 +785,7 @@ Page({
       }
     }
 
-    // 护盾泡：青色是 H 的 10 秒盾，暖色是挨打后自动的 3 秒盾
+    // 护盾泡：青色是 H 的 7.5 秒盾，暖色是挨打后自动的 2.5 秒盾
     if (shielded) {
       const itemShield = s.ship.shieldUntil > s.time;
       ctx.strokeStyle = itemShield ? 'rgba(103, 232, 249, 0.85)' : 'rgba(253, 186, 116, 0.9)';

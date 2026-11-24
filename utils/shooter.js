@@ -4,25 +4,27 @@
 // y 向下为正。不传高度时退回 300，老调用与测试都还能用。
 //
 // 战机（见图鉴 FIGHTERS，进场前选定，局内不能换）：
-//   A 疾风 · 快速爆发：主机 0.25s/发，弹道间隔 5px；僚机 跟踪弹（1.5s 一轮 2/4/6/8 枚，每枚 40）
-//   B 冷锋 · 激光穿透：主机 0.3s/发，间隔 7px，子弹穿透敌机但每架只吃一次伤害；
-//                      僚机 激光（2s 一轮 2/3/4/5 条，每条 50/60/70/80，相隔 10px）
-//   C 磐石 · 保护：主机 0.3s/发，间隔 6px，子弹能吃掉小型敌弹（互相销毁）；
+//   A 疾风 · 快速爆发：主机 0.25s/发，弹道间隔 6px；僚机 跟踪弹（1.5s 一轮 2/4/6/8 枚，每枚 40，左右两侧各出一半）
+//   B 冷锋 · 激光穿透：主机 0.3s/发，间隔 8px，子弹穿透敌机但每架只吃一次伤害；
+//                      僚机 激光（2s 一轮 2/3/4/5 条，每条 50/60/70/80，相隔 11px）
+//   C 磐石 · 保护：主机 0.3s/发，间隔 7px，子弹能吃掉小型敌弹（互相销毁）；
 //                  僚机 防爆弹（1.75s 一轮 4 枚，15/30/45/60，吃掉小型敌弹但自己不消失）
 //   D 裂空 · 范围：主机 0.3s/发，按 SPREAD_PATTERN 摆角度；
 //                  僚机 大散弹（1.2/1.0/0.8/0.6s 一轮，左右各两颗 -4°/+4°，15/20/25/30）
 //
 // 主机 1~7 级、僚机 1~4 级，开局都是 1 级。每级 +1 条弹道（D 按角度表走）。
-// 受伤：掉一格血，同时主机、僚机各降 1 级（最低 1 级），并获得 3 秒护盾。
+// 受伤：掉一格血，同时主机、僚机各降 1 级（最低 1 级），并获得 2.5 秒护盾。
+// 一轮里的几条弹道前后错开一两像素（中间最靠前），看起来不是一条横线。
 //
 // 道具分两类，吃到即生效（不用点按钮）：
 //   火力类 P 主机 +1 级（满级折 100 分）、T 僚机 +1 级（满级折 100 分）
-//   技能类 S 全屏清弹 + 对所有敌机 100 伤害、H 护盾刷满 10 秒（满了折分）、X 回一格血（满血折分）
+//   技能类 S 全屏清弹 + 对所有敌机 100 伤害、H 护盾刷满 7.5 秒（满了折分）、X 回一格血（满血折分）
 // 一架敌机最多掉 1 个火力道具 + 1 个技能道具，同类按 P→T / S→H→X 的顺序判定。
+// 整局击落的第一架敌机必掉 P（首杀保底）。
 //
 // 敌机 1~7 级见 ENEMY_TYPES；6、7 级分两轮弹道，6 级是大型弹（我方子弹吃不掉）。
 // 陨石（ROCK_TYPES）只会缓慢下落、不横移，撞到掉血，能打碎换分。
-// BOSS 每 4 分钟来一架（提前 15 秒预警），首架 9000 血、每击败一架 +3000，
+// BOSS 每 4 分钟来一架（提前 15 秒预警），首架 15000 血、每击败一架 +5000，
 // 攻击间隔 3 秒起、每击败一架 -0.2 秒（最快 2 秒），三种弹幕随机。
 //
 // 所有函数都不碰 wx / DOM，随机来源由调用方传入，方便 node 里复现测试。
@@ -40,9 +42,10 @@ const BULLET_DMG = 10;
 const MAX_MAIN_LV = 7;
 const MAX_WING_LV = 4;
 
-const SHIELD_MS = 10000; // H 拾取后护盾拉满到 10 秒，上限也是 10 秒
+const SHIELD_MS = 7500; // H 拾取后护盾拉满到 7.5 秒，上限也是 7.5 秒
 const SHIELD_FULL_TOL = 0.5; // 剩余时间离满值不到半秒，就当「没得补了」，折分
-const AUTO_SHIELD_MS = 3000; // 挨一下之后自动套 3 秒护盾
+const AUTO_SHIELD_MS = 2500; // 挨一下之后自动套 2.5 秒护盾
+const STAGGER_Y = 1.8; // 一轮里相邻弹道前后错开的像素（中间领先、两边往后）
 const BOMB_DMG = 100;
 const FULL_SCORE = 100; // 火力道具满了还吃到，折 100 分
 
@@ -60,6 +63,7 @@ const WINGS = {
     speed: 250,
     turn: 5.2, // 每秒最多转多少弧度
     life: 3.2,
+    off: 9, // 从机身两侧放出去，不要挤在中线上
   },
   laser: {
     key: 'laser',
@@ -70,14 +74,14 @@ const WINGS = {
     ms: 2000, // 2 秒一轮
     n: { 1: 2, 2: 3, 3: 4, 4: 5 },
     dmg: { 1: 50, 2: 60, 3: 70, 4: 80 },
-    gap: 10, // 光柱相隔 10px
+    gap: 11, // 光柱相隔 11px
   },
   guard: {
     key: 'guard',
     name: '防爆弹',
     short: '防',
-    color: '#34d399',
-    soft: 'rgba(52, 211, 153, 0.22)',
+    color: '#fbbf24',
+    soft: 'rgba(251, 191, 36, 0.22)',
     ms: 1750, // 1.75 秒一轮
     n: 4,
     dmg: { 1: 15, 2: 30, 3: 45, 4: 60 },
@@ -112,8 +116,10 @@ const FIGHTERS = {
     accent: '#e0f2fe',
     span: 17,
     shape: 'arrow',
-    main: { rate: 250, gap: 5, pierce: false, eat: false, spread: false },
-    mainLabel: '0.25s/发 · 7 条 5px',
+    main: { rate: 250, gap: 6, pierce: false, eat: false, spread: false },
+    mainColor: '#67e8f9',
+    mainSoft: 'rgba(103, 232, 249, 0.42)',
+    mainLabel: '0.25s/发 · 7 条 6px',
     wingLabel: '跟踪弹 2/4/6/8 · 40/枚',
     wing: 'homing',
   },
@@ -127,8 +133,10 @@ const FIGHTERS = {
     accent: '#ede9fe',
     span: 20,
     shape: 'lance',
-    main: { rate: 300, gap: 7, pierce: true, eat: false, spread: false },
-    mainLabel: '0.3s/发 · 7 条 7px · 穿透',
+    main: { rate: 300, gap: 8, pierce: true, eat: false, spread: false },
+    mainColor: '#ede9fe',
+    mainSoft: 'rgba(196, 181, 253, 0.55)',
+    mainLabel: '0.3s/发 · 7 条 8px · 穿透',
     wingLabel: '激光 2/3/4/5 · 50-80',
     wing: 'laser',
   },
@@ -142,8 +150,10 @@ const FIGHTERS = {
     accent: '#d1fae5',
     span: 22,
     shape: 'shield',
-    main: { rate: 300, gap: 6, pierce: false, eat: true, spread: false },
-    mainLabel: '0.3s/发 · 7 条 6px · 吃弹',
+    main: { rate: 300, gap: 7, pierce: false, eat: true, spread: false },
+    mainColor: '#6ee7b7',
+    mainSoft: 'rgba(110, 231, 183, 0.42)',
+    mainLabel: '0.3s/发 · 7 条 7px · 吃弹',
     wingLabel: '防爆弹 4 枚 · 15/30/45/60',
     wing: 'guard',
   },
@@ -158,6 +168,8 @@ const FIGHTERS = {
     span: 19,
     shape: 'swept',
     main: { rate: 300, gap: 0, pierce: false, eat: false, spread: true },
+    mainColor: '#fdba74',
+    mainSoft: 'rgba(253, 186, 116, 0.42)',
     mainLabel: '0.3s/发 · 角度逐级铺开',
     wingLabel: '大散弹 4 颗 · 15/20/25/30',
     wing: 'shot',
@@ -181,8 +193,8 @@ const SPREAD_PATTERN = {
 const WAVE_MS = 25000; // 每 25 秒抬一档难度
 const BOSS_EVERY_MS = 240000; // 每 4 分钟来一架 Boss
 const BOSS_WARN_MS = 15000; // 提前 15 秒预告「前方 BOSS 出现」
-const BOSS_BASE_HP = 9000;
-const BOSS_HP_STEP = 3000;
+const BOSS_BASE_HP = 15000;
+const BOSS_HP_STEP = 5000;
 const BOSS_FIRE_MS = 3000; // 首架每 3 秒一轮
 const BOSS_FIRE_STEP = 200; // 每击败一架快 0.2 秒
 const BOSS_FIRE_MIN = 2000; // 最快 2 秒一轮
@@ -232,7 +244,7 @@ const ENEMY_TYPES = {
   1: {
     key: 1,
     name: '侦察机',
-    hp: 20,
+    hp: 30,
     w: 20,
     h: 18,
     score: 10,
@@ -246,7 +258,7 @@ const ENEMY_TYPES = {
   2: {
     key: 2,
     name: '截击机',
-    hp: 40,
+    hp: 60,
     w: 24,
     h: 20,
     score: 30,
@@ -260,7 +272,7 @@ const ENEMY_TYPES = {
   3: {
     key: 3,
     name: '重型机',
-    hp: 80,
+    hp: 100,
     w: 28,
     h: 24,
     score: 60,
@@ -269,12 +281,12 @@ const ENEMY_TYPES = {
     fire: 2.5,
     shots: 3,
     power: [['P', 0.125], ['T', 0.075]],
-    skill: [['S', 0.1], ['H', 0.1]],
+    skill: [['S', 0.1], ['H', 0.05]],
   },
   4: {
     key: 4,
     name: '战舰',
-    hp: 140,
+    hp: 200,
     w: 32,
     h: 28,
     score: 100,
@@ -288,7 +300,7 @@ const ENEMY_TYPES = {
   5: {
     key: 5,
     name: '要塞',
-    hp: 220,
+    hp: 300,
     w: 36,
     h: 32,
     score: 150,
@@ -297,12 +309,12 @@ const ENEMY_TYPES = {
     fire: 2.5,
     shots: 7,
     power: [['P', 0.2], ['T', 0.1]],
-    skill: [['S', 0.15], ['H', 0.15], ['X', 0.1]],
+    skill: [['S', 0.15], ['H', 0.1], ['X', 0.1]],
   },
   6: {
     key: 6,
     name: '重装舰',
-    hp: 320,
+    hp: 450,
     w: 40,
     h: 34,
     score: 210,
@@ -313,12 +325,12 @@ const ENEMY_TYPES = {
     rounds: 2, // 两轮弹道，每轮 3 颗
     big: true, // 大型弹：吃不掉
     power: [['P', 0.15], ['T', 0.15]],
-    skill: [['S', 0.15], ['H', 0.2], ['X', 0.15]],
+    skill: [['S', 0.15], ['H', 0.15], ['X', 0.15]],
   },
   7: {
     key: 7,
     name: '主宰舰',
-    hp: 440,
+    hp: 600,
     w: 44,
     h: 36,
     score: 280,
@@ -328,7 +340,7 @@ const ENEMY_TYPES = {
     shots: 8,
     rounds: 2, // 两轮弹道，每轮 4 颗
     power: [['P', 0.1], ['T', 0.2]],
-    skill: [['S', 0.2], ['H', 0.2], ['X', 0.3]],
+    skill: [['S', 0.2], ['H', 0.2], ['X', 0.2]],
   },
   boss: {
     key: 'boss',
@@ -343,7 +355,7 @@ const ENEMY_TYPES = {
     shots: 0,
     boss: true,
     // BOSS 逐个独立判定，不受「一类一个」的限制
-    drops: [['P', 1], ['T', 0.5], ['S', 0.25], ['H', 0.25], ['X', 0.5]],
+    drops: [['P', 1], ['T', 0.25], ['S', 0.25], ['H', 0.25], ['X', 0.25]],
     bossDrop: true,
   },
 };
@@ -353,8 +365,8 @@ const ENEMY_ORDER = [1, 2, 3, 4, 5, 6, 7];
 // 陨石：只会往下飘，不横移；撞到扣血，打碎给分
 const ROCK_TYPES = {
   small: { key: 'small', name: '小陨石', hp: 300, score: 100, w: 26, h: 26, vy: 26 },
-  big: { key: 'big', name: '大陨石', hp: 600, score: 250, w: 38, h: 38, vy: 20 },
-  cluster: { key: 'cluster', name: '陨石群', hp: 1000, score: 500, w: 52, h: 46, vy: 15 },
+  big: { key: 'big', name: '大陨石', hp: 700, score: 250, w: 38, h: 38, vy: 20 },
+  cluster: { key: 'cluster', name: '陨石群', hp: 1200, score: 500, w: 52, h: 46, vy: 15 },
 };
 const ROCK_ORDER = ['small', 'big', 'cluster'];
 
@@ -489,6 +501,7 @@ function newGame(mode, width, rng, height, fighter) {
     spawnCd: 1.1, // 开局先空一秒，让手指找位置
     rockCd: 18, // 第一块陨石 18 秒后飘下来
     nextId: 1,
+    firstP: true, // 整局第一架敌机保底掉 P
     bossId: 0,
     nextBossAt: BOSS_EVERY_MS / 1000,
     nextBossHp: BOSS_BASE_HP,
@@ -534,12 +547,15 @@ function shoot(state) {
   const lv = clamp(Math.round(s.mainLv || 1), 1, MAX_MAIN_LV);
   const pat = mainPattern(state.fighter, lv);
   const nose = s.y - s.h / 2 + 2;
+  const mid = (pat.length - 1) / 2;
   for (let i = 0; i < pat.length; i++) {
     const p = pat[i];
     const rad = ((p.deg || 0) * Math.PI) / 180;
+    // 一轮里两侧的弹道各比中间晚一两像素出膛，看着像「中间稍微突出」
+    const lag = Math.abs(i - mid) * STAGGER_Y;
     state.bullets.push({
       x: s.x + (p.dx || 0),
-      y: nose + (p.dy || 0),
+      y: nose + (p.dy || 0) + lag,
       vx: Math.sin(rad) * BULLET_SPEED,
       vy: -Math.cos(rad) * BULLET_SPEED,
       r: 2.6,
@@ -548,6 +564,8 @@ function shoot(state) {
       eat: !!f.main.eat,
       guard: false,
       big: false,
+      color: f.mainColor,
+      soft: f.mainSoft,
       hit: null,
     });
   }
@@ -582,7 +600,7 @@ function addWingPower(state, events) {
   events.push({ type: 'drop', kind: 'T', full: false, lv: s.wingLv, lvMax: MAX_WING_LV });
 }
 
-// H 护盾：拾取即生效，直接把护盾刷新成满 10 秒（已经满 10 秒就折分）
+// H 护盾：拾取即生效，直接把护盾刷新成满 7.5 秒（已经满了就折分）
 function shieldNow(state, events) {
   const list = events || [];
   const s = state.ship;
@@ -705,13 +723,16 @@ function fireHoming(state, lv) {
   const s = state.ship;
   const w = WINGS.homing;
   const n = wingCount('homing', lv);
-  const y = s.y - s.h / 2 + 2;
-  const target = nearestEnemy(state, s.x, y);
+  const nose = s.y - s.h / 2 + 2;
+  const target = nearestEnemy(state, s.x, nose);
   for (let i = 0; i < n; i++) {
-    const a = (i - (n - 1) / 2) * 0.22;
+    // 左右交替：i 偶数走左机翼、奇数走右机翼，同侧多枚再依次往外挪
+    const side = i % 2 === 0 ? -1 : 1;
+    const rank = Math.floor(i / 2);
+    const a = side * (0.05 + rank * 0.09);
     state.missiles.push({
-      x: s.x,
-      y: y,
+      x: s.x + side * w.off + side * rank * 2.4,
+      y: nose - rank * 5,
       vx: Math.sin(a) * w.speed,
       vy: -Math.cos(a) * w.speed,
       target: target ? target.id : 0,
@@ -1060,7 +1081,10 @@ function rollDrops(state, e, events) {
     return n;
   }
   // 普通敌机：火力类一个名额、技能类一个名额
-  const power = rollClass(state, def.power, 1);
+  // 整局第一架被打掉的敌机保底掉 P（state.firstP 在 newGame 里初始化）
+  const firstKill = !!state.firstP;
+  if (firstKill) state.firstP = false;
+  const power = firstKill ? 'P' : rollClass(state, def.power, 1);
   if (power) {
     dropAt(state, e.x, e.y, power);
     n += 1;
@@ -1126,7 +1150,7 @@ function applyDrop(state, kind, events) {
   }
 }
 
-// 受伤：掉一格血 + 主机、僚机各降一级 + 3 秒护盾
+// 受伤：掉一格血 + 主机、僚机各降一级 + 2.5 秒护盾
 function hurt(state, events) {
   const s = state.ship;
   s.hp -= 1;
@@ -1419,6 +1443,7 @@ module.exports = {
   SHIELD_MS: SHIELD_MS,
   SHIELD_FULL_TOL: SHIELD_FULL_TOL,
   AUTO_SHIELD_MS: AUTO_SHIELD_MS,
+  STAGGER_Y: STAGGER_Y,
   BOMB_DMG: BOMB_DMG,
   FULL_SCORE: FULL_SCORE,
   FIGHTERS: FIGHTERS,

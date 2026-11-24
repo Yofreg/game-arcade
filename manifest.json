@@ -654,7 +654,7 @@
     },
     {
       "path": "pages/shooter/game/game.js",
-      "sha256": "74eb7e86c2a36c728cdb5a1dbd1ffb1989ed3a4a81589525aef4e466e630208d"
+      "sha256": "ff05f9ed7e5820960a8aa9c03caf1f2bb486f1bca204272f1ea1c001eeacc409"
     },
     {
       "path": "pages/shooter/game/game.json",
@@ -666,7 +666,7 @@
     },
     {
       "path": "pages/shooter/game/game.wxss",
-      "sha256": "76c4d3de2c354dfef94b6806de88ca8cf952f8be30c8117ec18b24109b675fea"
+      "sha256": "ffdccf50d57554dbbf12d8ed6c92829f139f2c02f099dc91a69a57418ef681ad"
     },
     {
       "path": "pages/shooter/index/index.js",
@@ -678,11 +678,11 @@
     },
     {
       "path": "pages/shooter/index/index.wxml",
-      "sha256": "2e05f19e40726f4c2f230d6ed2e7348b07e747486d68a2bb1a88844d2cbf89e0"
+      "sha256": "8e45b414ecf3bfa9195afd691e75325200204740d9a0dfb6f55602007f34d53c"
     },
     {
       "path": "pages/shooter/index/index.wxss",
-      "sha256": "2c4855818d497158ac025613f1438dd194c4e4953c32cc993efa64232ccd6321"
+      "sha256": "25ac21ead25c0145104ed2a22fed74661250763363413729b8a7d5f864e82c37"
     },
     {
       "path": "pages/shooter/pick/pick.js",
@@ -1026,7 +1026,7 @@
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "19542aed2c50871cabc09a31c63d505d0868d411e989507cd5449a69d3d50f8c"
+      "sha256": "695cdc0000fa11186624de6945a2361384461049fc5b2f9da8bf51be751e1b1d"
     },
     {
       "path": "utils/snake.js",

@@ -71,15 +71,15 @@
     </view>
     <view class="rule">
       <text class="rule-k">4</text>
-      <text class="rule-t">S 清屏 + 全体 100 伤，H 十秒盾，X 回一格血</text>
+      <text class="rule-t">S 清屏 + 全体 100 伤，H 7.5 秒盾，X 回一格血</text>
     </view>
     <view class="rule">
       <text class="rule-k">5</text>
-      <text class="rule-t">受伤掉一格血，主机僚机各降 1 级，自动 3 秒盾</text>
+      <text class="rule-t">受伤掉一格血，主机僚机各降 1 级，自动 2.5 秒盾</text>
     </view>
     <view class="rule">
       <text class="rule-k">6</text>
-      <text class="rule-t">敌机 1~7 级，一架最多掉 1 火力 + 1 技能道具</text>
+      <text class="rule-t">敌机 1~7 级，一架最多掉 1 火力 + 1 技能道具，首杀必掉 P</text>
     </view>
     <view class="rule">
       <text class="rule-k">7</text>
@@ -87,7 +87,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
-      <text class="rule-t">每 4 分钟 BOSS，提前 15 秒预警，首架 9000 血、每架 +3000</text>
+      <text class="rule-t">每 4 分钟 BOSS，提前 15 秒预警，15000 血起、每架+5000</text>
     </view>
   </view>
 

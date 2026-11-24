@@ -216,5 +216,5 @@
 }
 
 .page-narrow .rule-t {
-  font-size: 9.5px;
+  font-size: 9px;
 }
