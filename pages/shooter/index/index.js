@@ -63,8 +63,9 @@ Page({
     this.refresh(mode);
   },
 
+  // 先选难度，再选战机
   startGame() {
-    wx.navigateTo({ url: '/pages/shooter/game/game?mode=' + this.data.mode });
+    wx.navigateTo({ url: '/pages/shooter/pick/pick?mode=' + this.data.mode });
   },
 
   goRank() {
@@ -81,7 +82,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '星际射击：竖屏七列火力配僚机，能扛到第几架 BOSS？',
+      title: '星际射击：四架战机各配僚机，能扛到第几架 BOSS？',
       path: '/pages/shooter/index/index',
     };
   },

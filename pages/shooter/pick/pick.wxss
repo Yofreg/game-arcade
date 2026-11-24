@@ -1,0 +1,256 @@
+@import "../../arcade/arcade.wxss";
+
+/* 星际射击 · 选战机：四张卡 2×2，每张一个纯 CSS 的战机剪影 */
+.sc .eyebrow {
+  color: #7dd3fc;
+}
+
+.sc .start-btn {
+  background: linear-gradient(135deg, #7dd3fc, #0284c7);
+  color: #04141c;
+}
+
+.pk-head {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+.pk-head .sub {
+  margin-top: 5px;
+}
+
+/* 难度条：从上一页带过来的模式 */
+.pk-mode {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 10px;
+  background: rgba(18, 22, 40, 0.7);
+}
+
+.pk-mode-k {
+  color: #7f8aad;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.pk-mode-v {
+  color: #bae6fd;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.pk-mode-b {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(125, 211, 252, 0.14);
+  color: #bae6fd;
+  font-size: 9px;
+}
+
+/* 2×2 战机卡 */
+.grid {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* 卡片下方的一条提示，把页面中段的空白收住 */
+.pk-tip {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 7px 10px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 10px;
+  background: rgba(14, 18, 32, 0.72);
+}
+
+.pk-tip-k {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(125, 211, 252, 0.14);
+  color: #7dd3fc;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.pk-tip-v {
+  flex: 1;
+  min-width: 0;
+  color: #8b96b8;
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: calc(50% - 4px);
+  flex-direction: column;
+  padding: 10px 10px 11px;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 12px;
+  background: rgba(16, 20, 36, 0.82);
+}
+
+.card-hover {
+  border-color: rgba(125, 211, 252, 0.4);
+}
+
+.card-on {
+  border-color: rgba(125, 211, 252, 0.75);
+  background: rgba(125, 211, 252, 0.1);
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.25);
+}
+
+.craft-box {
+  display: flex;
+  height: 58px;
+  align-items: center;
+  justify-content: center;
+}
+
+.craft {
+  width: 36px;
+  height: 52px;
+  filter: drop-shadow(0 0 7px rgba(125, 211, 252, 0.35));
+}
+
+.craft-arrow {
+  background: linear-gradient(180deg, #e0f2fe 0%, #38bdf8 52%, #0369a1 100%);
+  clip-path: polygon(50% 0%, 62% 46%, 100% 92%, 62% 78%, 50% 100%, 38% 78%, 0% 92%, 38% 46%);
+}
+
+.craft-lance {
+  height: 58px;
+  background: linear-gradient(180deg, #ede9fe 0%, #a78bfa 52%, #6d28d9 100%);
+  clip-path: polygon(50% 0%, 57% 44%, 100% 80%, 62% 72%, 50% 100%, 38% 72%, 0% 80%, 43% 44%);
+}
+
+.craft-shield {
+  width: 41px;
+  background: linear-gradient(180deg, #d1fae5 0%, #34d399 52%, #047857 100%);
+  clip-path: polygon(50% 0%, 80% 20%, 90% 66%, 68% 96%, 32% 96%, 10% 66%, 20% 20%);
+}
+
+.craft-swept {
+  width: 43px;
+  background: linear-gradient(180deg, #ffedd5 0%, #fb923c 52%, #c2410c 100%);
+  clip-path: polygon(50% 0%, 63% 48%, 100% 88%, 60% 76%, 50% 100%, 40% 76%, 0% 88%, 37% 48%);
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.card-key {
+  color: #7dd3fc;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.card-name {
+  color: #e2e8f0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.card-role {
+  margin-top: 2px;
+  color: #7dd3fc;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.card-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.card-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.cl-k {
+  flex: 0 0 auto;
+  color: #6b7799;
+  font-size: 8px;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+}
+
+.cl-v {
+  flex: 1;
+  min-width: 0;
+  color: #a9b4d6;
+  font-size: 8.5px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.card-mark {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7dd3fc, #0284c7);
+  color: #04141c;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* 320 宽的窄屏：卡片留白再收一档 */
+.page-narrow .card {
+  padding: 7px 7px 8px;
+}
+
+.page-narrow .cl-v {
+  font-size: 7.5px;
+}
+
+.page-narrow .craft-box {
+  height: 42px;
+}
+
+.page-narrow .craft {
+  width: 28px;
+  height: 38px;
+}
+
+.page-narrow .craft-lance {
+  height: 42px;
+}
+
+.page-narrow .craft-shield {
+  width: 31px;
+}
+
+.page-narrow .craft-swept {
+  width: 33px;
+}

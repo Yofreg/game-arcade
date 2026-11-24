@@ -53,6 +53,7 @@
     "pages/gomoku/game/game",
     "pages/gomoku/rank/rank",
     "pages/shooter/index/index",
+    "pages/shooter/pick/pick",
     "pages/shooter/game/game",
     "pages/shooter/rank/rank"
   ],

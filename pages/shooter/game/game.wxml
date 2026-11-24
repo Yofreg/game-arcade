@@ -6,7 +6,7 @@
       <view class="top-btn" hover-class="top-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
     </view>
     <view class="top-right">
-      <text class="auto-tag">H/S 自动</text>
+      <text class="auto-tag">道具自动</text>
       <view class="top-btn" hover-class="top-btn-hover" bindtap="replay">重开</view>
     </view>
   </view>
@@ -14,6 +14,7 @@
   <view class="subbar">
     <view class="tags">
       <text class="tag tag-sc">{{modeName}}</text>
+      <text class="tag tag-fighter">{{fighter}} · {{fighterName}}</text>
       <text class="tag" wx:if="{{paused}}">已暂停</text>
     </view>
     <view class="metrics">
@@ -48,25 +49,24 @@
           <text class="panel-sub">{{hp}} / {{maxHp}} 格{{shieldText ? ' · 盾 ' + shieldText : ''}}</text>
         </view>
 
-        <view class="panel panel-tight panel-power">
-          <text class="panel-k">火力</text>
+        <view class="panel panel-tight panel-main">
+          <text class="panel-k">主机</text>
           <view class="pip-row">
-            <view class="pip {{item.on ? 'pip-on' : ''}}" wx:for="{{pips}}" wx:key="i"></view>
+            <view class="pip {{item.on ? 'pip-on' : ''}}" wx:for="{{mainPips}}" wx:key="i"></view>
           </view>
-          <text class="panel-sub">{{cols}} 列 · {{fireText}}</text>
+          <text class="panel-sub">{{mainText}}</text>
         </view>
 
-        <view
-          class="wing-row {{wingLocked ? 'wing-locked' : ''}}"
-          hover-class="wing-hover"
-          bindtap="toggleWingLock"
-        >
-          <text class="wing-k">僚机</text>
-          <text class="wing-key wing-{{wing || 'off'}}">{{wing || '无'}}</text>
-          <view class="wing-pips">
-            <view class="wing-pip {{item.on ? 'wing-pip-on wing-pip-on-' + wing : ''}}" wx:for="{{wingPips}}" wx:key="i"></view>
+        <view class="panel panel-tight panel-wing">
+          <text class="panel-k">僚机</text>
+          <view class="pip-row">
+            <view
+              class="wpip wpip-{{wing}} {{item.on ? 'wpip-on' : ''}}"
+              wx:for="{{wingPips}}"
+              wx:key="i"
+            ></view>
           </view>
-          <text class="wing-lock {{wingLocked ? 'wing-lock-on' : ''}}">{{wingLocked ? '锁' : '开'}}</text>
+          <text class="panel-sub">{{wingText}}</text>
         </view>
       </view>
     </view>
@@ -90,7 +90,7 @@
     <view class="dialog">
       <view class="dlg-head">
         <text class="dlg-title">飞船坠毁</text>
-        <text class="dlg-badge dlg-badge-sc">{{modeName}}</text>
+        <text class="dlg-badge dlg-badge-sc">{{fighter}} · {{fighterName}}</text>
       </view>
       <view class="dlg-stats">
         <view class="dlg-stat">

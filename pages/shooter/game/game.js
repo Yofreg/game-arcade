@@ -43,35 +43,33 @@ function powerPips(cols, max) {
   return list;
 }
 
+// 道具：P / T 是火力（橙、青），S / H / X 是技能
 const DROP_COLOR = {
   P: '#fb923c',
+  T: '#2dd4bf',
   X: '#4ade80',
   H: '#67e8f9',
   S: '#fbbf24',
-  W: Shooter.WING_DEFS.W.color,
-  Q: Shooter.WING_DEFS.Q.color,
-  T: Shooter.WING_DEFS.T.color,
 };
 const DROP_SOFT = {
   P: 'rgba(251, 146, 60, 0.22)',
+  T: 'rgba(45, 212, 191, 0.22)',
   X: 'rgba(74, 222, 128, 0.22)',
   H: 'rgba(103, 232, 249, 0.22)',
   S: 'rgba(251, 191, 36, 0.22)',
-  W: Shooter.WING_DEFS.W.soft,
-  Q: Shooter.WING_DEFS.Q.soft,
-  T: Shooter.WING_DEFS.T.soft,
 };
-// 道具满了再吃，统一折分提示（僚机算一类）
-const DROP_NAME = { P: '火力', X: '血量', H: '护盾', S: '清屏', W: '僚机', Q: '僚机', T: '僚机' };
-const WING_LEVEL_PIPS = 4;
+// 满了再吃，统一折分提示
+const DROP_NAME = { P: '主机火力', T: '僚机火力', S: '清屏', H: '护盾', X: '血量' };
 
-// 敌机按等级上色：越高级越凶（琥珀 → 橙 → 粉 → 紫 → 红）
+// 敌机按等级上色：越高级越凶（琥珀 → 橙 → 粉 → 紫 → 红 → 玫 → 金）
 const FOE_COLOR = {
   1: '#fbbf24',
   2: '#fb923c',
   3: '#f472b6',
   4: '#c084fc',
   5: '#f87171',
+  6: '#fb7185',
+  7: '#fcd34d',
 };
 
 Page({
@@ -87,15 +85,17 @@ Page({
     hp: 3,
     maxHp: 3,
     cells: hudCells(3, 3),
-    cols: 1,
-    pips: powerPips(1, Shooter.MAX_COLS),
-    fireText: '4 发/秒',
-    wing: '',
-    wingLv: 0,
-    wingName: '',
-    wingPips: powerPips(0, WING_LEVEL_PIPS),
-    wingText: '还没装僚机',
-    wingLocked: false,
+    fighter: 'A',
+    fighterName: '疾风',
+    fighterRole: '快速爆发',
+    mainLv: 1,
+    mainPips: powerPips(1, Shooter.MAX_MAIN_LV),
+    mainText: 'Lv1 · 1 条',
+    wing: 'homing',
+    wingLv: 1,
+    wingName: '跟踪弹',
+    wingPips: powerPips(1, Shooter.MAX_WING_LV),
+    wingText: '跟踪弹 Lv1',
     shieldText: '',
     wave: 1,
     timeText: '00:00',
@@ -116,9 +116,13 @@ Page({
   onLoad(query) {
     const mode = Shooter.MODES[query && query.mode] ? query.mode : 'assault';
     const info = Shooter.MODES[mode];
+    const fighter = Shooter.FIGHTERS[query && query.fighter] ? query.fighter : 'A';
+    const fdef = Shooter.FIGHTERS[fighter];
+    const wing = Shooter.wingDef(fdef.wing);
     const cap = Safe.capsule();
 
     this.mode = mode;
+    this.fighter = fighter;
     this.state = null;
     this.canvas = null;
     this.ctx = null;
@@ -147,7 +151,20 @@ Page({
       hp: info.hp,
       maxHp: info.hp,
       cells: hudCells(info.hp, info.hp),
+      fighter: fighter,
+      fighterName: fdef.name,
+      fighterRole: fdef.role,
+      wing: wing.key,
+      wingName: wing.name,
+      mainText: this.mainTextFor(1),
+      wingText: wing.name + ' Lv1',
     });
+  },
+
+  // 火力那栏的副标题：几条弹道 + 每秒几发
+  mainTextFor(lv) {
+    const rate = Shooter.mainRateOf({ fighter: this.fighter });
+    return 'Lv' + lv + ' · ' + rate / 1000 + 's/发';
   },
 
   onReady() {
@@ -251,11 +268,14 @@ Page({
 
   resetGame() {
     const info = Shooter.MODES[this.mode];
+    const fdef = Shooter.fighterOf(this.fighter);
+    const wing = Shooter.wingDef(fdef.wing);
     this.state = Shooter.newGame(
       this.mode,
       Shooter.WORLD_W,
       Math.random,
-      this.worldH || Shooter.WORLD_H
+      this.worldH || Shooter.WORLD_H,
+      this.fighter
     );
     this.paused = false;
     this.over = false;
@@ -276,24 +296,19 @@ Page({
       hp: info.hp,
       maxHp: info.hp,
       cells: hudCells(info.hp, info.hp),
-      cols: 1,
-      pips: powerPips(1, Shooter.MAX_COLS),
-      fireText: this.fireTextFor(1),
-      wing: '',
-      wingLv: 0,
-      wingName: '',
-      wingPips: powerPips(0, WING_LEVEL_PIPS),
-      wingText: '还没装僚机',
-      wingLocked: false,
+      mainLv: 1,
+      mainPips: powerPips(1, Shooter.MAX_MAIN_LV),
+      mainText: this.mainTextFor(1),
+      wing: wing.key,
+      wingLv: 1,
+      wingName: wing.name,
+      wingPips: powerPips(1, Shooter.MAX_WING_LV),
+      wingText: wing.name + ' Lv1',
       shieldText: '',
       wave: 1,
       timeText: '00:00',
       flash: '',
     });
-  },
-
-  fireTextFor(cols) {
-    return cols * Shooter.FIRE_PER_SEC + ' 发/秒';
   },
 
   // ---------- 主循环 ----------
@@ -327,7 +342,22 @@ Page({
       if (ev.type === 'over') {
         this.finish();
       } else if (ev.type === 'hurt') {
-        this.setData({ hp: ev.left, cells: hudCells(ev.left, this.state.ship.maxHp), cols: ev.cols });
+        this.setData({
+          hp: ev.left,
+          cells: hudCells(ev.left, this.state.ship.maxHp),
+          mainLv: ev.mainLv,
+          mainPips: powerPips(ev.mainLv, Shooter.MAX_MAIN_LV),
+          mainText: this.mainTextFor(ev.mainLv),
+          wingLv: ev.wingLv,
+          wingPips: powerPips(ev.wingLv, Shooter.MAX_WING_LV),
+          wingText: this.data.wingName + ' Lv' + ev.wingLv,
+        });
+        if (ev.downMain || ev.downWing) {
+          const bits = [];
+          if (ev.downMain) bits.push('主机 Lv' + ev.mainLv);
+          if (ev.downWing) bits.push('僚机 Lv' + ev.wingLv);
+          this.flash('受伤 · ' + bits.join(' / ') + ' · 3 秒盾');
+        }
       } else if (ev.type === 'wave') {
         this.setData({ wave: ev.wave });
       } else if (ev.type === 'bossWarn') {
@@ -339,17 +369,27 @@ Page({
       } else if (ev.type === 'bomb') {
         this.flash('清屏自动放 · 全体 -' + ev.dmg);
       } else if (ev.type === 'drop') {
-        if (ev.wing && ev.locked) {
-          const def = Shooter.WING_DEFS[ev.kind];
-          this.flash('僚机已锁定 · ' + (def ? def.name : '僚机') + ' 不要，+' + ev.score + ' 分');
-        } else if (ev.wing && !ev.full) {
-          const def = Shooter.WING_DEFS[ev.kind];
-          const name = def ? def.name : '僚机';
-          this.flash(ev.swap ? '僚机换成 ' + name + ' · Lv1' : name + ' 升到 Lv' + ev.lv);
-        } else if (ev.full) {
-          this.flash((DROP_NAME[ev.kind] || '道具') + '已满 · +' + ev.score + ' 分');
+        if (ev.full) {
+          this.flash((DROP_NAME[ev.kind] || '道具') + '满了 · +' + ev.score + ' 分');
+        } else if (ev.kind === 'P') {
+          this.setData({
+            mainLv: ev.lv,
+            mainPips: powerPips(ev.lv, Shooter.MAX_MAIN_LV),
+            mainText: this.mainTextFor(ev.lv),
+          });
+          this.flash('主机火力 Lv' + ev.lv);
+        } else if (ev.kind === 'T') {
+          this.setData({
+            wingLv: ev.lv,
+            wingPips: powerPips(ev.lv, Shooter.MAX_WING_LV),
+            wingText: this.data.wingName + ' Lv' + ev.lv,
+          });
+          this.flash('僚机火力 Lv' + ev.lv);
         } else if (ev.kind === 'X') {
-          this.setData({ hp: this.state.ship.hp, cells: hudCells(this.state.ship.hp, this.state.ship.maxHp) });
+          this.setData({
+            hp: this.state.ship.hp,
+            cells: hudCells(this.state.ship.hp, this.state.ship.maxHp),
+          });
         } else if (ev.kind === 'H') {
           this.flash('护盾自动开 · 10 秒无敌');
         }
@@ -370,28 +410,17 @@ Page({
       patch.hp = s.ship.hp;
       patch.cells = hudCells(s.ship.hp, s.ship.maxHp);
     }
-    if (this.lastHud.cols !== s.ship.cols) {
-      this.lastHud.cols = s.ship.cols;
-      patch.cols = s.ship.cols;
-      patch.pips = powerPips(s.ship.cols, Shooter.MAX_COLS);
-      patch.fireText = this.fireTextFor(s.ship.cols);
+    if (this.lastHud.mainLv !== s.ship.mainLv) {
+      this.lastHud.mainLv = s.ship.mainLv;
+      patch.mainLv = s.ship.mainLv;
+      patch.mainPips = powerPips(s.ship.mainLv, Shooter.MAX_MAIN_LV);
+      patch.mainText = this.mainTextFor(s.ship.mainLv);
     }
-    const wing = s.ship.wing || '';
-    const wingLv = wing ? s.ship.wingLv || 1 : 0;
-    if (this.lastHud.wing !== wing || this.lastHud.wingLv !== wingLv) {
-      this.lastHud.wing = wing;
-      this.lastHud.wingLv = wingLv;
-      const def = Shooter.WING_DEFS[wing];
-      patch.wing = wing;
-      patch.wingLv = wingLv;
-      patch.wingName = def ? def.name : '';
-      patch.wingPips = powerPips(wingLv, WING_LEVEL_PIPS);
-      patch.wingText = def ? def.name + ' Lv' + wingLv : '还没装僚机';
-    }
-    const locked = !!(s.ship.wing && s.ship.wingLocked);
-    if (this.lastHud.wingLocked !== locked) {
-      this.lastHud.wingLocked = locked;
-      patch.wingLocked = locked;
+    if (this.lastHud.wingLv !== s.ship.wingLv) {
+      this.lastHud.wingLv = s.ship.wingLv;
+      patch.wingLv = s.ship.wingLv;
+      patch.wingPips = powerPips(s.ship.wingLv, Shooter.MAX_WING_LV);
+      patch.wingText = this.data.wingName + ' Lv' + s.ship.wingLv;
     }
     if (this.lastHud.wave !== s.wave) {
       this.lastHud.wave = s.wave;
@@ -596,68 +625,112 @@ Page({
     ctx.fill();
   },
 
+  // 四架战机各有自己的轮廓：箭形 / 长枪 / 盾形 / 后掠翼
   drawShip(ctx, s, t) {
     const ship = s.ship;
     const x = ship.x;
     const y = ship.y;
+    const fdef = Shooter.fighterOf(s.fighter);
+    const col = fdef.color;
+    const accent = fdef.accent;
     const invuln = Shooter.isInvuln(s);
     const shielded = Shooter.shieldLeft(s) > 0;
 
     // 尾焰
     const flick = 0.7 + Math.sin(t * 26) * 0.25;
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.fillStyle = fdef.soft.replace('0.22', '0.55');
     ctx.beginPath();
-    ctx.moveTo(x - 5, y + 10);
-    ctx.lineTo(x + 5, y + 10);
-    ctx.lineTo(x, y + 12 + 10 * flick);
+    ctx.moveTo(x - 5, y + 9);
+    ctx.lineTo(x + 5, y + 9);
+    ctx.lineTo(x, y + 11 + 10 * flick);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = 'rgba(253, 224, 71, 0.7)';
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.72)';
     ctx.beginPath();
-    ctx.moveTo(x - 2.4, y + 10);
-    ctx.lineTo(x + 2.4, y + 10);
-    ctx.lineTo(x, y + 10 + 7 * flick);
+    ctx.moveTo(x - 2.4, y + 9);
+    ctx.lineTo(x + 2.4, y + 9);
+    ctx.lineTo(x, y + 9 + 7 * flick);
     ctx.closePath();
     ctx.fill();
 
-    // 机身
     const blink = invuln && !shielded ? 0.45 + 0.55 * Math.abs(Math.sin(t * 14)) : 1;
     ctx.globalAlpha = blink;
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.moveTo(x, y - 14);
-    ctx.lineTo(x + 8, y + 8);
-    ctx.lineTo(x, y + 5);
-    ctx.lineTo(x - 8, y + 8);
+    if (fdef.shape === 'lance') {
+      // B 冷锋：细长机身 + 前伸的长炮管
+      ctx.moveTo(x, y - 18);
+      ctx.lineTo(x + 3.4, y - 4);
+      ctx.lineTo(x + 13, y + 6);
+      ctx.lineTo(x + 5, y + 7);
+      ctx.lineTo(x, y + 11);
+      ctx.lineTo(x - 5, y + 7);
+      ctx.lineTo(x - 13, y + 6);
+      ctx.lineTo(x - 3.4, y - 4);
+    } else if (fdef.shape === 'shield') {
+      // C 磐石：宽厚的六边形盾体
+      ctx.moveTo(x, y - 14);
+      ctx.lineTo(x + 9, y - 6);
+      ctx.lineTo(x + 12, y + 6);
+      ctx.lineTo(x + 6, y + 11);
+      ctx.lineTo(x - 6, y + 11);
+      ctx.lineTo(x - 12, y + 6);
+      ctx.lineTo(x - 9, y - 6);
+    } else if (fdef.shape === 'swept') {
+      // D 裂空：后掠翼
+      ctx.moveTo(x, y - 16);
+      ctx.lineTo(x + 5, y + 1);
+      ctx.lineTo(x + 16, y + 10);
+      ctx.lineTo(x + 6, y + 8);
+      ctx.lineTo(x, y + 11);
+      ctx.lineTo(x - 6, y + 8);
+      ctx.lineTo(x - 16, y + 10);
+      ctx.lineTo(x - 5, y + 1);
+    } else {
+      // A 疾风：窄箭形，前缘薄
+      ctx.moveTo(x, y - 15);
+      ctx.lineTo(x + 6, y + 3);
+      ctx.lineTo(x + 11, y + 9);
+      ctx.lineTo(x + 3, y + 7);
+      ctx.lineTo(x, y + 10);
+      ctx.lineTo(x - 3, y + 7);
+      ctx.lineTo(x - 11, y + 9);
+      ctx.lineTo(x - 6, y + 3);
+    }
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#e0f2fe';
+
+    // 座舱 / 中线高光
+    ctx.fillStyle = accent;
     ctx.beginPath();
     ctx.moveTo(x, y - 12);
-    ctx.lineTo(x + 3, y + 2);
-    ctx.lineTo(x - 3, y + 2);
+    ctx.lineTo(x + 2.8, y + 1);
+    ctx.lineTo(x - 2.8, y + 1);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
-    ctx.fillRect(x - 11, y - 2, 4, 7);
-    ctx.fillRect(x + 7, y - 2, 4, 7);
+
+    // 机翼上的武器舱（僚机炮口就在这儿）
+    ctx.fillStyle = fdef.soft.replace('0.22', '0.95');
+    ctx.fillRect(x - 12, y - 1, 3.4, 6);
+    ctx.fillRect(x + 8.6, y - 1, 3.4, 6);
     ctx.globalAlpha = 1;
 
-    // 火力列数：机尾的小亮点，几列就亮几个
-    for (let i = 0; i < ship.cols; i++) {
-      const px = x - ((ship.cols - 1) * 3) / 2 + i * 3;
+    // 火力等级：机尾的小亮点，几条弹道就亮几个
+    const lv = ship.mainLv || 1;
+    for (let i = 0; i < lv; i++) {
+      const px = x - ((lv - 1) * 2.6) / 2 + i * 2.6;
       ctx.fillStyle = 'rgba(253, 224, 71, 0.95)';
-      ctx.fillRect(px - 1, y + 9, 2, 2);
+      ctx.fillRect(px - 0.9, y + 8.4, 1.8, 1.8);
     }
 
-    // 僚机吊舱：挂在两翼，颜色跟着当前僚机；等级用舱下的小点表示
-    const wing = ship.wing ? Shooter.WING_DEFS[ship.wing] : null;
+    // 僚机吊舱：挂在两翼，颜色跟着僚机；等级用舱下的小点表示
+    const wing = ship.wing ? Shooter.wingDef(ship.wing) : null;
     if (wing) {
-      const lv = ship.wingLv || 1;
+      const wlv = ship.wingLv || 1;
       for (let side = -1; side <= 1; side += 2) {
-        const px = x + side * 12;
+        const px = x + side * 13;
         ctx.fillStyle = wing.color;
-        ctx.globalAlpha = 0.9;
+        ctx.globalAlpha = 0.92;
         ctx.beginPath();
         ctx.moveTo(px, y - 6);
         ctx.lineTo(px + side * 4, y + 1);
@@ -666,28 +739,14 @@ Page({
         ctx.closePath();
         ctx.fill();
         ctx.globalAlpha = 1;
-        for (let k = 0; k < lv; k++) {
+        for (let k = 0; k < wlv; k++) {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
           ctx.fillRect(px - 2 + k * 2.4, y + 5.6, 1.6, 1.6);
         }
       }
     }
 
-    // 锁定标记：机头上方挂一把小锁，锁着就不会被别的拾取顶掉
-    if (ship.wing && ship.wingLocked) {
-      const ly = y - 24;
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.95)';
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.95)';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.arc(x, ly - 3, 3.1, Math.PI, 0);
-      ctx.stroke();
-      ctx.fillRect(x - 4.4, ly - 3, 8.8, 6.4);
-      ctx.fillStyle = 'rgba(69, 26, 3, 0.9)';
-      ctx.fillRect(x - 0.7, ly - 1.2, 1.4, 2.8);
-    }
-
-    // 护盾泡：青色是手动开的 10 秒盾，暖色是挨打后自动的 3 秒盾
+    // 护盾泡：青色是 H 的 10 秒盾，暖色是挨打后自动的 3 秒盾
     if (shielded) {
       const itemShield = s.ship.shieldUntil > s.time;
       ctx.strokeStyle = itemShield ? 'rgba(103, 232, 249, 0.85)' : 'rgba(253, 186, 116, 0.9)';
@@ -701,6 +760,10 @@ Page({
   },
 
   drawEnemy(ctx, e, t) {
+    if (e.rock) {
+      this.drawRock(ctx, e, t);
+      return;
+    }
     const x = e.x;
     const y = e.y;
     const hit = e.hitAt && t - e.hitAt < 0.12;
@@ -767,7 +830,7 @@ Page({
       ctx.fillRect(x + 12, y - 4, 4, 9);
       ctx.fillStyle = 'rgba(233, 213, 255, 0.9)';
       ctx.fillRect(x - 4, y - 5, 8, 9);
-    } else {
+    } else if (e.type === 5) {
       // 要塞：大方块 + 两侧挂舱
       ctx.fillStyle = hit ? '#fecaca' : col;
       ctx.beginPath();
@@ -786,6 +849,54 @@ Page({
       ctx.fillRect(x - 6, y - 6, 12, 8);
       ctx.fillStyle = 'rgba(69, 10, 10, 0.6)';
       ctx.fillRect(x - 6, y - 2, 12, 2);
+    } else if (e.type === 6) {
+      // 重装舰：双层装甲 + 四个炮口（打的是大型弹）
+      ctx.fillStyle = hit ? '#fecaca' : col;
+      ctx.beginPath();
+      ctx.moveTo(x - 18, y - 14);
+      ctx.lineTo(x + 18, y - 14);
+      ctx.lineTo(x + 20, y + 8);
+      ctx.lineTo(x + 10, y + 16);
+      ctx.lineTo(x - 10, y + 16);
+      ctx.lineTo(x - 20, y + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(76, 5, 25, 0.75)';
+      ctx.fillRect(x - 15, y - 10, 30, 5);
+      ctx.fillRect(x - 23, y - 3, 5, 14);
+      ctx.fillRect(x + 18, y - 3, 5, 14);
+      ctx.fillStyle = 'rgba(255, 228, 230, 0.92)';
+      for (let i = -1; i <= 1; i += 2) {
+        ctx.fillRect(x + i * 9 - 2, y + 1, 4, 4);
+        ctx.fillRect(x + i * 9 - 1.4, y + 8, 2.8, 4);
+      }
+    } else {
+      // 主宰舰：最宽，顶部尖刺 + 金边
+      ctx.fillStyle = hit ? '#fecaca' : col;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 18);
+      ctx.lineTo(x + 12, y - 10);
+      ctx.lineTo(x + 21, y - 2);
+      ctx.lineTo(x + 19, y + 12);
+      ctx.lineTo(x + 8, y + 17);
+      ctx.lineTo(x - 8, y + 17);
+      ctx.lineTo(x - 19, y + 12);
+      ctx.lineTo(x - 21, y - 2);
+      ctx.lineTo(x - 12, y - 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.75)';
+      ctx.fillRect(x - 16, y - 6, 32, 6);
+      ctx.fillStyle = 'rgba(254, 243, 199, 0.95)';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 16);
+      ctx.lineTo(x + 4, y - 4);
+      ctx.lineTo(x - 4, y - 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.6)';
+      ctx.fillRect(x - 24, y - 1, 4, 10);
+      ctx.fillRect(x + 20, y - 1, 4, 10);
     }
     // 血条：2 级以上、掉过血才画
     if (e.maxHp > 20 && e.hp < e.maxHp) {
@@ -797,6 +908,47 @@ Page({
       ctx.fillRect(x - bw / 2, by, (bw * e.hp) / e.maxHp, 2);
     }
     ctx.restore();
+  },
+
+  // 陨石：不规则的多边形岩块，慢慢往下飘
+  drawRock(ctx, e, t) {
+    const hit = e.hitAt && t - e.hitAt < 0.12;
+    const r = Math.min(e.w, e.h) / 2;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.rotate(e.rot || 0);
+    ctx.beginPath();
+    for (let i = 0; i < e.shape.length; i++) {
+      const p = e.shape[i];
+      const px = Math.cos(p.a) * r * p.r * 1.18;
+      const py = Math.sin(p.a) * r * p.r * 1.18;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = hit ? '#f8fafc' : '#64748b';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // 岩面上的坑
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.7;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r * 0.4, Math.sin(a) * r * 0.4, r * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    // 陨石的血条，掉过血才画
+    if (e.hp < e.maxHp) {
+      const bw = e.w;
+      const by = e.y - e.h / 2 - 5;
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.92)';
+      ctx.fillRect(e.x - bw / 2 - 1, by - 1, bw + 2, 4);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(e.x - bw / 2, by, (bw * Math.max(0, e.hp)) / e.maxHp, 2);
+    }
   },
 
   drawBoss(ctx, e, t) {
@@ -864,27 +1016,21 @@ Page({
     ctx.fillText(Math.max(0, Math.ceil(boss.hp)) + ' / ' + boss.maxHp, pad + barW, y + 18);
   },
 
+  // 掉落：P / T 是火力道具（方块），S / H / X 是技能道具（圆球），一眼分清两类
   drawDrop(ctx, d, t) {
     const pulse = 0.75 + Math.sin(t * 8 + d.t) * 0.25;
     const soft = DROP_SOFT[d.kind] || DROP_SOFT.P;
     const col = DROP_COLOR[d.kind] || DROP_COLOR.P;
-    const isWing = !!Shooter.WING_DEFS[d.kind];
+    const isPower = d.kind === 'P' || d.kind === 'T';
     ctx.save();
     ctx.fillStyle = soft;
     ctx.beginPath();
     ctx.arc(d.x, d.y, d.r * 1.5 * pulse, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = col;
-    if (isWing) {
-      // 僚机用菱形底座，和普通道具的圆球区分开
-      const rr = d.r * 1.02;
-      ctx.beginPath();
-      ctx.moveTo(d.x, d.y - rr);
-      ctx.lineTo(d.x + rr, d.y);
-      ctx.lineTo(d.x, d.y + rr);
-      ctx.lineTo(d.x - rr, d.y);
-      ctx.closePath();
-      ctx.fill();
+    if (isPower) {
+      const rr = d.r * 0.92;
+      ctx.fillRect(d.x - rr, d.y - rr, rr * 2, rr * 2);
     } else {
       ctx.beginPath();
       ctx.arc(d.x, d.y, d.r * 0.86, 0, Math.PI * 2);
@@ -915,18 +1061,6 @@ Page({
     const x = (Number(touch.clientX) || 0) - this.stageLeft;
     const y = (Number(touch.clientY) || 0) - this.stageTop - this.stagePadTop;
     Shooter.moveTo(this.state, x / this.scale, (y - FINGER_LIFT) / this.scale);
-  },
-
-  // 点僚机栏：锁住 / 解锁。锁住后吃到别的类型只加分，不换机
-  toggleWingLock() {
-    if (!this.state || this.over || this.paused) return;
-    const ev = Shooter.toggleWingLock(this.state);
-    if (!ev) {
-      this.flash('先捡一个僚机再锁', 900);
-      return;
-    }
-    this.flash(ev.locked ? '僚机已锁定 · 换类型只加分' : '僚机已解锁 · 可以换类型');
-    this.syncHud();
   },
 
   togglePause() {
@@ -1027,7 +1161,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '星际射击：七档火力配僚机，能扛到第几架 BOSS？',
+      title: '星际射击：四架战机各配僚机，能扛到第几架 BOSS？',
       path: '/pages/shooter/index/index',
     };
   },

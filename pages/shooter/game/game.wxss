@@ -174,9 +174,20 @@
   min-width: 0;
 }
 
-.panel-power {
+.panel-main {
   flex: 1.2 1 0;
   min-width: 0;
+}
+
+.panel-wing {
+  flex: 1.1 1 0;
+  min-width: 0;
+}
+
+/* 顶栏第二行的战机徽标 */
+.sc .tag-fighter {
+  background: rgba(167, 139, 250, 0.16);
+  color: #ddd6fe;
 }
 
 /* 护甲格：亮着的用冰蓝，掉了的留个空槽 */
@@ -223,116 +234,41 @@
     inset 0 0 0 1px rgba(254, 215, 170, 0.6);
 }
 
-/* 僚机：整块可点，点了就锁 / 解锁 */
-.wing-row {
-  display: flex;
-  flex: 1.05 1 0;
-  box-sizing: border-box;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 0 8px;
-  border: 1px solid rgba(120, 140, 200, 0.18);
-  border-radius: 10px;
-  background: rgba(18, 22, 40, 0.78);
-}
-
-.wing-hover {
-  border-color: rgba(125, 211, 252, 0.55);
-  background: rgba(34, 211, 238, 0.12);
-}
-
-.wing-locked {
-  border-color: rgba(251, 191, 36, 0.6);
-  background: rgba(251, 191, 36, 0.1);
-  box-shadow: 0 0 8px rgba(251, 191, 36, 0.18);
-}
-
-.wing-k {
-  flex: 0 0 auto;
-  color: #7d8bb0;
-  font-size: 9px;
-  letter-spacing: 0.5px;
-}
-
-.wing-key {
-  flex: 0 0 auto;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.wing-W {
-  color: #a78bfa;
-}
-
-.wing-Q {
-  color: #fb7185;
-}
-
-.wing-T {
-  color: #2dd4bf;
-}
-
-.wing-off {
-  color: #4d5878;
-}
-
-.wing-pips {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 3px;
-  margin-left: auto;
-}
-
-.wing-pip {
-  width: 6px;
+/* 僚机火力格：四种僚机各一个颜色，亮几格就是几级 */
+.wpip {
+  flex: 1 1 0;
   height: 6px;
   border-radius: 2px;
-  background: rgba(120, 140, 200, 0.2);
-  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.24);
+  background: rgba(120, 140, 200, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.22);
 }
 
-.wing-pip-on {
-  background: rgba(226, 232, 240, 0.85);
-}
-
-.wing-pip-on-W {
-  background: #a78bfa;
-  box-shadow:
-    0 0 5px rgba(167, 139, 250, 0.6),
-    inset 0 0 0 1px rgba(245, 243, 255, 0.5);
-}
-
-.wing-pip-on-Q {
+.wpip-homing.wpip-on {
   background: #fb7185;
   box-shadow:
-    0 0 5px rgba(251, 113, 133, 0.6),
+    0 0 6px rgba(251, 113, 133, 0.6),
     inset 0 0 0 1px rgba(255, 228, 230, 0.5);
 }
 
-.wing-pip-on-T {
+.wpip-laser.wpip-on {
+  background: #a78bfa;
+  box-shadow:
+    0 0 6px rgba(167, 139, 250, 0.6),
+    inset 0 0 0 1px rgba(245, 243, 255, 0.5);
+}
+
+.wpip-guard.wpip-on {
+  background: #34d399;
+  box-shadow:
+    0 0 6px rgba(52, 211, 153, 0.6),
+    inset 0 0 0 1px rgba(209, 250, 229, 0.5);
+}
+
+.wpip-shot.wpip-on {
   background: #2dd4bf;
   box-shadow:
-    0 0 5px rgba(45, 212, 191, 0.6),
+    0 0 6px rgba(45, 212, 191, 0.6),
     inset 0 0 0 1px rgba(204, 251, 241, 0.5);
-}
-
-/* 锁标记：没装僚机时是灰的（点了会提示先捡一个） */
-.wing-lock {
-  flex: 0 0 auto;
-  padding: 1px 5px;
-  border: 1px solid rgba(120, 140, 200, 0.28);
-  border-radius: 999px;
-  color: #7d8bb0;
-  font-size: 9px;
-  line-height: 1.3;
-}
-
-.wing-lock-on {
-  border-color: transparent;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
-  color: #2a1704;
-  font-weight: 700;
 }
 
 /* 320 宽的窄屏：字号和内边距再收一档 */
@@ -365,26 +301,7 @@
   padding: 4px 6px;
 }
 
-.game-narrow .wing-row {
-  gap: 4px;
-  padding: 0 6px;
-}
-
-.game-narrow .wing-k {
+.game-narrow .panel-sub {
   font-size: 8px;
-  letter-spacing: 0;
-}
-
-.game-narrow .wing-key {
-  font-size: 12px;
-}
-
-.game-narrow .wing-pip {
-  width: 5px;
-  height: 5px;
-}
-
-.game-narrow .wing-lock {
-  padding: 1px 4px;
-  font-size: 8px;
+  white-space: nowrap;
 }

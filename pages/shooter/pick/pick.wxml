@@ -1,0 +1,61 @@
+<view class="page sc {{narrow ? 'page-narrow' : ''}}">
+  <view class="orb orb-a"></view>
+  <view class="orb orb-b"></view>
+
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goBack">← 返回</view>
+  </view>
+
+  <view class="pk-head">
+    <text class="eyebrow">SHOOTER · 选机</text>
+    <text class="title">选择战机</text>
+    <text class="sub">每架战机固定搭配一门僚机火力，主机和僚机各自靠 P / T 升级。</text>
+  </view>
+
+  <view class="pk-mode">
+    <text class="pk-mode-k">难度</text>
+    <text class="pk-mode-v">{{modeName}}</text>
+    <text class="pk-mode-b">{{modeBadge}}</text>
+  </view>
+
+  <view class="grid">
+    <view
+      class="card {{pick === item.key ? 'card-on' : ''}}"
+      wx:for="{{cards}}"
+      wx:key="key"
+      data-key="{{item.key}}"
+      bindtap="pickCard"
+      hover-class="card-hover"
+    >
+      <view class="craft-box">
+        <view class="craft craft-{{item.shape}}"></view>
+      </view>
+      <view class="card-head">
+        <text class="card-key">{{item.key}}</text>
+        <text class="card-name">{{item.name}}</text>
+      </view>
+      <text class="card-role">{{item.role}}</text>
+      <view class="card-lines">
+        <view class="card-line">
+          <text class="cl-k">主机</text>
+          <text class="cl-v">{{item.mainLabel}}</text>
+        </view>
+        <view class="card-line">
+          <text class="cl-k">僚机</text>
+          <text class="cl-v">{{item.wingLabel}}</text>
+        </view>
+      </view>
+      <view class="card-mark" wx:if="{{pick === item.key}}">已选</view>
+    </view>
+  </view>
+
+  <view class="pk-tip">
+    <text class="pk-tip-k">提示</text>
+    <text class="pk-tip-v">P 升主机、T 升僚机，满级再吃折 100 分；S / H / X 吃到即自动释放。</text>
+  </view>
+
+  <view class="actions">
+    <view class="start-btn" hover-class="start-hover" bindtap="start">{{pick}} {{pickName}} · 出击</view>
+  </view>
+  <view class="foot">{{pickRole}} · 受伤时主机与僚机各降 1 级</view>
+</view>
