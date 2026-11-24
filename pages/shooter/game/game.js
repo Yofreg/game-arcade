@@ -63,7 +63,7 @@ const DROP_SOFT = {
 };
 // 道具满了再吃，统一折分提示（僚机算一类）
 const DROP_NAME = { P: '火力', X: '血量', H: '护盾', S: '清屏', W: '僚机', Q: '僚机', T: '僚机' };
-const WING_LEVEL_PIPS = 3;
+const WING_LEVEL_PIPS = 4;
 
 // 敌机按等级上色：越高级越凶（琥珀 → 橙 → 粉 → 紫 → 红）
 const FOE_COLOR = {
@@ -96,10 +96,6 @@ Page({
     wingPips: powerPips(0, WING_LEVEL_PIPS),
     wingText: '还没装僚机',
     wingLocked: false,
-    shieldCharges: 0,
-    bombCharges: 0,
-    shieldReady: false,
-    bombReady: false,
     shieldText: '',
     wave: 1,
     timeText: '00:00',
@@ -289,10 +285,6 @@ Page({
       wingPips: powerPips(0, WING_LEVEL_PIPS),
       wingText: '还没装僚机',
       wingLocked: false,
-      shieldCharges: 0,
-      bombCharges: 0,
-      shieldReady: false,
-      bombReady: false,
       shieldText: '',
       wave: 1,
       timeText: '00:00',
@@ -345,7 +337,7 @@ Page({
       } else if (ev.type === 'bossKill') {
         this.flash('击落母舰 +' + ev.score + ' · 下一架 ' + ev.nextHp + ' 血', 2200);
       } else if (ev.type === 'bomb') {
-        this.flash('清屏 · 全体 -' + ev.dmg);
+        this.flash('清屏自动放 · 全体 -' + ev.dmg);
       } else if (ev.type === 'drop') {
         if (ev.wing && ev.locked) {
           const def = Shooter.WING_DEFS[ev.kind];
@@ -358,6 +350,8 @@ Page({
           this.flash((DROP_NAME[ev.kind] || '道具') + '已满 · +' + ev.score + ' 分');
         } else if (ev.kind === 'X') {
           this.setData({ hp: this.state.ship.hp, cells: hudCells(this.state.ship.hp, this.state.ship.maxHp) });
+        } else if (ev.kind === 'H') {
+          this.flash('护盾自动开 · 10 秒无敌');
         }
       }
     }
@@ -381,16 +375,6 @@ Page({
       patch.cols = s.ship.cols;
       patch.pips = powerPips(s.ship.cols, Shooter.MAX_COLS);
       patch.fireText = this.fireTextFor(s.ship.cols);
-    }
-    if (this.lastHud.shieldCharges !== s.ship.shieldCharges) {
-      this.lastHud.shieldCharges = s.ship.shieldCharges;
-      patch.shieldCharges = s.ship.shieldCharges;
-      patch.shieldReady = s.ship.shieldCharges > 0;
-    }
-    if (this.lastHud.bombCharges !== s.ship.bombCharges) {
-      this.lastHud.bombCharges = s.ship.bombCharges;
-      patch.bombCharges = s.ship.bombCharges;
-      patch.bombReady = s.ship.bombCharges > 0;
     }
     const wing = s.ship.wing || '';
     const wingLv = wing ? s.ship.wingLv || 1 : 0;
@@ -945,30 +929,6 @@ Page({
     this.syncHud();
   },
 
-  // 手动开护盾
-  fireShield() {
-    if (!this.state || this.over || this.paused) return;
-    const ev = Shooter.useShield(this.state);
-    if (!ev) {
-      this.flash('身上没有护盾', 900);
-      return;
-    }
-    this.flash('护盾展开 · 10 秒无敌');
-    this.syncHud();
-  },
-
-  // 手动清屏
-  fireBomb() {
-    if (!this.state || this.over || this.paused) return;
-    const evs = Shooter.useBomb(this.state);
-    if (!evs) {
-      this.flash('身上没有清屏', 900);
-      return;
-    }
-    this.handleEvents(evs);
-    this.syncHud();
-  },
-
   togglePause() {
     if (this.over) return;
     if (this.paused) this.resume();
@@ -1067,7 +1027,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '星际射击：六档火力配僚机，能扛到第几架 BOSS？',
+      title: '星际射击：七档火力配僚机，能扛到第几架 BOSS？',
       path: '/pages/shooter/index/index',
     };
   },

@@ -65,7 +65,7 @@
   transform: translateX(-50%);
 }
 
-/* 顶栏第一行：左上 返回 / 暂停，右上 H / S / 重开（都排在胶囊左边，好按） */
+/* 顶栏第一行：左上 返回 / 暂停，右上「H/S 自动」+ 重开（都排在胶囊左边，好按） */
 .sc .topbar {
   justify-content: space-between;
   gap: 6px;
@@ -97,6 +97,14 @@
 .top-btn-hover {
   border-color: rgba(34, 211, 238, 0.5);
   background: rgba(34, 211, 238, 0.16);
+}
+
+/* 道具改成自动拾取自动放了，右上角留一行小字说明，不占按钮位 */
+.auto-tag {
+  flex: 0 0 auto;
+  color: #7d8bb0;
+  font-size: 9px;
+  letter-spacing: 0.5px;
 }
 
 /* 顶栏第二行：模式标签 + 分数 / 波次 / 用时 */
@@ -193,7 +201,7 @@
     inset 0 0 0 1px rgba(224, 242, 254, 0.5);
 }
 
-/* 火力：六格小灯，亮几格就是几列 */
+/* 火力：七格小灯，亮几格就是几列 */
 .pip-row {
   display: flex;
   gap: 3px;
@@ -327,76 +335,6 @@
   font-weight: 700;
 }
 
-/* 道具键：H 护盾 / S 清屏，缩成顶栏右上角的小方块，有存货才亮 */
-.item-btn {
-  display: flex;
-  box-sizing: border-box;
-  flex: 0 0 13%;
-  height: 34px;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 1px solid rgba(120, 140, 200, 0.24);
-  border-radius: 10px;
-  background: rgba(24, 29, 52, 0.8);
-}
-
-.item-mini {
-  flex: 0 0 auto;
-  width: 42px;
-  height: 30px;
-  gap: 2px;
-  padding: 0 4px;
-  border-radius: 9px;
-}
-
-.item-mini .item-key {
-  font-size: 13px;
-  line-height: 1;
-}
-
-.item-mini .item-num {
-  font-size: 9px;
-  line-height: 1;
-}
-
-.item-key {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-.item-num {
-  font-size: 9px;
-  opacity: 0.75;
-}
-
-.item-on-h {
-  border-color: rgba(103, 232, 249, 0.55);
-  background: rgba(34, 211, 238, 0.16);
-  color: #cffafe;
-  box-shadow: 0 0 8px rgba(34, 211, 238, 0.25);
-}
-
-.item-on-s {
-  border-color: rgba(251, 191, 36, 0.55);
-  background: rgba(251, 191, 36, 0.14);
-  color: #fef3c7;
-  box-shadow: 0 0 8px rgba(251, 191, 36, 0.22);
-}
-
-.item-off {
-  color: #5b6688;
-}
-
-.item-off .item-key {
-  color: #4d5878;
-}
-
-.item-hover {
-  transform: scale(0.96);
-}
-
 /* 320 宽的窄屏：字号和内边距再收一档 */
 .game-narrow .ico {
   width: 28px;
@@ -415,20 +353,6 @@
 .game-narrow .top-left,
 .game-narrow .top-right {
   gap: 4px;
-}
-
-.game-narrow .item-mini {
-  width: 34px;
-  height: 28px;
-  padding: 0 3px;
-}
-
-.game-narrow .item-mini .item-key {
-  font-size: 12px;
-}
-
-.game-narrow .item-mini .item-num {
-  font-size: 8px;
 }
 
 .game-narrow .sc-warn {

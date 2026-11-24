@@ -6,22 +6,7 @@
       <view class="top-btn" hover-class="top-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
     </view>
     <view class="top-right">
-      <view
-        class="item-btn item-mini {{shieldReady ? 'item-on-h' : 'item-off'}}"
-        hover-class="item-hover"
-        bindtap="fireShield"
-      >
-        <text class="item-key">H</text>
-        <text class="item-num">{{shieldCharges}}</text>
-      </view>
-      <view
-        class="item-btn item-mini {{bombReady ? 'item-on-s' : 'item-off'}}"
-        hover-class="item-hover"
-        bindtap="fireBomb"
-      >
-        <text class="item-key">S</text>
-        <text class="item-num">{{bombCharges}}</text>
-      </view>
+      <text class="auto-tag">H/S 自动</text>
       <view class="top-btn" hover-class="top-btn-hover" bindtap="replay">重开</view>
     </view>
   </view>

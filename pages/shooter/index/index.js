@@ -81,7 +81,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '星际射击：竖屏六列火力配僚机，能扛到第几架 BOSS？',
+      title: '星际射击：竖屏七列火力配僚机，能扛到第几架 BOSS？',
       path: '/pages/shooter/index/index',
     };
   },

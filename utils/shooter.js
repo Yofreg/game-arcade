@@ -1,31 +1,32 @@
-// 星际射击（Star Shooter）—— 竖向玩法 · 全屏移动 + 六档火力 + 四道具 + 三僚机 + 五级敌机 + Boss
+// 星际射击（Star Shooter）—— 竖向玩法 · 全屏移动 + 七档火力 + 四道具 + 三僚机 + 五级敌机 + Boss
 //
 // 坐标沿用「设计像素」：世界宽度固定 240（竖屏一条竖带），高度按容器比例算，
 // y 向下为正。不传高度时退回 300，老调用与测试都还能用。
 //
 // 火力：默认 1 列，每列每 0.25 秒打一发，单发 10 点伤害。
 //   1~2 列直线；3 列 ±12°；4 列中间两列直线（错开 8px）、外侧 ±16°；
-//   5 列 ±20°；6 列中间两列直线、外侧最宽 ±12°（总 24°）。
-//   吃到 P 加一列（上限 6），挨打掉一列（下限 1）。
+//   5 列 ±20°；6 列中间两列直线、外侧 ±12°；7 列七条均匀铺在 ±12°（总 24°）。
+//   吃到 P 加一列（上限 7），挨打掉一列（下限 1）。
 //
 // 受伤：每次掉血自动套 3 秒护盾（见 AUTO_SHIELD_MS）。
 //
-// 道具（击落敌机按概率掉，H / S 拾取后要手动放）：
-//   P 火力 +1 列，上限 6 列
+// 道具（击落敌机按概率掉，全部「吃到即生效」，不用点按钮）：
+//   P 火力 +1 列，上限 7 列
 //   X 回 1 格血
-//   H 护盾，拾取后手动开，10 秒无敌，身上最多存 1 个
-//   S 清屏，清掉全部敌弹 + 对所有敌机 100 伤害，最多存 3 个
-// 四种道具统一：已经到上限还吃到，一律折成 FULL_SCORE 分（见 addDropScore）。
+//   H 护盾：拾取即开，直接把护盾时间刷新成 10 秒（上限 10 秒）
+//   S 清屏：拾取即放，清掉全部敌弹 + 对所有敌机 100 伤害
+// 已经没得加的时候还吃到，一律折成 FULL_SCORE 分（见 addDropScore）：
+//   P 满 7 列、X 满血、H 护盾本来就还剩 10 秒，都折分；S 每次都是真放。
 // 一架敌机最多掉几个道具：1、2 级只掉 1 个，3 级以上最多 2 个（BOSS 不受限，
 // 见 ENEMY_TYPES 的 maxDrops）。僚机算另一类掉落，不占这个名额。
 //
-// 僚机（另一种掉落，随机出 W / Q / T，最高 3 级；换类型直接回到 1 级）
+// 僚机（另一种掉落，随机出 W / Q / T，最高 4 级；换类型直接回到 1 级）
 //   拾取后可以把僚机栏锁上（toggleWingLock）：锁住时再吃到别的类型只加 100 分、
 //   不换机；同类照样升级。换机不会把锁带过去（能换就说明没锁）：
-//   W 激光：每 2 秒一轮，1/2/3 级打 2/3/4 条竖直光柱，每条 60 伤害
-//   Q 跟踪弹：每 1.5 秒一轮，1/2/3 级发 2/4/6 枚，每枚 40 伤害
+//   W 激光：每 2 秒一轮，1/2/3/4 级打 2/3/4/5 条竖直光柱，每条 60 伤害
+//   Q 跟踪弹：固定每 1.5 秒一轮，1/2/3/4 级发 2/3/4/5 枚，每枚 60 伤害
 //   T 散弹：两侧各两颗大型子弹（4 颗，同一炮口 -4° / +4°），每颗 20 伤害；
-//           一轮间隔 1 / 0.75 / 0.5 秒
+//           一轮间隔 1 / 0.8 / 0.6 / 0.4 秒
 //
 // 敌机 1~5 级见 ENEMY_TYPES；Boss 每 4 分钟来一次（提前 15 秒预警，见 BOSS_WARN_MS），
 // 首架 6000 血，打掉后下一次 +2000 血、高级敌机出现概率更高。
@@ -44,7 +45,7 @@ const SHIP_START_Y = 250; // 世界高 300 时飞船在这；换算法见 newGam
 const BULLET_SPEED = 520;
 const BULLET_DMG = 10;
 const FIRE_MS = 250; // 每一列的开火间隔
-const MAX_COLS = 6;
+const MAX_COLS = 7;
 // 每一列打出去的（横向偏移, 角度）：中间两列是直线但左右错开一点，不然会重叠成一条
 const COLS_PATTERN = {
   1: [{ dx: 0, deg: 0 }],
@@ -66,20 +67,29 @@ const COLS_PATTERN = {
     { dx: 0, deg: 6 },
     { dx: 0, deg: 12 },
   ],
+  // 7 列：奇数条不好再放「两列直线」，就均匀铺开，最外侧还是 ±12°（总 24°）
+  7: [
+    { dx: 0, deg: -12 },
+    { dx: 0, deg: -8 },
+    { dx: 0, deg: -4 },
+    { dx: 0, deg: 0 },
+    { dx: 0, deg: 4 },
+    { dx: 0, deg: 8 },
+    { dx: 0, deg: 12 },
+  ],
 };
 // 每档最大偏角（HUD / 测试用）
-const COLS_ANGLE = { 1: 0, 2: 0, 3: 12, 4: 16, 5: 20, 6: 12 };
+const COLS_ANGLE = { 1: 0, 2: 0, 3: 12, 4: 16, 5: 20, 6: 12, 7: 12 };
 
-const SHIELD_MS = 10000;
+const SHIELD_MS = 10000; // H 拾取后护盾拉满到 10 秒，上限也是 10 秒
+const SHIELD_FULL_TOL = 0.5; // 剩余时间离满值不到半秒，就当「没得补了」，折分
 const AUTO_SHIELD_MS = 3000; // 挨一下之后自动套 3 秒护盾
 const BOMB_DMG = 100;
-const MAX_SHIELD = 1;
-const MAX_BOMB = 3;
-const FULL_SCORE = 100; // 四道具统一：已经到上限还吃到，折 100 分
+const FULL_SCORE = 100; // 道具没得加（或满了）还吃到，折 100 分
 
 // ---------- 僚机（W 激光 / Q 跟踪弹 / T 散弹）----------
 const WING_KINDS = ['W', 'Q', 'T'];
-const WING_MAX_LV = 3;
+const WING_MAX_LV = 4;
 const WING_LV_SCORE = 100; // 同类已满级再吃，折 100 分
 
 const WING_DEFS = {
@@ -92,21 +102,22 @@ const LASER_MS = 2000; // 每 2 秒一轮
 const LASER_DMG = 60;
 const LASER_W = 6; // 光柱判定宽度
 const LASER_LIFE = 0.24; // 光柱残留时间（只影响观感）
-// 每级的光柱位置（相对机身中心）
+// 每级的光柱位置（相对机身中心）：1~4 级 2/3/4/5 条
 const LASER_OFFS = {
   1: [-10, 10],
   2: [-13, 0, 13],
   3: [-16, -6, 6, 16],
+  4: [-18, -9, 0, 9, 18],
 };
 
-const HOMING_MS = 1500; // 每 1.5 秒一轮
-const HOMING_DMG = 40;
-const HOMING_N = { 1: 2, 2: 4, 3: 6 };
+const HOMING_MS = 1500; // 每 1.5 秒一轮，各等级都是这个节奏
+const HOMING_DMG = 60;
+const HOMING_N = { 1: 2, 2: 3, 3: 4, 4: 5 };
 const HOMING_SPEED = 250;
 const HOMING_TURN = 5.2; // 每秒最多转多少弧度
 const HOMING_LIFE = 3.2;
 
-const SHOTGUN_MS = { 1: 1000, 2: 750, 3: 500 }; // 每级一轮的间隔
+const SHOTGUN_MS = { 1: 1000, 2: 800, 3: 600, 4: 400 }; // 每级一轮的间隔：1.0 / 0.8 / 0.6 / 0.4 秒
 const SHOTGUN_DMG = 20;
 const SHOTGUN_DEG = [-4, 4]; // 每一侧的两颗：一颗往左偏 4 度、一颗往右偏 4 度
 const SHOTGUN_SIDES = [-1, 1]; // 左右两个炮口
@@ -158,6 +169,7 @@ const MODES = {
 const MODE_ORDER = ['cruise', 'assault', 'hell'];
 
 // 掉落表：[道具, 概率]，各自独立判定，所以一次可能掉好几个；
+// 判定顺序固定 P → S → H → X（低级机名额满了就先给靠前的，见 rollDrops）
 // maxDrops 兜住：1、2 级只掉一个，3~5 级最多两个，BOSS 不受限
 const ENEMY_TYPES = {
   1: {
@@ -185,7 +197,7 @@ const ENEMY_TYPES = {
     sway: 20,
     fire: 2,
     shots: 1,
-    drops: [['P', 0.2], ['S', 0.05]],
+    drops: [['P', 0.15], ['S', 0.05]],
     maxDrops: 1,
     wing: 0.05,
   },
@@ -200,7 +212,7 @@ const ENEMY_TYPES = {
     sway: 16,
     fire: 2,
     shots: 3,
-    drops: [['P', 0.25], ['S', 0.1], ['H', 0.1], ['X', 0.05]],
+    drops: [['P', 0.2], ['S', 0.1], ['H', 0.1]],
     maxDrops: 2,
     wing: 0.1,
   },
@@ -215,7 +227,7 @@ const ENEMY_TYPES = {
     sway: 12,
     fire: 2,
     shots: 5,
-    drops: [['P', 0.2], ['H', 0.15], ['S', 0.15], ['X', 0.1]],
+    drops: [['P', 0.15], ['S', 0.15], ['H', 0.15], ['X', 0.05]],
     maxDrops: 2,
     wing: 0.15,
   },
@@ -246,8 +258,8 @@ const ENEMY_TYPES = {
     fire: 3,
     shots: 0,
     boss: true,
-    drops: [['P', 1], ['H', 0.5], ['S', 0.5]],
-    maxDrops: 4, // BOSS 不设上限：P 必掉 + H/S + 僚机
+    drops: [['P', 1], ['S', 0.5], ['H', 0.5]],
+    maxDrops: 4, // BOSS 不设上限：P + S/H + 僚机
     wing: 0.5,
   },
 };
@@ -332,8 +344,6 @@ function newGame(mode, width, rng, height) {
       cols: 1,
       invulnUntil: 0,
       shieldUntil: 0,
-      shieldCharges: 0,
-      bombCharges: 0,
       wing: '',
       wingLv: 0,
       wingCd: 0,
@@ -424,28 +434,31 @@ function addPower(state, events) {
   events.push({ type: 'drop', kind: 'P', full: false, cols: s.cols });
 }
 
-function useShield(state) {
-  if (!state || state.over) return null;
+// H 护盾：拾取即生效，直接把护盾刷新成满 10 秒（已经满 10 秒就折分）
+function shieldNow(state, events) {
+  const list = events || [];
   const s = state.ship;
-  if (s.shieldCharges <= 0) return null;
-  s.shieldCharges -= 1;
+  // 护盾就是「刷到满 10 秒」，本来还剩 9.5 秒以上就没什么可补的，折 100 分
+  if (shieldLeft(state) >= SHIELD_MS / 1000 - SHIELD_FULL_TOL) {
+    addDropScore(state, 'H', list);
+    return { full: true, ms: 0 };
+  }
   s.shieldUntil = state.time + SHIELD_MS / 1000;
-  return { type: 'shield', ms: SHIELD_MS };
+  list.push({ type: 'drop', kind: 'H', shield: SHIELD_MS, auto: true });
+  return { full: false, ms: SHIELD_MS };
 }
 
-// 清屏：敌弹全清，敌机（含 Boss）各吃 100 伤害
-function useBomb(state) {
-  if (!state || state.over) return null;
-  const s = state.ship;
-  if (s.bombCharges <= 0) return null;
-  s.bombCharges -= 1;
-  const events = [{ type: 'bomb', cleared: state.ebullets.length, dmg: BOMB_DMG }];
+// S 清屏：拾取即放，敌弹全清，敌机（含 Boss）各吃 100 伤害
+function bombNow(state, events) {
+  const list = events || [];
+  list.push({ type: 'bomb', cleared: state.ebullets.length, dmg: BOMB_DMG });
   state.ebullets.length = 0;
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
-    if (damageEnemy(state, e, BOMB_DMG, events)) state.enemies.splice(i, 1);
+    if (damageEnemy(state, e, BOMB_DMG, list)) state.enemies.splice(i, 1);
   }
-  return events;
+  list.push({ type: 'drop', kind: 'S', auto: true });
+  return list;
 }
 
 function shipAlive(state) {
@@ -539,7 +552,7 @@ function fireHoming(state, lv) {
   return n;
 }
 
-// T 散弹：左右两个炮口各打两颗大弹，每口一颗 -5 度、一颗 +5 度
+// T 散弹：左右两个炮口各打两颗大弹，每口一颗 -4 度、一颗 +4 度
 // （左右炮口用同一对角度，所以四颗呈两两对称的两对，而不是一整个扇形）
 function fireShotgun(state) {
   const s = state.ship;
@@ -860,33 +873,25 @@ function toggleWingLock(state) {
   return { type: 'wingLock', locked: !!s.wingLocked, wing: s.wing };
 }
 
+// 四种道具全是「吃到即生效」：H 拉满护盾、S 立刻清屏，都不用点按钮
 function applyDrop(state, kind, events) {
   const s = state.ship;
+  const list = events || [];
   if (kind === 'P') {
-    addPower(state, events);
+    addPower(state, list);
   } else if (kind === 'X') {
     if (s.hp < s.maxHp) {
       s.hp += 1;
-      events.push({ type: 'drop', kind: 'X', left: s.hp });
+      list.push({ type: 'drop', kind: 'X', left: s.hp });
     } else {
-      addDropScore(state, 'X', events);
+      addDropScore(state, 'X', list);
     }
   } else if (kind === 'H') {
-    if (s.shieldCharges >= MAX_SHIELD) {
-      addDropScore(state, 'H', events);
-    } else {
-      s.shieldCharges += 1;
-      events.push({ type: 'drop', kind: 'H', left: s.shieldCharges });
-    }
+    shieldNow(state, list);
   } else if (kind === 'S') {
-    if (s.bombCharges >= MAX_BOMB) {
-      addDropScore(state, 'S', events);
-    } else {
-      s.bombCharges += 1;
-      events.push({ type: 'drop', kind: 'S', left: s.bombCharges });
-    }
+    bombNow(state, list);
   } else if (WING_DEFS[kind]) {
-    applyWing(state, kind, events);
+    applyWing(state, kind, list);
   }
 }
 
@@ -1111,6 +1116,7 @@ module.exports = {
   COLS_ANGLE: COLS_ANGLE,
   COLS_PATTERN: COLS_PATTERN,
   SHIELD_MS: SHIELD_MS,
+  SHIELD_FULL_TOL: SHIELD_FULL_TOL,
   AUTO_SHIELD_MS: AUTO_SHIELD_MS,
   BOMB_DMG: BOMB_DMG,
   WING_KINDS: WING_KINDS,
@@ -1128,8 +1134,6 @@ module.exports = {
   SHOTGUN_DEG: SHOTGUN_DEG,
   SHOTGUN_SIDES: SHOTGUN_SIDES,
   SHOTGUN_OFFS: SHOTGUN_OFFS,
-  MAX_SHIELD: MAX_SHIELD,
-  MAX_BOMB: MAX_BOMB,
   FULL_SCORE: FULL_SCORE,
   WAVE_MS: WAVE_MS,
   BOSS_EVERY_MS: BOSS_EVERY_MS,
@@ -1154,8 +1158,8 @@ module.exports = {
   spawnEnemy: spawnEnemy,
   spawnWave: spawnWave,
   spawnBoss: spawnBoss,
-  useShield: useShield,
-  useBomb: useBomb,
+  shieldNow: shieldNow,
+  bombNow: bombNow,
   applyDrop: applyDrop,
   applyWing: applyWing,
   toggleWingLock: toggleWingLock,
