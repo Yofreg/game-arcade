@@ -10,7 +10,7 @@
     <view class="hero-text">
       <text class="eyebrow">SHOOTER · 3 档难度</text>
       <text class="title">星际射击</text>
-      <text class="sub">竖屏拖飞船，自动开火。四架战机各配一门僚机火力，主机七级、僚机四级，撑到 BOSS 出场。</text>
+      <text class="sub">竖屏拖飞船，自动开火。四架战机各配僚机和大招，主机七级、僚机四级，撑到 BOSS 出场。</text>
     </view>
     <view class="demo">
       <view class="demo-star s1"></view>
@@ -59,31 +59,31 @@
   <view class="rules">
     <view class="rule">
       <text class="rule-k">1</text>
-      <text class="rule-t">全屏拖动自动开火；单发 10 伤，A 0.25 秒一发、其余 0.3 秒</text>
+      <text class="rule-t">全屏拖动自动开火；单发 10 伤，A/D 0.25s、B/C 0.3s</text>
     </view>
     <view class="rule">
       <text class="rule-k">2</text>
-      <text class="rule-t">四架战机固定僚机：A 跟踪弹 / B 激光 / C 防爆弹 / D 大散弹</text>
+      <text class="rule-t">主机 1 级 2 条弹道、7 级 8 条；B 穿透、C 吃弹、D 铺角度</text>
     </view>
     <view class="rule">
       <text class="rule-k">3</text>
-      <text class="rule-t">P 升主机（最高 7 级），T 升僚机（最高 4 级）</text>
+      <text class="rule-t">四架固定僚机：A 跟踪弹 / B 激光 / C 防爆弹 / D 大散弹</text>
     </view>
     <view class="rule">
       <text class="rule-k">4</text>
-      <text class="rule-t">S 清屏 + 全体 100 伤，H 7.5 秒盾，X 回一格血</text>
+      <text class="rule-t">P 升主机、T 升僚机；S 清屏、H 7.5 秒盾、X 回血</text>
     </view>
     <view class="rule">
       <text class="rule-k">5</text>
-      <text class="rule-t">受伤掉一格血，主机僚机各降 1 级，自动 2.5 秒盾</text>
+      <text class="rule-t">受伤掉 1 格血、主机僚机各降 1 级 + 2.5 秒盾</text>
     </view>
     <view class="rule">
       <text class="rule-k">6</text>
-      <text class="rule-t">敌机 1~7 级，一架最多掉 1 火力 + 1 技能道具，首杀必掉 P</text>
+      <text class="rule-t">击落敌机攒大招（右下角释放），BOSS 后有强化三选一</text>
     </view>
     <view class="rule">
       <text class="rule-k">7</text>
-      <text class="rule-t">陨石会砸下来，打碎换分，撞到掉血</text>
+      <text class="rule-t">敌机 1~7 级 + 陨石；一架最多 1 火力 + 1 技能，首杀必掉 P</text>
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
@@ -95,5 +95,5 @@
     <view class="start-btn" hover-class="start-hover" bindtap="startGame">开始战斗</view>
     <view class="rank-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
   </view>
-  <view class="foot">撞机 / 中弹 / 撞陨石各掉 1 格血 · 同分看波次</view>
+  <view class="foot">判定比机体小 1/3 · 撞机 / 中弹 / 陨石各掉 1 格血</view>
 </view>

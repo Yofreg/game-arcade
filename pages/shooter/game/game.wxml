@@ -37,6 +37,17 @@
     <view class="stage" catchtouchstart="onTouchStart" catchtouchmove="onTouchMove">
       <view class="sc-warn" wx:if="{{bossWarn}}">{{bossWarn}}</view>
       <canvas type="2d" id="space" class="space" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
+
+      <!-- 右下角大招：按住不拖飞船，点一下释放 -->
+      <view
+        class="ult {{ultOn ? 'ult-on' : ''}} {{ultCharges > 0 && !ultOn ? 'ult-ready' : ''}}"
+        catchtouchstart="noop"
+        catchtouchmove="noop"
+        catchtap="useUlt"
+      >
+        <text class="ult-k">{{ultName}}</text>
+        <text class="ult-v">{{ultOn ? ultLeft : ultCharges + '/' + ultMax}}</text>
+      </view>
     </view>
 
     <view class="dock dock-bottom">
@@ -72,7 +83,7 @@
     </view>
   </view>
 
-  <view class="mask" wx:if="{{paused && !dlgOpen && !backAsk}}">
+  <view class="mask" wx:if="{{paused && !dlgOpen && !backAsk && !rewardOpen}}">
     <view class="dialog">
       <view class="dlg-head">
         <text class="dlg-title">已暂停</text>
@@ -82,6 +93,31 @@
       <view class="dlg-actions">
         <view class="dlg-btn dlg-btn-primary" bindtap="togglePause">继续</view>
         <view class="dlg-btn" bindtap="replay">重开</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- BOSS 打完的强化三选一 -->
+  <view class="mask" wx:if="{{rewardOpen}}">
+    <view class="dialog dlg-reward">
+      <view class="dlg-head">
+        <text class="dlg-title">击落母舰 · 强化</text>
+        <text class="dlg-badge dlg-badge-sc">三选一</text>
+      </view>
+      <text class="dlg-tip">本局永久生效，同一项有次数上限</text>
+      <view class="rw-list">
+        <view
+          class="rw-card"
+          wx:for="{{rewards}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="pickReward"
+          hover-class="rw-hover"
+        >
+          <text class="rw-tag">{{item.tag}}</text>
+          <text class="rw-name">{{item.name}}</text>
+          <text class="rw-desc">{{item.desc}}</text>
+        </view>
       </view>
     </view>
   </view>

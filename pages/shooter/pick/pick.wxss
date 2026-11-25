@@ -203,6 +203,10 @@
   letter-spacing: 0.5px;
 }
 
+.cl-ult {
+  color: #fcd34d;
+}
+
 .cl-v {
   flex: 1;
   min-width: 0;
@@ -225,9 +229,53 @@
   line-height: 1.6;
 }
 
-/* 320 宽的窄屏：卡片留白再收一档 */
+/* 320 宽的窄屏：卡片留白再收一档，三行文案也要压进一屏 */
+.page-narrow .pk-head .sub {
+  font-size: 8.5px;
+}
+
+.page-narrow .pk-mode {
+  margin-top: 7px;
+  padding: 5px 9px;
+}
+
+.page-narrow .grid {
+  gap: 6px;
+  margin-top: 8px;
+}
+
 .page-narrow .card {
-  padding: 7px 7px 8px;
+  padding: 6px 7px 7px;
+}
+
+.page-narrow .card-head {
+  margin-top: 2px;
+}
+
+.page-narrow .card-key {
+  font-size: 14px;
+}
+
+.page-narrow .card-name {
+  font-size: 13px;
+}
+
+.page-narrow .card-role {
+  font-size: 8px;
+}
+
+.page-narrow .card-lines {
+  gap: 3px;
+  margin-top: 5px;
+}
+
+.page-narrow .pk-tip {
+  margin-top: 7px;
+  padding: 5px 8px;
+}
+
+.page-narrow .pk-tip-v {
+  font-size: 8.5px;
 }
 
 .page-narrow .cl-v {
@@ -235,22 +283,22 @@
 }
 
 .page-narrow .craft-box {
-  height: 42px;
+  height: 34px;
 }
 
 .page-narrow .craft {
-  width: 28px;
-  height: 38px;
+  width: 24px;
+  height: 32px;
 }
 
 .page-narrow .craft-lance {
-  height: 42px;
+  height: 34px;
 }
 
 .page-narrow .craft-shield {
-  width: 31px;
+  width: 27px;
 }
 
 .page-narrow .craft-swept {
-  width: 33px;
+  width: 29px;
 }

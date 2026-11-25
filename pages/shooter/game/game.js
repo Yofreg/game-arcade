@@ -97,6 +97,13 @@ Page({
     wingPips: powerPips(1, Shooter.MAX_WING_LV),
     wingText: '跟踪弹 Lv1',
     shieldText: '',
+    ultName: '超载',
+    ultMax: 3,
+    ultCharges: 0,
+    ultLeft: '',
+    ultOn: false,
+    rewardOpen: false,
+    rewards: [],
     wave: 1,
     timeText: '00:00',
     flash: '',
@@ -142,6 +149,8 @@ Page({
     this.backAsk = false;
     this.backWasPaused = false;
     this.lastHud = {};
+    this.shakeUntil = 0;
+    this.hurtUntil = 0;
 
     this.setData({
       capRight: cap.padRight,
@@ -158,13 +167,16 @@ Page({
       wingName: wing.name,
       mainText: this.mainTextFor(1),
       wingText: wing.name + ' Lv1',
+      ultName: Shooter.ULT_TABLE[fighter].name,
+      ultMax: Shooter.ULT_TABLE[fighter].max,
     });
   },
 
   // 火力那栏的副标题：几条弹道 + 每秒几发
   mainTextFor(lv) {
     const rate = Shooter.mainRateOf({ fighter: this.fighter });
-    return 'Lv' + lv + ' · ' + rate / 1000 + 's/发';
+    const lanes = Shooter.mainPattern(this.fighter, lv).length;
+    return 'Lv' + lv + ' · ' + lanes + ' 条 · ' + rate / 1000 + 's/发';
   },
 
   onReady() {
@@ -284,6 +296,9 @@ Page({
     this.flashText = '';
     this.flashUntil = 0;
     this.lastHud = {};
+    this.shakeUntil = 0;
+    this.hurtUntil = 0;
+    const ult = Shooter.ULT_TABLE[this.fighter];
     this.setData({
       paused: false,
       over: false,
@@ -308,6 +323,13 @@ Page({
       wave: 1,
       timeText: '00:00',
       flash: '',
+      ultName: ult.name,
+      ultMax: ult.max,
+      ultCharges: 0,
+      ultLeft: '',
+      ultOn: false,
+      rewardOpen: false,
+      rewards: [],
     });
   },
 
@@ -342,6 +364,14 @@ Page({
       if (ev.type === 'over') {
         this.finish();
       } else if (ev.type === 'hurt') {
+        // 受击感知：抖一下 + 红边 + 短震动，别让人不知道自己挨打了
+        this.shakeUntil = Date.now() + 320;
+        this.hurtUntil = Date.now() + 460;
+        try {
+          wx.vibrateShort({ type: 'medium' });
+        } catch (err) {
+          /* 不支持震动就算了 */
+        }
         this.setData({
           hp: ev.left,
           cells: hudCells(ev.left, this.state.ship.maxHp),
@@ -356,7 +386,7 @@ Page({
           const bits = [];
           if (ev.downMain) bits.push('主机 Lv' + ev.mainLv);
           if (ev.downWing) bits.push('僚机 Lv' + ev.wingLv);
-          this.flash('受伤 · ' + bits.join(' / ') + ' · 2.5 秒盾');
+          this.flash('受伤 · ' + bits.join(' / ') + ' · ' + ev.shield / 1000 + ' 秒盾');
         }
       } else if (ev.type === 'wave') {
         this.setData({ wave: ev.wave });
@@ -366,6 +396,17 @@ Page({
         this.flash('BOSS 母舰来了 · ' + ev.hp + ' 血');
       } else if (ev.type === 'bossKill') {
         this.flash('击落母舰 +' + ev.score + ' · 下一架 ' + ev.nextHp + ' 血', 2200);
+      } else if (ev.type === 'ult') {
+        this.setData({ ultLeft: (ev.ms / 1000).toFixed(1), ultOn: true, ultCharges: ev.charges });
+        this.flash('大招 · ' + ev.name + ' · ' + ev.ms / 1000 + ' 秒', 1600);
+      } else if (ev.type === 'ultCharge') {
+        this.setData({ ultCharges: ev.charges, ultMax: ev.max });
+        if (ev.charges >= ev.max) this.flash('大招已满 · 右下角释放', 1400);
+      } else if (ev.type === 'reward') {
+        const list = (ev.options || []).map(function (o) {
+          return { id: o.id, name: o.name, desc: o.desc, tag: o.tag };
+        });
+        this.setData({ rewardOpen: true, rewards: list });
       } else if (ev.type === 'bomb') {
         this.flash('清屏自动放 · 全体 -' + ev.dmg);
       } else if (ev.type === 'drop') {
@@ -391,7 +432,7 @@ Page({
             cells: hudCells(this.state.ship.hp, this.state.ship.maxHp),
           });
         } else if (ev.kind === 'H') {
-          this.flash('护盾自动开 · ' + Shooter.SHIELD_MS / 1000 + ' 秒无敌');
+          this.flash('护盾自动开 · ' + Shooter.shieldMsOf(this.state) / 1000 + ' 秒无敌');
         }
       }
     }
@@ -431,6 +472,17 @@ Page({
       this.lastHud.time = t;
       patch.timeText = t;
     }
+    if (this.lastHud.ultCharges !== s.ultCharges) {
+      this.lastHud.ultCharges = s.ultCharges;
+      patch.ultCharges = s.ultCharges;
+    }
+    const ultLeft = Shooter.ultLeft(s);
+    const ultText = ultLeft > 0 ? ultLeft.toFixed(1) : '';
+    if (this.lastHud.ultLeft !== ultText) {
+      this.lastHud.ultLeft = ultText;
+      patch.ultLeft = ultText;
+      patch.ultOn = ultLeft > 0;
+    }
     const shield = Math.ceil(Shooter.shieldLeft(s));
     if (this.lastHud.shield !== shield) {
       this.lastHud.shield = shield;
@@ -460,14 +512,23 @@ Page({
     const ctx = this.ctx;
     if (!ctx || !s) return;
     const k = this.scale * this.dpr;
-    ctx.setTransform(k, 0, 0, k, 0, 0);
+    const now = Date.now();
+    // 受击抖屏：横向为主、纵向一点点，背景多铺一圈免得露出黑边
+    let ox = 0;
+    let oy = 0;
+    if (this.shakeUntil > now) {
+      const amp = 3.4 * ((this.shakeUntil - now) / 320);
+      ox = Math.sin(now * 0.085) * amp;
+      oy = Math.cos(now * 0.12) * amp * 0.55;
+    }
+    ctx.setTransform(k, 0, 0, k, ox * k, oy * k);
     const W = s.W;
     const H = s.H;
     const t = s.time;
 
     // 底色 + 顶部星云
     ctx.fillStyle = '#05070e';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-24, -24, W + 48, H + 48);
     const neb = ctx.createRadialGradient(W * 0.5, -30, 8, W * 0.5, -30, H * 1.05);
     neb.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
     neb.addColorStop(0.45, 'rgba(99, 102, 241, 0.08)');
@@ -492,6 +553,9 @@ Page({
 
     // 僚机激光：压在敌机上面，才看得出打穿一条线
     for (let i = 0; i < s.beams.length; i++) this.drawBeam(ctx, s.beams[i]);
+
+    // B 的大招：一道占了 1/3 屏宽的巨炮，直接盖在敌机上
+    if (Shooter.ultActive(s) && s.fighter === 'B') this.drawUltBeam(ctx, s, t);
 
     // 我方子弹：跟着弹道转，扇形火力才看得出来
     const fdef = Shooter.FIGHTERS[s.fighter] || Shooter.FIGHTERS.A;
@@ -526,6 +590,13 @@ Page({
       ctx.fillRect(-1.8, -10, 3.6, 14);
       ctx.fillStyle = b.color || fdef.mainColor;
       ctx.fillRect(-1.1, -8, 2.2, 10);
+      // 大招期间：加一层白芯 + 更长的拖尾，火力拉满的感觉
+      if (b.ult) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.fillRect(-2.4, -14, 4.8, 20);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-0.9, -9, 1.8, 13);
+      }
       ctx.restore();
     }
 
@@ -545,6 +616,9 @@ Page({
       ctx.fill();
     }
 
+    // D 的大招：全屏落雨（伤害在逻辑层按 0.1 秒结算，这里只管好看）
+    if (Shooter.ultActive(s) && s.fighter === 'D') this.drawRain(ctx, s, t);
+
     // 飞船
     this.drawShip(ctx, s, t);
 
@@ -558,6 +632,16 @@ Page({
       ctx.font = '600 13px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(this.flashText, W / 2, boss ? 46 : 30);
+    }
+
+    // 受击红边：中间透、四周红，一眼就知道刚挨了一下
+    if (this.hurtUntil > now) {
+      const a = 0.55 * ((this.hurtUntil - now) / 460);
+      const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.22, W / 2, H / 2, Math.max(W, H) * 0.72);
+      vg.addColorStop(0, 'rgba(248, 113, 113, 0)');
+      vg.addColorStop(1, 'rgba(248, 113, 113, ' + a.toFixed(2) + ')');
+      ctx.fillStyle = vg;
+      ctx.fillRect(-24, -24, W + 48, H + 48);
     }
   },
 
@@ -602,6 +686,60 @@ Page({
     ctx.beginPath();
     ctx.arc(0, 0, b.r * 0.45, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  },
+
+  // B 的大招：1/3 屏宽的合体巨炮，两边紫、中间白，带流动的能量带
+  drawUltBeam(ctx, s, t) {
+    const x = s.ship.x;
+    const half = s.W / 6;
+    const bottom = s.ship.y - s.ship.h / 2;
+    const pulse = 0.85 + Math.sin(t * 22) * 0.15;
+
+    // 横向渐变：边缘透明 → 紫 → 白芯，这样才像一束光而不是一块灰板
+    const grad = ctx.createLinearGradient(x - half, 0, x + half, 0);
+    grad.addColorStop(0, 'rgba(139, 92, 246, 0)');
+    grad.addColorStop(0.14, 'rgba(139, 92, 246, 0.42)');
+    grad.addColorStop(0.34, 'rgba(196, 181, 253, 0.72)');
+    grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.9)');
+    grad.addColorStop(0.66, 'rgba(196, 181, 253, 0.72)');
+    grad.addColorStop(0.86, 'rgba(139, 92, 246, 0.42)');
+    grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x - half, 0, half * 2, bottom);
+
+    // 顺着光柱往上跑的能量带
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+    for (let i = 0; i < 6; i++) {
+      const y = (i * 52 + t * 340) % Math.max(1, bottom);
+      ctx.fillRect(x - half * 0.62, y, half * 1.24, 2.4);
+    }
+
+    // 炮口光团
+    const glow = ctx.createRadialGradient(x, bottom, 2, x, bottom, 16);
+    glow.addColorStop(0, 'rgba(255, 255, 255, ' + (0.95 * pulse).toFixed(2) + ')');
+    glow.addColorStop(1, 'rgba(167, 139, 250, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, bottom, 16, 0, Math.PI * 2);
+    ctx.fill();
+  },
+
+  // D 的大招：斜着落下的雨点，铺满整屏
+  drawRain(ctx, s, t) {
+    const W = s.W;
+    const H = s.H;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 46; i++) {
+      const x = (i * 53.7 + t * 70) % (W + 40) - 20;
+      const y = ((i * 97.3 + t * 780) % (H + 60)) - 30;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 3, y + 16);
+      ctx.stroke();
+    }
     ctx.restore();
   },
 
@@ -783,6 +921,25 @@ Page({
           ctx.fillRect(px - 2 + k * 2.4, y + 5.6, 1.6, 1.6);
         }
       }
+    }
+
+    // 大招光环：套一圈本机色的旋转刻线，状态一眼可见
+    if (Shooter.ultActive(s)) {
+      const ring = 20 + Math.sin(t * 9) * 1.6;
+      ctx.strokeStyle = fdef.soft.replace('0.22', '0.9');
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(x, y - 1, ring, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(x, y - 1);
+      ctx.rotate(t * 4.2);
+      ctx.fillStyle = accent;
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillRect(-1, -ring - 3, 2, 5);
+      }
+      ctx.restore();
     }
 
     // 护盾泡：青色是 H 的 7.5 秒盾，暖色是挨打后自动的 2.5 秒盾
@@ -1102,6 +1259,27 @@ Page({
     Shooter.moveTo(this.state, x / this.scale, (y - FINGER_LIFT) / this.scale);
   },
 
+  // 右下角大招按钮（catch 掉 touch，免得飞船跟着手指飞过去）
+  noop() {},
+
+  useUlt() {
+    if (!this.state || this.over || this.paused) return;
+    if (this.state.rewardPending) return;
+    const events = Shooter.useUlt(this.state);
+    if (events.length) this.handleEvents(events);
+  },
+
+  // 强化三选一
+  pickReward(event) {
+    if (!this.state || !this.state.rewardPending) return;
+    const id = event.currentTarget.dataset.id;
+    const def = Shooter.chooseReward(this.state, id);
+    if (!def) return;
+    this.setData({ rewardOpen: false, rewards: [] });
+    this.lastTs = 0;
+    this.flash('强化 · ' + def.name, 1800);
+  },
+
   togglePause() {
     if (this.over) return;
     if (this.paused) this.resume();
@@ -1138,6 +1316,8 @@ Page({
       dlgOpen: true,
       paused: false,
       over: true,
+      rewardOpen: false,
+      rewards: [],
       bossWarn: '',
       dlgScore: s.score,
       dlgWave: s.wave,

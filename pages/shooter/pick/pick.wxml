@@ -9,7 +9,7 @@
   <view class="pk-head">
     <text class="eyebrow">SHOOTER · 选机</text>
     <text class="title">选择战机</text>
-    <text class="sub">每架战机固定搭配一门僚机火力，主机和僚机各自靠 P / T 升级。</text>
+    <text class="sub">四架战机各配僚机与大招，P 升主机、T 升僚机。</text>
   </view>
 
   <view class="pk-mode">
@@ -44,6 +44,10 @@
           <text class="cl-k">僚机</text>
           <text class="cl-v">{{item.wingLabel}}</text>
         </view>
+        <view class="card-line">
+          <text class="cl-k">大招</text>
+          <text class="cl-v cl-ult">{{item.ultLabel}}</text>
+        </view>
       </view>
       <view class="card-mark" wx:if="{{pick === item.key}}">已选</view>
     </view>
@@ -51,7 +55,7 @@
 
   <view class="pk-tip">
     <text class="pk-tip-k">提示</text>
-    <text class="pk-tip-v">P 升主机、T 升僚机，满级再吃折 100 分；S / H / X 吃到即自动释放。</text>
+    <text class="pk-tip-v">P 升主机、T 升僚机，满级再吃折 100 分；击落敌机攒大招，右下角释放。</text>
   </view>
 
   <view class="actions">

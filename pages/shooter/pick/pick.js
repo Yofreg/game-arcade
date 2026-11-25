@@ -12,6 +12,7 @@ const CARDS = Shooter.FIGHTER_ORDER.map(function (key) {
     mainLabel: f.mainLabel,
     wingLabel: f.wingLabel,
     wingName: w.name,
+    ultLabel: f.ultLabel,
     shape: f.shape,
   };
 });
