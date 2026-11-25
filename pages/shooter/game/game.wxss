@@ -46,6 +46,11 @@
   display: block;
 }
 
+/* 弹窗要压过大招圆钮：mask 本身没写 z-index，会被 z-index:3 的圆钮顶上来 */
+.sc .mask {
+  z-index: 60;
+}
+
 /* 大招按钮：战场右下角，一个拇指够得着的位置 */
 .ult {
   position: absolute;
@@ -171,13 +176,7 @@
   background: rgba(34, 211, 238, 0.16);
 }
 
-/* 道具改成自动拾取自动放了，右上角留一行小字说明，不占按钮位 */
-.auto-tag {
-  flex: 0 0 auto;
-  color: #7d8bb0;
-  font-size: 9px;
-  letter-spacing: 0.5px;
-}
+/* 道具改成自动拾取自动放了，右上角不再占按钮位，提示挪进「属性」弹窗 */
 
 /* 顶栏第二行：模式标签 + 分数 / 波次 / 用时 */
 .subbar {
@@ -395,6 +394,81 @@
   line-height: 1.4;
 }
 
+/* 属性面板：三块数值 + 一栏强化筹码 */
+.dlg-info {
+  width: 306px;
+  padding: 14px 14px 12px;
+}
+
+.info-body {
+  margin-top: 8px;
+}
+
+.info-sec {
+  margin-top: 9px;
+}
+
+.info-sec:first-child {
+  margin-top: 0;
+}
+
+.info-sec-t {
+  display: block;
+  color: #a5f3fc;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.info-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(120, 140, 200, 0.12);
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-k {
+  flex: 0 0 auto;
+  color: #8a97b8;
+  font-size: 10px;
+}
+
+.info-v {
+  flex: 1 1 auto;
+  color: #e8eeff;
+  font-size: 11px;
+  text-align: right;
+}
+
+.info-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.info-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(125, 211, 252, 0.14);
+  color: #cbe9ff;
+  font-size: 9.5px;
+}
+
+.info-empty {
+  display: block;
+  margin-top: 3px;
+  color: #7d8bb0;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
 /* 320 宽的窄屏：字号和内边距再收一档 */
 .game-narrow .ico {
   width: 28px;
@@ -443,4 +517,22 @@
 .game-narrow .panel-sub {
   font-size: 8px;
   white-space: nowrap;
+}
+
+.game-narrow .dlg-info {
+  width: 286px;
+  padding: 12px 12px 10px;
+}
+
+.game-narrow .info-v {
+  font-size: 10px;
+}
+
+.game-narrow .info-k,
+.game-narrow .info-sec-t {
+  font-size: 9px;
+}
+
+.game-narrow .info-row {
+  padding: 2px 0;
 }

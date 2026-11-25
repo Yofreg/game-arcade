@@ -16,10 +16,12 @@
 // （D 按角度表走，1 级是垂直错开 5px 的两条）。
 //
 // 大招（第三版新增）：见 ULT_TABLE，每击落 N 架敌机攒 1 个，最多存 max 个，
-// 右下角按钮释放。A 超载、B 歼星巨炮、C 铁壁、D 弹雨。
+// 右下角按钮释放（点战场右下角那块圆钮 = 点按钮，见 pages/shooter/game）。
+// A 超载、B 歼星巨炮、C 铁壁、D 弹雨。
 //
-// BOSS 掉落之外还会弹一次「强化三选一」（见 REWARDS）：3 个通用 + 3 个本机专属里
+// BOSS 掉落之外还会弹一次「强化三选一」（见 REWARDS）：4 个通用 + 3 个本机专属里
 // 随机抽 3 张，选一张永久生效（同一项有次数上限）。
+// 击落 BOSS 的瞬间还会白送一次「S 级」清屏：敌弹全清 + 全场吃一遍炸弹伤害（bossBlast）。
 // 受伤：掉一格血，同时主机、僚机各降 1 级（最低 1 级），并获得 2.5 秒护盾。
 // 判定框比机体小一圈（2/3），机翼擦边不算中弹。
 // 一轮里的几条弹道前后错开一两像素（中间最靠前），看起来不是一条横线。
@@ -55,6 +57,7 @@ const SHIELD_FULL_TOL = 0.5; // 剩余时间离满值不到半秒，就当「没
 const AUTO_SHIELD_MS = 2500; // 挨一下之后自动套 2.5 秒护盾
 const STAGGER_Y = 1.8; // 一轮里相邻弹道前后错开的像素（中间领先、两边往后）
 const HIT_RATIO = 2 / 3; // 受击判定框：宽高都缩到机体的 2/3，擦边不算
+const MAIN_RATE_MIN = 120; // 强化把主机射速越压越快，但别压到 0
 const ULT_TICK = 0.1; // 大招持续伤害每 0.1 秒结算一次
 const ULT_BEAM_DMG = 80; // B 歼星巨炮每 0.1 秒 80 伤
 const ULT_RAIN_DMG = 20; // D 弹雨每 0.1 秒 20 伤
@@ -133,7 +136,7 @@ const FIGHTERS = {
     mainSoft: 'rgba(103, 232, 249, 0.42)',
     mainLabel: '0.25s/发 · 8 条 6px',
     wingLabel: '跟踪弹 2/4/6/8 · 40/枚',
-    ultLabel: '超载 ×3 · 30 杀',
+    ultLabel: '超载 ×4 · 40 杀',
     wing: 'homing',
   },
   B: {
@@ -151,7 +154,7 @@ const FIGHTERS = {
     mainSoft: 'rgba(196, 181, 253, 0.55)',
     mainLabel: '0.3s/发 · 8 条 7px · 穿透',
     wingLabel: '激光 2/3/4/5 · 50-80',
-    ultLabel: '歼星 ×2 · 30 杀',
+    ultLabel: '歼星 ×3 · 40 杀',
     wing: 'laser',
   },
   C: {
@@ -169,7 +172,7 @@ const FIGHTERS = {
     mainSoft: 'rgba(110, 231, 183, 0.42)',
     mainLabel: '0.3s/发 · 8 条 8px · 吃弹',
     wingLabel: '防爆弹 ×4 · 15-60',
-    ultLabel: '铁壁 ×5 · 20 杀',
+    ultLabel: '铁壁 ×6 · 30 杀',
     wing: 'guard',
   },
   D: {
@@ -187,7 +190,7 @@ const FIGHTERS = {
     mainSoft: 'rgba(253, 186, 116, 0.42)',
     mainLabel: '0.25s/发 · 8 条 · 角度铺开',
     wingLabel: '大散弹 4 颗 · 15/20/25/30',
-    ultLabel: '弹雨 ×4 · 20 杀',
+    ultLabel: '弹雨 ×5 · 30 杀',
     wing: 'shot',
   },
 };
@@ -210,29 +213,31 @@ const SPREAD_PATTERN = {
 
 // ---------- 大招（击落攒充能，右下角按钮放）----------
 // kills：攒一个要击落几架敌机；max：最多存几个；ms：持续时间
+// 第四版：存量与充能全部上调（A 4/40、B 3/40、C 6/30、D 5/30）
 const ULT_TABLE = {
-  A: { key: 'A', name: '超载', short: '载', max: 3, kills: 30, ms: 3000, desc: '3 秒主机 + 僚机射速 ×3' },
-  B: { key: 'B', name: '歼星', short: '歼', max: 2, kills: 30, ms: 2500, desc: '2.5 秒合并巨炮，1/3 屏宽 0.1s/80 伤' },
-  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 20, ms: 5000, desc: '5 秒护盾 + 主机僚机全穿透' },
-  D: { key: 'D', name: '弹雨', short: '雨', max: 4, kills: 20, ms: 4000, desc: '4 秒全屏落雨，0.1s/20 伤' },
+  A: { key: 'A', name: '超载', short: '载', max: 4, kills: 40, ms: 3000, desc: '3 秒主机 + 僚机射速 ×3' },
+  B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 2500, desc: '2.5 秒合并巨炮，1/3 屏宽 0.1s/80 伤' },
+  C: { key: 'C', name: '铁壁', short: '壁', max: 6, kills: 30, ms: 5000, desc: '5 秒护盾 + 主机僚机全穿透' },
+  D: { key: 'D', name: '弹雨', short: '雨', max: 5, kills: 30, ms: 4000, desc: '4 秒全屏落雨，0.1s/20 伤' },
 };
 
 // ---------- BOSS 强化三选一 ----------
-// 3 张通用 + 3 张本机专属，随机抽 3 张给玩家选 1 张；max 是同一项最多能选几次
+// 4 张通用 + 3 张本机专属，随机抽 3 张给玩家选 1 张；max 是同一项最多能选几次
 const REWARDS = {
   universal: [
     { id: 'u_dmg', name: '主机伤害 +2', desc: '每发子弹伤害 +2，可叠加', tag: '通用' },
+    { id: 'u_rate', name: '主机射速 -0.05', desc: '主机每发间隔 -0.05 秒', tag: '通用', max: 2 },
     { id: 'u_shield', name: '护盾 +1 秒', desc: 'H 护盾与受伤护盾都 +1 秒', tag: '通用' },
-    { id: 'u_bomb', name: '清屏 +100', desc: 'S 的全屏伤害 +100', tag: '通用' },
+    { id: 'u_bomb', name: '清屏 +100', desc: 'S 与击落 BOSS 的清屏伤害 +100', tag: '通用' },
   ],
   A: [
     { id: 'a_dur', name: '大招 +1 秒', desc: '超载持续 3 秒起，每选一次 +1 秒', tag: '疾风' },
-    { id: 'a_kills', name: '充能 -5 架', desc: '攒一个大招 30 → 25 架', tag: '疾风', max: 2 },
+    { id: 'a_kills', name: '充能 -5 架', desc: '攒一个大招 40 → 35 架', tag: '疾风', max: 2 },
     { id: 'a_wing', name: '跟踪弹 +2 枚', desc: '每轮多放 2 枚跟踪弹', tag: '疾风', max: 2 },
   ],
   B: [
     { id: 'b_beam', name: '巨炮 +20 伤', desc: '歼星每 0.1 秒伤害 +20', tag: '冷锋' },
-    { id: 'b_kills', name: '充能 -5 架', desc: '攒一个大招 30 → 25 架', tag: '冷锋', max: 2 },
+    { id: 'b_kills', name: '充能 -5 架', desc: '攒一个大招 40 → 35 架', tag: '冷锋', max: 2 },
     { id: 'b_laser', name: '激光 -0.5 秒', desc: '僚机激光间隔 -0.5 秒', tag: '冷锋', max: 2 },
   ],
   C: [
@@ -571,6 +576,7 @@ function newGame(mode, width, rng, height, fighter) {
     // BOSS 强化：taken 记同一项选过几次
     up: {
       mainDmg: 0,
+      mainRate: 0,
       shieldMs: 0,
       bombDmg: 0,
       ultDur: 0,
@@ -585,6 +591,7 @@ function newGame(mode, width, rng, height, fighter) {
       taken: {},
     },
     rewardPending: null, // 非空时主循环停住，等玩家三选一
+    bossBlastPending: false, // 击落 BOSS 的那发「S 级」清屏还没结算
     bossId: 0,
     nextBossAt: BOSS_EVERY_MS / 1000,
     nextBossHp: BOSS_BASE_HP,
@@ -645,12 +652,14 @@ function ultLeft(state) {
   return state.ultUntil - state.time;
 }
 
-// A 的大招：主机、僚机射速都翻 3 倍
+// A 的大招：主机、僚机射速都翻 3 倍；强化卡还能把主机射速再压一点
 function mainRateNow(state) {
-  const base = mainRateOf(state);
+  const up = (state && state.up) || { mainRate: 0, ultRate: 0 };
+  let base = mainRateOf(state) - (up.mainRate || 0);
+  if (base < MAIN_RATE_MIN) base = MAIN_RATE_MIN;
   if (ultActive(state)) {
     if (state.fighter === 'A') return base / 3;
-    const bonus = state.up.ultRate || 0;
+    const bonus = up.ultRate || 0;
     if (state.fighter === 'C' && bonus) return base / (1 + bonus);
   }
   return base;
@@ -833,6 +842,24 @@ function bombNow(state, events) {
 
 function shipAlive(state) {
   return !!state && state.ship.hp > 0;
+}
+
+// 击落 BOSS 的白送清屏：敌弹全清 + 全场吃一遍「S 级」伤害
+// （不停在 damageEnemy 里当场结算，是因为那时候 BOSS 还挂在 enemies 里，
+//   外层正在从后往前遍历，乱删会把别的敌机漏掉；统一由 step 末尾收尾）
+function bossBlast(state, events) {
+  const list = events || [];
+  const up = state.up || {};
+  const dmg = BOMB_DMG + (up.bombDmg || 0);
+  const cleared = state.ebullets.length;
+  state.ebullets.length = 0;
+  list.push({ type: 'bossBlast', cleared: cleared, dmg: dmg });
+  for (let i = state.enemies.length - 1; i >= 0; i--) {
+    const e = state.enemies[i];
+    if (e.boss) continue; // 刚被打掉的 BOSS 已经结算过，别再算一次
+    if (damageEnemy(state, e, dmg, list)) state.enemies.splice(i, 1);
+  }
+  return cleared;
 }
 
 function isInvuln(state) {
@@ -1023,7 +1050,7 @@ function fireShot(state, lv) {
 function wingMsNow(state) {
   const s = state.ship;
   let ms = wingInterval(s.wing, s.wingLv || 1);
-  const up = state.up;
+  const up = state.up || {};
   if (s.wing === 'laser') ms -= up.laserMs || 0;
   else if (s.wing === 'guard') ms -= up.guardMs || 0;
   else if (s.wing === 'shot') ms -= up.shotMs || 0;
@@ -1101,6 +1128,50 @@ function tickBeams(state, dt) {
     state.beams[i].life -= dt;
     if (state.beams[i].life <= 0) state.beams.splice(i, 1);
   }
+}
+
+// ---------- 属性面板用的一份当前数值 ----------
+// 主机 / 僚机的射速、伤害、弹道，大招存量与充能，以及本局拿到的强化（按选了几次分组）
+function statsOf(state) {
+  if (!state || !state.ship) return null;
+  const f = fighterOf(state.fighter);
+  const s = state.ship;
+  const up = state.up || {};
+  const lv = clamp(Math.round(s.mainLv || 1), 1, MAX_MAIN_LV);
+  const wlv = clamp(Math.round(s.wingLv || 1), 1, MAX_WING_LV);
+  const pat = mainPattern(state.fighter, lv);
+  const w = wingDef(s.wing);
+  const ult = ultOf(state);
+  const bonus = [];
+  const taken = up.taken || {};
+  Object.keys(taken).forEach(function (id) {
+    const def = rewardById(id);
+    if (def) bonus.push({ id: id, name: def.name, count: taken[id] });
+  });
+  return {
+    fighter: f.key,
+    fighterName: f.name,
+    role: f.role,
+    mainLv: lv,
+    mainRate: mainRateNow(state),
+    mainDmg: BULLET_DMG + (up.mainDmg || 0),
+    lanes: pat.length,
+    gap: f.main.spread ? 0 : f.main.gap,
+    pierce: !!f.main.pierce || ultPierce(state),
+    eat: !!f.main.eat && !ultPierce(state),
+    wing: w.key,
+    wingName: w.name,
+    wingLv: wlv,
+    wingMs: wingMsNow(state),
+    wingDmg: wingDamage(w.key, wlv),
+    wingCount: wingCount(w.key, wlv) + (w.key === 'homing' ? up.wingExtra || 0 : 0),
+    ultName: ult.name,
+    ultCharges: state.ultCharges || 0,
+    ultMax: ult.max,
+    ultNeed: ultNeed(state),
+    ultMs: ultDurMs(state),
+    bonus: bonus,
+  };
 }
 
 // ---------- 生成 ----------
@@ -1377,6 +1448,7 @@ function rollRewards(state) {
 function applyReward(state, id) {
   const up = state.up;
   if (id === 'u_dmg') up.mainDmg += 2;
+  else if (id === 'u_rate') up.mainRate += 50;
   else if (id === 'u_shield') up.shieldMs += 1000;
   else if (id === 'u_bomb') up.bombDmg += 100;
   else if (id === 'a_dur' || id === 'c_dur' || id === 'd_dur') up.ultDur += 1;
@@ -1434,6 +1506,8 @@ function damageEnemy(state, e, amount, events) {
     state.bossWarned = false; // 下一架的 15 秒预警重新计时
     events.push({ type: 'bossKill', score: def.score, nextHp: state.nextBossHp });
     explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
+    // 击落即反馈：这一帧末尾补一次「S 级」清屏（清敌弹 + 全场伤害）
+    state.bossBlastPending = true;
     // 打完 BOSS 弹一次强化三选一，主循环会停住等选择
     state.rewardPending = rollRewards(state);
     events.push({ type: 'reward', options: state.rewardPending });
@@ -1525,8 +1599,15 @@ function eatEnemyBullets(state, b, events) {
 
 function step(state, dtMs) {
   if (!state || state.over) return [];
-  if (state.rewardPending) return []; // 三选一没选完，战场先停住
   const events = [];
+  if (state.rewardPending) {
+    // 三选一没选完，战场先停住；但击落 BOSS 那发清屏一定要补上，不能因为停住就吞掉
+    if (state.bossBlastPending) {
+      state.bossBlastPending = false;
+      bossBlast(state, events);
+    }
+    return events;
+  }
   const dt = Math.max(0, Math.min(50, Number(dtMs) || 0)) / 1000;
   if (!dt) return events;
   const random = state.rng;
@@ -1736,6 +1817,12 @@ function step(state, dtMs) {
     p.vy *= 0.96;
   }
 
+  // 这一帧里有 BOSS 倒下：现在它的残骸已经从 enemies 里摘掉了，可以放心清扫全场
+  if (state.bossBlastPending) {
+    state.bossBlastPending = false;
+    bossBlast(state, events);
+  }
+
   return events;
 }
 
@@ -1771,6 +1858,7 @@ module.exports = {
   AUTO_SHIELD_MS: AUTO_SHIELD_MS,
   STAGGER_Y: STAGGER_Y,
   HIT_RATIO: HIT_RATIO,
+  MAIN_RATE_MIN: MAIN_RATE_MIN,
   ULT_TICK: ULT_TICK,
   ULT_BEAM_DMG: ULT_BEAM_DMG,
   ULT_RAIN_DMG: ULT_RAIN_DMG,
@@ -1832,6 +1920,8 @@ module.exports = {
   rewardById: rewardById,
   applyReward: applyReward,
   chooseReward: chooseReward,
+  statsOf: statsOf,
+  bossBlast: bossBlast,
   spreadDegOf: spreadDegOf,
   wingOf: wingOf,
   wingInterval: wingInterval,

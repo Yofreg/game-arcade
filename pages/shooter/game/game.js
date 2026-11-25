@@ -98,12 +98,15 @@ Page({
     wingText: '跟踪弹 Lv1',
     shieldText: '',
     ultName: '超载',
-    ultMax: 3,
+    ultMax: 4,
     ultCharges: 0,
     ultLeft: '',
     ultOn: false,
     rewardOpen: false,
     rewards: [],
+    blastText: '',
+    infoOpen: false,
+    info: null,
     wave: 1,
     timeText: '00:00',
     flash: '',
@@ -151,6 +154,12 @@ Page({
     this.lastHud = {};
     this.shakeUntil = 0;
     this.hurtUntil = 0;
+    this.shockUntil = 0;
+    this.shockX = 0;
+    this.shockY = 0;
+    this.ultGesture = false;
+    this.infoWasPaused = false;
+    this.bossMsg = '';
 
     this.setData({
       capRight: cap.padRight,
@@ -172,11 +181,17 @@ Page({
     });
   },
 
-  // 火力那栏的副标题：几条弹道 + 每秒几发
+  // 火力那栏的副标题：几条弹道 + 每秒几发（强化/大招改过射速，这里要跟着变）
   mainTextFor(lv) {
-    const rate = Shooter.mainRateOf({ fighter: this.fighter });
+    const st = this.state;
+    const rate = st ? Shooter.mainRateNow(st) : Shooter.mainRateOf({ fighter: this.fighter });
     const lanes = Shooter.mainPattern(this.fighter, lv).length;
-    return 'Lv' + lv + ' · ' + lanes + ' 条 · ' + rate / 1000 + 's/发';
+    return 'Lv' + lv + ' · ' + lanes + ' 条 · ' + this.secText(rate) + 's/发';
+  },
+
+  // 毫秒 → 秒，去掉多余的 0（250 → 0.25，200 → 0.2，120 → 0.12）
+  secText(ms) {
+    return String(+(Math.round(ms) / 1000).toFixed(2));
   },
 
   onReady() {
@@ -298,6 +313,9 @@ Page({
     this.lastHud = {};
     this.shakeUntil = 0;
     this.hurtUntil = 0;
+    this.shockUntil = 0;
+    this.ultGesture = false;
+    this.bossMsg = '';
     const ult = Shooter.ULT_TABLE[this.fighter];
     this.setData({
       paused: false,
@@ -330,6 +348,9 @@ Page({
       ultOn: false,
       rewardOpen: false,
       rewards: [],
+      blastText: '',
+      infoOpen: false,
+      info: null,
     });
   },
 
@@ -395,7 +416,22 @@ Page({
       } else if (ev.type === 'boss') {
         this.flash('BOSS 母舰来了 · ' + ev.hp + ' 血');
       } else if (ev.type === 'bossKill') {
-        this.flash('击落母舰 +' + ev.score + ' · 下一架 ' + ev.nextHp + ' 血', 2200);
+        // 击落 BOSS 的反馈：金色冲击波 + 重震动 + 提示；紧接着的 bossBlast 会把清屏结果补上
+        this.shockX = this.state.W / 2;
+        this.shockY = 84;
+        this.shockUntil = Date.now() + 760;
+        try {
+          wx.vibrateShort({ type: 'heavy' });
+        } catch (err) {
+          /* 不支持震动就算了 */
+        }
+        this.bossMsg = '母舰击落 +' + ev.score + ' · 下一架 ' + ev.nextHp + ' 血';
+        this.flash('母舰击落！', 2200);
+      } else if (ev.type === 'bossBlast') {
+        // 击落 BOSS 白送的全屏清扫
+        const text = '清弹 ' + ev.cleared + ' · 全体 -' + ev.dmg;
+        this.setData({ blastText: text });
+        this.flash('全屏清扫 · -' + ev.dmg, 2400);
       } else if (ev.type === 'ult') {
         this.setData({ ultLeft: (ev.ms / 1000).toFixed(1), ultOn: true, ultCharges: ev.charges });
         this.flash('大招 · ' + ev.name + ' · ' + ev.ms / 1000 + ' 秒', 1600);
@@ -462,6 +498,12 @@ Page({
       patch.wingLv = s.ship.wingLv;
       patch.wingPips = powerPips(s.ship.wingLv, Shooter.MAX_WING_LV);
       patch.wingText = this.data.wingName + ' Lv' + s.ship.wingLv;
+    }
+    // 强化 / 大招改过射速：副标题里的秒数要跟着刷新
+    const rate = Math.round(Shooter.mainRateNow(s));
+    if (this.lastHud.mainRate !== rate) {
+      this.lastHud.mainRate = rate;
+      patch.mainText = this.mainTextFor(s.ship.mainLv);
     }
     if (this.lastHud.wave !== s.wave) {
       this.lastHud.wave = s.wave;
@@ -621,6 +663,20 @@ Page({
 
     // 飞船
     this.drawShip(ctx, s, t);
+
+    // 击落 BOSS 的冲击波：几圈金色扩散环，从母舰位置铺开
+    if (this.shockUntil > now) {
+      const p0 = 1 - (this.shockUntil - now) / 760;
+      for (let i = 0; i < 3; i++) {
+        const p = p0 - i * 0.14;
+        if (p <= 0 || p >= 1) continue;
+        ctx.strokeStyle = 'rgba(253, 230, 138, ' + (0.85 * (1 - p)).toFixed(2) + ')';
+        ctx.lineWidth = 3.4 * (1 - p) + 0.6;
+        ctx.beginPath();
+        ctx.arc(this.shockX, this.shockY, 12 + p * W * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
 
     // Boss 血条
     const boss = Shooter.bossOf(s);
@@ -1243,25 +1299,55 @@ Page({
   // ---------- 操作 ----------
 
   onTouchStart(event) {
-    this.trackTouch(event);
+    this.trackTouch(event, true);
   },
 
   onTouchMove(event) {
-    this.trackTouch(event);
+    this.trackTouch(event, false);
   },
 
-  trackTouch(event) {
+  onTouchEnd() {
+    this.ultGesture = false;
+  },
+
+  // 大招圆钮的判定区（舞台坐标，单位 px）：按钮本身可能被画布盖住收不到 tap，
+  // 所以按下时直接在这个矩形里判一次——命中了就放大招，而且这一手不再拖飞船
+  ultZone() {
+    const size = this.data.narrow ? 46 : 52;
+    const margin = this.data.narrow ? 6 : 8;
+    const stageH = this.boardH + this.stagePadTop * 2;
+    return {
+      left: this.boardW - margin - size,
+      top: stageH - margin - size,
+      size: size,
+    };
+  },
+
+  inUltZone(x, y) {
+    const z = this.ultZone();
+    const pad = 6; // 手指按偏一点也算
+    return x >= z.left - pad && x <= z.left + z.size + pad && y >= z.top - pad && y <= z.top + z.size + pad;
+  },
+
+  trackTouch(event, isStart) {
     if (!this.state || this.over || this.paused) return;
     const touch = (event.touches && event.touches[0]) || (event.changedTouches && event.changedTouches[0]);
     if (!touch) return;
     const x = (Number(touch.clientX) || 0) - this.stageLeft;
-    const y = (Number(touch.clientY) || 0) - this.stageTop - this.stagePadTop;
-    Shooter.moveTo(this.state, x / this.scale, (y - FINGER_LIFT) / this.scale);
+    const y = (Number(touch.clientY) || 0) - this.stageTop;
+    if (isStart) {
+      this.ultGesture = this.boardW > 0 && this.inUltZone(x, y);
+      if (this.ultGesture) {
+        this.useUlt();
+        return;
+      }
+    } else if (this.ultGesture) {
+      return; // 这一手是按大招，别把飞船拽过去
+    }
+    Shooter.moveTo(this.state, x / this.scale, (y - this.stagePadTop - FINGER_LIFT) / this.scale);
   },
 
-  // 右下角大招按钮（catch 掉 touch，免得飞船跟着手指飞过去）
-  noop() {},
-
+  // 大招：手势层判定为主（见 trackTouch），WXML 上的 tap 只是兜底
   useUlt() {
     if (!this.state || this.over || this.paused) return;
     if (this.state.rewardPending) return;
@@ -1275,9 +1361,67 @@ Page({
     const id = event.currentTarget.dataset.id;
     const def = Shooter.chooseReward(this.state, id);
     if (!def) return;
-    this.setData({ rewardOpen: false, rewards: [] });
+    this.setData({ rewardOpen: false, rewards: [], blastText: '' });
     this.lastTs = 0;
     this.flash('强化 · ' + def.name, 1800);
+  },
+
+  // ---------- 属性面板 ----------
+
+  // 右上角「属性」：暂停一下，把主机 / 僚机 / 大招的实时数值和本局拿到的强化列出来
+  openInfo() {
+    if (this.over || !this.state) return;
+    this.infoWasPaused = this.paused;
+    if (!this.paused) this.pause();
+    this.setData({ infoOpen: true, info: this.buildInfo() });
+  },
+
+  closeInfo() {
+    if (!this.data.infoOpen) return;
+    this.setData({ infoOpen: false });
+    if (!this.over && !this.infoWasPaused) this.resume();
+  },
+
+  buildInfo() {
+    const st = this.state;
+    if (!st) return null;
+    const d = Shooter.statsOf(st);
+    if (!d) return null;
+    const sec = this.secText;
+    return {
+      fighter: d.fighter + ' · ' + d.fighterName,
+      role: d.role,
+      blocks: [
+        {
+          title: '主机火力',
+          rows: [
+            { k: '等级', v: 'Lv ' + d.mainLv + ' / 7' },
+            { k: '射速', v: sec(d.mainRate) + 's / 发' },
+            { k: '单发伤害', v: String(d.mainDmg) },
+            { k: '弹道', v: d.lanes + ' 条' + (d.gap ? ' · 间隔 ' + d.gap + 'px' : ' · 角度铺开') },
+            { k: '特性', v: d.pierce ? '穿透（每架只吃一次）' : d.eat ? '吃小型敌弹' : '常规' },
+          ],
+        },
+        {
+          title: '僚机 · ' + d.wingName,
+          rows: [
+            { k: '等级', v: 'Lv ' + d.wingLv + ' / 4' },
+            { k: '间隔', v: sec(d.wingMs) + 's / 轮' },
+            { k: '单发伤害', v: String(d.wingDmg) },
+            { k: '一轮', v: d.wingCount + ' 发' },
+          ],
+        },
+        {
+          title: '大招 · ' + d.ultName,
+          rows: [
+            { k: '存量', v: d.ultCharges + ' / ' + d.ultMax },
+            { k: '充能', v: '每 ' + d.ultNeed + ' 杀 1 个' },
+            { k: '持续', v: d.ultMs / 1000 + ' 秒' },
+          ],
+        },
+      ],
+      bonus: d.bonus,
+    };
   },
 
   togglePause() {

@@ -6,7 +6,7 @@
       <view class="top-btn" hover-class="top-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
     </view>
     <view class="top-right">
-      <text class="auto-tag">道具自动</text>
+      <view class="top-btn" hover-class="top-btn-hover" bindtap="openInfo">属性</view>
       <view class="top-btn" hover-class="top-btn-hover" bindtap="replay">重开</view>
     </view>
   </view>
@@ -34,15 +34,19 @@
   </view>
 
   <view class="main">
-    <view class="stage" catchtouchstart="onTouchStart" catchtouchmove="onTouchMove">
+    <view
+      class="stage"
+      catchtouchstart="onTouchStart"
+      catchtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+      bindtouchcancel="onTouchEnd"
+    >
       <view class="sc-warn" wx:if="{{bossWarn}}">{{bossWarn}}</view>
       <canvas type="2d" id="space" class="space" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
 
-      <!-- 右下角大招：按住不拖飞船，点一下释放 -->
+      <!-- 右下角大招：点一下就放；手势判定在舞台上做，按钮被画布压住也点得到 -->
       <view
         class="ult {{ultOn ? 'ult-on' : ''}} {{ultCharges > 0 && !ultOn ? 'ult-ready' : ''}}"
-        catchtouchstart="noop"
-        catchtouchmove="noop"
         catchtap="useUlt"
       >
         <text class="ult-k">{{ultName}}</text>
@@ -83,7 +87,7 @@
     </view>
   </view>
 
-  <view class="mask" wx:if="{{paused && !dlgOpen && !backAsk && !rewardOpen}}">
+  <view class="mask" wx:if="{{paused && !dlgOpen && !backAsk && !rewardOpen && !infoOpen}}">
     <view class="dialog">
       <view class="dlg-head">
         <text class="dlg-title">已暂停</text>
@@ -97,6 +101,38 @@
     </view>
   </view>
 
+  <!-- 右上角「属性」：主机 / 僚机 / 大招实时数值 + 本局强化 -->
+  <view class="mask" wx:if="{{infoOpen}}">
+    <view class="dialog dlg-info">
+      <view class="dlg-head">
+        <text class="dlg-title">当前属性</text>
+        <text class="dlg-badge dlg-badge-sc">{{info.fighter}}</text>
+      </view>
+      <text class="dlg-tip">暂停中 · {{info.role}} · 道具自动拾取自动释放</text>
+      <view class="info-body">
+        <view class="info-sec" wx:for="{{info.blocks}}" wx:key="title">
+          <text class="info-sec-t">{{item.title}}</text>
+          <view class="info-row" wx:for="{{item.rows}}" wx:for-item="row" wx:key="k">
+            <text class="info-k">{{row.k}}</text>
+            <text class="info-v">{{row.v}}</text>
+          </view>
+        </view>
+        <view class="info-sec">
+          <text class="info-sec-t">BOSS 强化</text>
+          <view class="info-chips" wx:if="{{info.bonus.length}}">
+            <text class="info-chip" wx:for="{{info.bonus}}" wx:key="id">
+              {{item.name}}{{item.count > 1 ? ' ×' + item.count : ''}}
+            </text>
+          </view>
+          <text class="info-empty" wx:else>本局还没拿到强化，击败母舰后三选一</text>
+        </view>
+      </view>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="closeInfo">继续战斗</view>
+      </view>
+    </view>
+  </view>
+
   <!-- BOSS 打完的强化三选一 -->
   <view class="mask" wx:if="{{rewardOpen}}">
     <view class="dialog dlg-reward">
@@ -104,7 +140,7 @@
         <text class="dlg-title">击落母舰 · 强化</text>
         <text class="dlg-badge dlg-badge-sc">三选一</text>
       </view>
-      <text class="dlg-tip">本局永久生效，同一项有次数上限</text>
+      <text class="dlg-tip">{{blastText ? blastText + ' · ' : ''}}本局永久生效，同一项有次数上限</text>
       <view class="rw-list">
         <view
           class="rw-card"
