@@ -13,13 +13,13 @@
 //                  僚机 大散弹（1.2/1.0/0.8/0.6s 一轮，左右各两颗 -4°/+4°，15/20/25/30）
 //
 // 主机 1~7 级、僚机 1~4 级，开局都是 1 级。1 级就有 2 条弹道，每升一级 +1 条，7 级共 8 条
-// （D 按角度表走，1 级是垂直错开 9px 的两条，3/5/7 级正中两条也错开 9px）。
+// （D 按角度表走，1 级是水平并排 9px 的两条，3/5/7 级正中两条也水平并排 9px）。
 //
 // 第七版：四架主机的子弹各有一套画法（FIGHTERS[].mainStyle）——
 //   A 细光针 / B 长枪刃 / C 钝头厚弹 / D 短尾圆弹，光看弹幕就能认出是谁在打。
 // 另外每击落一架 BOSS，下一阶段随机换一种环境（ENV_TABLE，不会连着重复）：
-//   陨石雨 碎的陨石裂成小一级、大草原 普通/特殊敌机 +100 血、
-//   冰与雪 普通敌机掉率 -2 个百分点、干沙漠 大招充能减半。
+//   陨石雨 碎的陨石裂成小一级、大草原 普通/特殊敌机 +60 血、
+//   冰与雪 普通敌机掉率 -2 个百分点、干沙漠 攒大招要多击落 10 架。
 //
 // 大招（第三版新增）：见 ULT_TABLE，每击落 N 架敌机攒 1 个，最多存 max 个，
 // 右下角按钮释放（点战场右下角那块圆钮 = 点按钮，见 pages/shooter/game）。
@@ -40,14 +40,14 @@
 //
 // 敌机 1~7 级见 ENEMY_TYPES；6、7 级分两轮弹道，6 级是大型弹（我方子弹吃不掉）。
 // 第五版起另有五类「特殊敌机」（见 SPECIAL_TYPES，不掉道具）：
-//   盾机 每 2.5 秒切一次开盾/关盾（红色开盾不掉血、蓝色关盾正常受伤，切蓝瞬间打 3 颗大子弹）；
+//   盾机 每 3 秒切一次开盾/关盾（红色开盾不掉血、蓝色关盾正常受伤，切蓝瞬间打 3 颗大子弹）；
 //   裂机 被击落时向 360 度喷 12 颗弹，并分裂成两架 2~3 级普通敌机（分裂出来的只有分数、不掉道具，配色也区别于普通机）；
-//   陨机 每 3 秒在自己身下丢一块小陨石；
+//   陨机 每 4 秒在自己身下丢一块小陨石；
 //   命机 在场时所有普通敌机的开火间隔 -0.5 秒（不叠加）；
 //   血机 在场时所有普通敌机每秒回 20 血，自己每秒回 40 血（不叠加、不超过各自上限）。
 // 没打掉就飞出屏幕的敌机会扣掉它对应的击落分（分数最低到 0）。
 // 陨石（ROCK_TYPES）只会缓慢下落、不横移，撞到掉血，能打碎换分。
-// BOSS 每 4 分钟来一架（提前 15 秒预警），首架 15000 血、每击败一架 +5000，
+// BOSS 每 4 分钟来一架（提前 15 秒预警），首架 12000 血、每击败一架 +3000，
 // 攻击间隔 3 秒起、每击败一架 -0.2 秒（最快 2 秒），三种弹幕随机。
 //
 // 所有函数都不碰 wx / DOM，随机来源由调用方传入，方便 node 里复现测试。
@@ -202,7 +202,7 @@ const FIGHTERS = {
     span: 19,
     shape: 'swept',
     main: { rate: 250, gap: 0, pierce: false, eat: false, spread: true },
-    mainStyle: 'orb', // 短尾圆弹：正中两条只隔 9px
+    mainStyle: 'orb', // 短尾圆弹：正中两条水平并排 9px
     mainColor: '#fdba74',
     mainSoft: 'rgba(253, 186, 116, 0.42)',
     mainLabel: '0.25s/发 · 8 条 · 角度铺开',
@@ -214,17 +214,20 @@ const FIGHTERS = {
 const FIGHTER_ORDER = ['A', 'B', 'C', 'D'];
 
 // D 战机每一级的弹道表：dx 横移、dy 垂直错开、deg 偏角
-// 1 级两条竖直错开 9px；3/5/7 级的正中两条也错开 9px，其余按角度铺开
+// 第八版：正中的一对不再上下错开，改成**水平并排 9px**（dx ±4.5），
+// 1 级就是并排两条，3/5/7 级的正中一对同理；其余按角度铺开。
+const CENTER_L = { deg: 0, dx: -4.5, dy: 0 };
+const CENTER_R = { deg: 0, dx: 4.5, dy: 0 };
 const SPREAD_PATTERN = {
-  1: [{ dx: 0, dy: 0, deg: 0 }, { dx: 0, dy: 9, deg: 0 }],
+  1: [{ deg: 0, dx: -4.5, dy: 0 }, { deg: 0, dx: 4.5, dy: 0 }],
   2: [{ deg: -4 }, { deg: 0 }, { deg: 4 }],
-  3: [{ deg: -4 }, { deg: 0, dy: 0 }, { deg: 0, dy: 9 }, { deg: 4 }],
+  3: [{ deg: -4 }, CENTER_L, CENTER_R, { deg: 4 }],
   4: [{ deg: -8 }, { deg: -4 }, { deg: 0 }, { deg: 4 }, { deg: 8 }],
-  5: [{ deg: -8 }, { deg: -4 }, { deg: 0, dy: 0 }, { deg: 0, dy: 9 }, { deg: 4 }, { deg: 8 }],
+  5: [{ deg: -8 }, { deg: -4 }, CENTER_L, CENTER_R, { deg: 4 }, { deg: 8 }],
   6: [{ deg: -12 }, { deg: -8 }, { deg: -4 }, { deg: 0 }, { deg: 4 }, { deg: 8 }, { deg: 12 }],
   7: [
-    { deg: -12 }, { deg: -8 }, { deg: -4 }, { deg: 0, dy: 0 },
-    { deg: 0, dy: 9 }, { deg: 4 }, { deg: 8 }, { deg: 12 },
+    { deg: -12 }, { deg: -8 }, { deg: -4 }, CENTER_L,
+    CENTER_R, { deg: 4 }, { deg: 8 }, { deg: 12 },
   ],
 };
 
@@ -284,8 +287,8 @@ const ENV_TABLE = {
     key: 'prairie',
     name: '大草原',
     short: '原',
-    desc: '普通敌机与特殊敌机生命 +100（含已在场的）',
-    hpBonus: 100,
+    desc: '普通敌机与特殊敌机生命 +60（含已在场的）',
+    hpBonus: 60,
   },
   ice: {
     key: 'ice',
@@ -298,8 +301,8 @@ const ENV_TABLE = {
     key: 'desert',
     name: '干沙漠',
     short: '沙',
-    desc: '大招充能减半：击落一架只算半架',
-    ultScale: 0.5,
+    desc: '攒一个大招要多击落 10 架敌机',
+    needBonus: 10,
   },
 };
 const ENV_ORDER = ['meteor', 'prairie', 'ice', 'desert'];
@@ -310,8 +313,8 @@ const ROCK_DOWN = { cluster: 'big', big: 'small' };
 const WAVE_MS = 25000; // 每 25 秒抬一档难度
 const BOSS_EVERY_MS = 240000; // 每 4 分钟来一架 Boss
 const BOSS_WARN_MS = 15000; // 提前 15 秒预告「前方 BOSS 出现」
-const BOSS_BASE_HP = 15000;
-const BOSS_HP_STEP = 5000;
+const BOSS_BASE_HP = 12000; // 第八版：15000 → 12000
+const BOSS_HP_STEP = 3000; // 每击败一架 +3000（原 5000）
 const BOSS_FIRE_MS = 3000; // 首架每 3 秒一轮
 const BOSS_FIRE_STEP = 200; // 每击败一架快 0.2 秒
 const BOSS_FIRE_MIN = 2000; // 最快 2 秒一轮
@@ -486,7 +489,7 @@ const SPECIAL_TYPES = {
   shield: {
     key: 'shield',
     name: '盾机',
-    hp: 400,
+    hp: 300, // 第八版：400 → 300
     w: 30,
     h: 28,
     score: 150, // 第七版：100 → 150
@@ -495,7 +498,7 @@ const SPECIAL_TYPES = {
     fire: 0,
     shots: 0,
     special: true,
-    mode: 2.5, // 每 2.5 秒切一次开盾 / 关盾
+    mode: 3, // 每 3 秒切一次开盾 / 关盾（第八版：2.5 → 3）
     blueShots: 3, // 切到蓝色（关盾）的瞬间打 3 颗大型弹
   },
   split: {
@@ -517,7 +520,7 @@ const SPECIAL_TYPES = {
   rocker: {
     key: 'rocker',
     name: '陨机',
-    hp: 500,
+    hp: 400, // 第八版：500 → 400
     w: 34,
     h: 30,
     score: 150,
@@ -526,7 +529,7 @@ const SPECIAL_TYPES = {
     fire: 0,
     shots: 0,
     special: true,
-    rockEvery: 3, // 每 3 秒丢一块小陨石
+    rockEvery: 4, // 每 4 秒丢一块小陨石（第八版：3 → 4）
   },
   // 命机：在场时给全场普通敌机加速开火
   life: {
@@ -621,7 +624,7 @@ function envOf(state) {
   return ENV_TABLE[state.env] || null;
 }
 
-// 大草原：新刷出来的普通 / 特殊敌机多 100 血（BOSS 与陨石不算）
+// 大草原：新刷出来的普通 / 特殊敌机多 60 血（BOSS 与陨石不算）
 function envHpBonus(state) {
   const env = envOf(state);
   return env && env.hpBonus ? env.hpBonus : 0;
@@ -633,10 +636,10 @@ function envDropCut(state) {
   return env && env.dropCut ? env.dropCut : 0;
 }
 
-// 干沙漠：每次击落只算半架（充能速度减半）
-function envUltScale(state) {
+// 干沙漠：攒一个大招需要多击落 10 架（第八版：从「只能算半架」改成固定 +10）
+function envNeedBonus(state) {
   const env = envOf(state);
-  return env && env.ultScale ? env.ultScale : 1;
+  return env && env.needBonus ? env.needBonus : 0;
 }
 
 // 随机抽下一种环境：不能和当前这种重复（只有一种可选时除外）
@@ -651,7 +654,7 @@ function pickEnv(state, random) {
   return list[i];
 }
 
-// 切到某种环境。大草原会顺手把已经在场的普通 / 特殊敌机也加厚 100 血
+// 切到某种环境。大草原会顺手把已经在场的普通 / 特殊敌机也加厚 60 血
 function setEnv(state, key, events) {
   const def = ENV_TABLE[key] || null;
   const prev = state.env || '';
@@ -842,7 +845,8 @@ function ultMax(state) {
 // 攒一个要打掉几架（B/A 的强化会把它压低，最低 5 架）
 function ultNeed(state) {
   const up = state && state.up ? state.up : { ultKills: 0 };
-  return Math.max(5, ultOf(state).kills - (up.ultKills || 0));
+  // 干沙漠：基础需求上多 10 架（强化卡的 -5 照旧先减）
+  return Math.max(5, ultOf(state).kills - (up.ultKills || 0) + envNeedBonus(state));
 }
 
 function ultDurMs(state) {
@@ -905,10 +909,9 @@ function addUltKill(state, events) {
   const max = t.max;
   if (state.ultCharges >= max) return;
   const need = ultNeed(state);
-  const step = envUltScale(state);
-  state.ultKills = Math.round((state.ultKills + step) * 100) / 100;
+  state.ultKills += 1;
   while (state.ultKills >= need && state.ultCharges < max) {
-    state.ultKills = Math.round((state.ultKills - need) * 100) / 100;
+    state.ultKills -= need;
     state.ultCharges += 1;
     (events || []).push({ type: 'ultCharge', charges: state.ultCharges, max: max });
   }
@@ -1381,8 +1384,8 @@ function statsOf(state) {
     ultCharges: state.ultCharges || 0,
     ultMax: ult.max,
     ultNeed: ultNeed(state),
-    // 干沙漠下「攒一个要几架」实际翻倍，面板要按真实值显示
-    ultNeedShown: Math.round(ultNeed(state) / envUltScale(state)),
+    // 面板显示的真实需求（已经把干沙漠的 +10 算进去，和 ultNeed 一致）
+    ultNeedShown: ultNeed(state),
     ultMs: ultDurMs(state),
     env: env ? { key: env.key, name: env.name, desc: env.desc } : null,
     envName: env ? env.name : '',
@@ -1396,7 +1399,7 @@ function statsOf(state) {
 function spawnEnemy(state, type, x) {
   const def = ENEMY_TYPES[type] || ENEMY_TYPES[1];
   const random = state.rng;
-  // 大草原：普通机与特殊机多 100 血（BOSS 不算）
+  // 大草原：普通机与特殊机多 60 血（BOSS 不算）
   const bonus = def.boss ? 0 : envHpBonus(state);
   const e = {
     id: state.nextId++,
@@ -1423,7 +1426,7 @@ function spawnEnemy(state, type, x) {
   };
   // 特殊敌机各自的计时器
   if (def.key === 'shield') {
-    e.shieldOn = false; // 先关盾（蓝色），给玩家 2.5 秒窗口
+    e.shieldOn = false; // 先关盾（蓝色），给玩家 3 秒窗口
     e.modeAt = def.mode;
     e.blockAt = 0;
     e.flipAt = 0;
@@ -2035,14 +2038,14 @@ function step(state, dtMs) {
         if (e.x < e.w / 2 + 4) e.x = e.w / 2 + 4;
         if (e.x > state.W - e.w / 2 - 4) e.x = state.W - e.w / 2 - 4;
       }
-      // 盾机：每 2.5 秒在「红色开盾 / 蓝色关盾」之间切一次
+      // 盾机：每 3 秒在「红色开盾 / 蓝色关盾」之间切一次
       if (e.type === 'shield') {
         e.modeAt -= dt;
         if (e.modeAt <= 0) {
           e.shieldOn = !e.shieldOn;
           e.modeAt = SPECIAL_TYPES.shield.mode;
           e.flipAt = state.time;
-          // 切蓝（关盾）的瞬间甩一轮 3 颗大型弹，这 2.5 秒是玩家的输出窗口
+          // 切蓝（关盾）的瞬间甩一轮 3 颗大型弹，这 3 秒是玩家的输出窗口
           const volley = e.shieldOn ? 0 : SPECIAL_TYPES.shield.blueShots || 3;
           if (volley && e.y > 0) {
             enemyShootFan(state, e, volley, 24, { big: true, r: 6, speed: 96 });
@@ -2050,7 +2053,7 @@ function step(state, dtMs) {
           events.push({ type: 'shieldMode', on: e.shieldOn, shots: volley });
         }
       } else if (e.type === 'rocker') {
-        // 陨机：每 3 秒在自己身下丢一块小陨石
+        // 陨机：每 4 秒在自己身下丢一块小陨石
         e.rockAt -= dt;
         if (e.rockAt <= 0 && e.y > 0) {
           e.rockAt = SPECIAL_TYPES.rocker.rockEvery;
@@ -2271,7 +2274,7 @@ module.exports = {
   envOf: envOf,
   envHpBonus: envHpBonus,
   envDropCut: envDropCut,
-  envUltScale: envUltScale,
+  envNeedBonus: envNeedBonus,
   pickEnv: pickEnv,
   setEnv: setEnv,
   mainPattern: mainPattern,

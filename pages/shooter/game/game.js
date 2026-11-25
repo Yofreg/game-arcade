@@ -648,7 +648,7 @@ Page({
         this.drawUltMainBullet(ctx, b, t);
         continue;
       }
-      // D 的扇弹：短圆弹。正中两条只隔 9px，画长条会粘成一根
+      // D 的扇弹：短圆弹。正中两条水平只隔 9px，画长条会粘成一根
       if (b.orb || b.style === 'orb') {
         this.drawSpreadBullet(ctx, b, t);
         continue;
@@ -771,7 +771,7 @@ Page({
     }
   },
 
-  // D 的扇弹：一颗短尾圆弹。正中两条 9px 的间隔靠这个才看得出来是两发
+  // D 的扇弹：一颗短尾圆弹。正中两条 9px 的横向间隔靠这个才看得出来是两发
   drawSpreadBullet(ctx, b, t) {
     ctx.save();
     ctx.translate(b.x, b.y);
@@ -785,9 +785,10 @@ Page({
     ctx.closePath();
     ctx.fill();
     // 弹丸：外圈柔光 + 实心圆 + 白芯
+    // 柔光收到 r4（原来是 4.6）：正中一对只隔 9px，光圈再大会连成一颗花生
     ctx.fillStyle = b.soft || 'rgba(253, 186, 116, 0.3)';
     ctx.beginPath();
-    ctx.arc(0, 0, 4.6, 0, Math.PI * 2);
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = b.color || '#fdba74';
     ctx.beginPath();
