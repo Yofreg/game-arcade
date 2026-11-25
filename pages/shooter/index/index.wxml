@@ -83,11 +83,11 @@
     </view>
     <view class="rule">
       <text class="rule-k">7</text>
-      <text class="rule-t">敌机 1~7 级 + 陨石；一架最多 1 火力 + 1 技能，首杀必掉 P</text>
+      <text class="rule-t">敌机 1~7 级 + 盾机 / 裂机 / 陨机；特殊敌机不掉道具，逃走扣分</text>
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
-      <text class="rule-t">每 4 分钟 BOSS，提前 15 秒预警，15000 血起、每架+5000</text>
+      <text class="rule-t">每 4 分钟 BOSS，15000 血起、每架 +5000；首杀必掉 P，一架最多 1 火力 + 1 技能</text>
     </view>
   </view>
 

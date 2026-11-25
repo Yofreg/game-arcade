@@ -70,6 +70,9 @@ const FOE_COLOR = {
   5: '#f87171',
   6: '#fb7185',
   7: '#fcd34d',
+  shield: '#ef4444',
+  split: '#fb923c',
+  rocker: '#a78bfa',
 };
 
 Page({
@@ -380,6 +383,9 @@ Page({
   },
 
   handleEvents(events) {
+    // 逃逸提示可能一帧来好几条，先累计、再合并成一条（并做 1.2 秒节流）
+    let escN = 0;
+    let escCut = 0;
     for (let i = 0; i < events.length; i++) {
       const ev = events[i];
       if (ev.type === 'over') {
@@ -443,6 +449,10 @@ Page({
           return { id: o.id, name: o.name, desc: o.desc, tag: o.tag };
         });
         this.setData({ rewardOpen: true, rewards: list });
+      } else if (ev.type === 'escape') {
+        // 敌机逃走：扣掉对应的击落分（分数不会掉到 0 以下）
+        escN += 1;
+        escCut += ev.cut;
       } else if (ev.type === 'bomb') {
         this.flash('清屏自动放 · 全体 -' + ev.dmg);
       } else if (ev.type === 'drop') {
@@ -470,6 +480,13 @@ Page({
         } else if (ev.kind === 'H') {
           this.flash('护盾自动开 · ' + Shooter.shieldMsOf(this.state) / 1000 + ' 秒无敌');
         }
+      }
+    }
+    if (escN) {
+      const now = Date.now();
+      if (!this.escAt || now - this.escAt > 1200) {
+        this.escAt = now;
+        this.flash('敌机逃逸 ×' + escN + ' · -' + escCut + ' 分', 1100);
       }
     }
   },
@@ -603,9 +620,14 @@ Page({
     const fdef = Shooter.FIGHTERS[s.fighter] || Shooter.FIGHTERS.A;
     for (let i = 0; i < s.bullets.length; i++) {
       const b = s.bullets[i];
-      // C 的防爆弹：旋转的星形 + 脉冲圈，一眼和主机子弹分开
+      // C 的防爆弹：平时是旋转星形；大招期间换成另一种（穿透态）样式
       if (b.guard) {
         this.drawGuardBullet(ctx, b, t);
+        continue;
+      }
+      // C 大招期间主机子弹重做：不再是细弹条，改成青白双刃
+      if (b.ult && s.fighter === 'C') {
+        this.drawUltMainBullet(ctx, b, t);
         continue;
       }
       if (b.big) {
@@ -713,7 +735,49 @@ Page({
   },
 
   // 防爆弹：四角星 + 会呼吸的圈，和主机的细长弹条完全两种画法
+  // C 的大招期间（穿透态）重做：六边形能量核 + 旋转外环 + 拖尾，颜色也从琥珀换成青白
   drawGuardBullet(ctx, b, t) {
+    if (b.ult) {
+      const spin = t * 4.4 + b.x * 0.12;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      // 拖尾
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.32)';
+      ctx.fillRect(-1.6, 2, 3.2, 14);
+      // 旋转的六边形外环：和平时那种圆润的琥珀星形明显不同
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.8)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + spin;
+        const px = Math.cos(ang) * (b.r + 4.6);
+        const py = Math.sin(ang) * (b.r + 4.6);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      // 六边形能量核
+      ctx.rotate(spin * 0.6);
+      const R = b.r + 1.4;
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.9)';
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const px = Math.cos(ang) * R;
+        const py = Math.sin(ang) * R;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f0fdfa';
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
     const pulse = 1 + Math.sin(t * 11 + b.x * 0.25) * 0.14;
     ctx.save();
     ctx.translate(b.x, b.y);
@@ -742,6 +806,35 @@ Page({
     ctx.beginPath();
     ctx.arc(0, 0, b.r * 0.45, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  },
+
+  // C 大招期间的主机弹：上下对称的青白双刃 + 环，看起来像「穿透长矛」
+  drawUltMainBullet(ctx, b, t) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+    // 外光
+    ctx.fillStyle = 'rgba(110, 231, 183, 0.4)';
+    ctx.fillRect(-2.6, -16, 5.2, 24);
+    // 双刃
+    ctx.fillStyle = '#5eead4';
+    ctx.beginPath();
+    ctx.moveTo(0, -13);
+    ctx.lineTo(2.6, -1);
+    ctx.lineTo(0, 5);
+    ctx.lineTo(-2.6, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f0fdfa';
+    ctx.fillRect(-0.9, -10, 1.8, 12);
+    // 穿透环
+    const spin = t * 8 + b.y * 0.2;
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.78)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.6, 1.9, spin, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   },
 
@@ -813,10 +906,46 @@ Page({
   },
 
   // Q 跟踪弹：小导弹，跟着速度方向转
+  // A 的大招期间重做：白热弹体 + 青色螺旋尾焰 + 旋转导引环，和常态粉色小弹区分开
   drawMissile(ctx, m) {
     ctx.save();
     ctx.translate(m.x, m.y);
     ctx.rotate(Math.atan2(m.vy, m.vx) + Math.PI / 2);
+    if (m.ult) {
+      // 双股尾焰，随时间抖动
+      const flick = 1 + Math.sin(m.t * 34) * 0.18;
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.5)';
+      ctx.beginPath();
+      ctx.moveTo(-2.4, 2);
+      ctx.lineTo(0, 14 * flick);
+      ctx.lineTo(2.4, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
+      ctx.beginPath();
+      ctx.moveTo(-1.2, 2);
+      ctx.lineTo(0, 10 * flick);
+      ctx.lineTo(1.2, 2);
+      ctx.closePath();
+      ctx.fill();
+      // 弹体
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.moveTo(0, -9);
+      ctx.lineTo(3.2, 0);
+      ctx.lineTo(0, 3.4);
+      ctx.lineTo(-3.2, 0);
+      ctx.closePath();
+      ctx.fill();
+      // 导引环
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(0, -1, 6.4, 2.2, m.t * 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = 'rgba(251, 113, 133, 0.3)';
     ctx.fillRect(-1.8, 2, 3.6, 13);
     ctx.fillStyle = '#fb7185';
@@ -1021,7 +1150,10 @@ Page({
     const hit = e.hitAt && t - e.hitAt < 0.12;
     const col = FOE_COLOR[e.type] || FOE_COLOR[1];
     ctx.save();
-    if (e.type === 1) {
+    if (e.special) {
+      // 特殊敌机：盾机 / 裂机 / 陨机各有轮廓
+      this.drawSpecial(ctx, e, t);
+    } else if (e.type === 1) {
       // 侦察机：小菱形
       ctx.fillStyle = hit ? '#fecaca' : col;
       ctx.beginPath();
@@ -1160,6 +1292,142 @@ Page({
       ctx.fillRect(x - bw / 2, by, (bw * e.hp) / e.maxHp, 2);
     }
     ctx.restore();
+  },
+
+  // 特殊敌机（第五版）：盾机 / 裂机 / 陨机
+  drawSpecial(ctx, e, t) {
+    const x = e.x;
+    const y = e.y;
+    const hit = e.hitAt && t - e.hitAt < 0.12;
+    if (e.type === 'shield') {
+      const on = !!e.shieldOn;
+      // 开盾：外面套一圈红色六边形力场
+      if (on) {
+        const pulse = 0.7 + Math.sin(t * 7) * 0.2;
+        ctx.strokeStyle = 'rgba(254, 202, 202, ' + (0.58 + 0.3 * pulse).toFixed(2) + ')';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 + t * 0.5;
+          const px = x + Math.cos(ang) * (e.w / 2 + 5);
+          const py = y + Math.sin(ang) * (e.h / 2 + 5);
+          if (!i) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.18)';
+        ctx.fill();
+      }
+      // 机身：开盾红色、关盾蓝色
+      ctx.fillStyle = hit && !on ? '#fecaca' : on ? '#ef4444' : '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 13);
+      ctx.lineTo(x + 12, y - 5);
+      ctx.lineTo(x + 12, y + 6);
+      ctx.lineTo(x, y + 14);
+      ctx.lineTo(x - 12, y + 6);
+      ctx.lineTo(x - 12, y - 5);
+      ctx.closePath();
+      ctx.fill();
+      // 舱内的盾形标记
+      ctx.fillStyle = on ? 'rgba(254, 226, 226, 0.95)' : 'rgba(224, 242, 254, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 7);
+      ctx.lineTo(x + 6, y - 4);
+      ctx.lineTo(x + 6, y + 2);
+      ctx.lineTo(x, y + 7);
+      ctx.lineTo(x - 6, y + 2);
+      ctx.lineTo(x - 6, y - 4);
+      ctx.closePath();
+      ctx.fill();
+      // 刚切状态的白光
+      if (e.flipAt) {
+        const p = (t - e.flipAt) / 0.4;
+        if (p >= 0 && p < 1) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.7 * (1 - p)).toFixed(2) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(x, y, 14 + p * 16, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      return;
+    }
+    if (e.type === 'split') {
+      // 两半机身被一条发光裂缝劈开
+      const sep = 2.4 + Math.sin(t * 6) * 0.9;
+      ctx.fillStyle = hit ? '#fecaca' : '#fb923c';
+      ctx.beginPath();
+      ctx.moveTo(x - 13, y - sep);
+      ctx.lineTo(x + 13, y - sep);
+      ctx.lineTo(x + 9, y - 13 - sep);
+      ctx.lineTo(x - 9, y - 13 - sep);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y + sep);
+      ctx.lineTo(x + 12, y + sep);
+      ctx.lineTo(x + 8, y + 13 + sep);
+      ctx.lineTo(x - 8, y + 13 + sep);
+      ctx.closePath();
+      ctx.fill();
+      // 裂缝：先铺一层暖光，再压一条白芯
+      const glow = 0.55 + Math.sin(t * 9) * 0.25;
+      ctx.strokeStyle = 'rgba(253, 186, 116, ' + glow.toFixed(2) + ')';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x - 14, y);
+      ctx.lineTo(x - 5, y - 1.6);
+      ctx.lineTo(x + 2, y + 1.4);
+      ctx.lineTo(x + 14, y);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 247, 237, 0.95)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      // 两侧的分裂核
+      ctx.fillStyle = 'rgba(255, 237, 213, 0.95)';
+      ctx.beginPath();
+      ctx.arc(x - 7, y - 5, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + 7, y + 5, 2, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    if (e.type === 'rocker') {
+    // 陨机：厚甲机身，中间嵌着一块岩石，底部是投石口
+    ctx.fillStyle = hit ? '#fecaca' : '#a78bfa';
+    ctx.beginPath();
+    ctx.moveTo(x - 16, y - 12);
+    ctx.lineTo(x + 16, y - 12);
+    ctx.lineTo(x + 14, y + 8);
+    ctx.lineTo(x + 6, y + 14);
+    ctx.lineTo(x - 6, y + 14);
+    ctx.lineTo(x - 14, y + 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(49, 46, 129, 0.75)';
+    ctx.fillRect(x - 16, y - 10, 32, 4);
+    // 岩石核心
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y - 4);
+    ctx.lineTo(x + 1, y - 7);
+    ctx.lineTo(x + 7, y - 2);
+    ctx.lineTo(x + 5, y + 5);
+    ctx.lineTo(x - 3, y + 6);
+    ctx.lineTo(x - 7, y + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.beginPath();
+    ctx.arc(x - 1, y, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    // 投石口
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.fillRect(x - 3.4, y + 11, 6.8, 3.2);
+    }
   },
 
   // 陨石：不规则的多边形岩块，慢慢往下飘

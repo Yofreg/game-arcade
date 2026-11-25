@@ -8,12 +8,12 @@
 //   B 冷锋 · 激光穿透：主机 0.3s/发，间隔 7px，子弹穿透敌机但每架只吃一次伤害；
 //                      僚机 激光（2s 一轮 2/3/4/5 条，每条 50/60/70/80，相隔 11px）
 //   C 磐石 · 保护：主机 0.3s/发，间隔 8px，子弹能吃掉小型敌弹（互相销毁）；
-//                  僚机 防爆弹（1.75s 一轮 4 枚竖直排开，间隔 11px，15/30/45/60，吃掉小型敌弹但自己不消失）
+//                  僚机 防爆弹（1.75s 一轮 4 枚竖直排开，间隔 15px，15/30/45/60，吃掉小型敌弹但自己不消失）
 //   D 裂空 · 范围：主机 0.25s/发，按 SPREAD_PATTERN 摆角度；
 //                  僚机 大散弹（1.2/1.0/0.8/0.6s 一轮，左右各两颗 -4°/+4°，15/20/25/30）
 //
 // 主机 1~7 级、僚机 1~4 级，开局都是 1 级。1 级就有 2 条弹道，每升一级 +1 条，7 级共 8 条
-// （D 按角度表走，1 级是垂直错开 5px 的两条）。
+// （D 按角度表走，1 级是垂直错开 9px 的两条，3/5/7 级正中两条也错开 9px）。
 //
 // 大招（第三版新增）：见 ULT_TABLE，每击落 N 架敌机攒 1 个，最多存 max 个，
 // 右下角按钮释放（点战场右下角那块圆钮 = 点按钮，见 pages/shooter/game）。
@@ -33,6 +33,11 @@
 // 整局击落的第一架敌机必掉 P（首杀保底）。
 //
 // 敌机 1~7 级见 ENEMY_TYPES；6、7 级分两轮弹道，6 级是大型弹（我方子弹吃不掉）。
+// 第五版起另有三类「特殊敌机」（见 SPECIAL_TYPES，不掉道具）：
+//   盾机 每 2.5 秒切一次开盾/关盾（红色开盾不掉血、蓝色关盾正常受伤）；
+//   裂机 被击落时向 360 度喷 12 颗弹，并分裂成两架 1~2 级普通敌机；
+//   陨机 每 3 秒在自己身下丢一块小陨石。
+// 没打掉就飞出屏幕的敌机会扣掉它对应的击落分（分数最低到 0）。
 // 陨石（ROCK_TYPES）只会缓慢下落、不横移，撞到掉血，能打碎换分。
 // BOSS 每 4 分钟来一架（提前 15 秒预警），首架 15000 血、每击败一架 +5000，
 // 攻击间隔 3 秒起、每击败一架 -0.2 秒（最快 2 秒），三种弹幕随机。
@@ -100,7 +105,7 @@ const WINGS = {
     ms: 1750, // 1.75 秒一轮
     n: 4,
     dmg: { 1: 15, 2: 30, 3: 45, 4: 60 },
-    gap: 11, // 四枚竖直排开，间隔 11px
+    gap: 15, // 四枚竖直排开，间隔 15px（第五版从 11 拉开）
     speed: 330,
   },
   shot: {
@@ -197,17 +202,17 @@ const FIGHTERS = {
 const FIGHTER_ORDER = ['A', 'B', 'C', 'D'];
 
 // D 战机每一级的弹道表：dx 横移、dy 垂直错开、deg 偏角
-// 1 级两条竖直错开 5px；3/5/7 级的正中两条也错开 5px，其余按角度铺开
+// 1 级两条竖直错开 9px；3/5/7 级的正中两条也错开 9px，其余按角度铺开
 const SPREAD_PATTERN = {
-  1: [{ dx: 0, dy: 0, deg: 0 }, { dx: 0, dy: 5, deg: 0 }],
+  1: [{ dx: 0, dy: 0, deg: 0 }, { dx: 0, dy: 9, deg: 0 }],
   2: [{ deg: -4 }, { deg: 0 }, { deg: 4 }],
-  3: [{ deg: -4 }, { deg: 0, dy: 0 }, { deg: 0, dy: 5 }, { deg: 4 }],
+  3: [{ deg: -4 }, { deg: 0, dy: 0 }, { deg: 0, dy: 9 }, { deg: 4 }],
   4: [{ deg: -8 }, { deg: -4 }, { deg: 0 }, { deg: 4 }, { deg: 8 }],
-  5: [{ deg: -8 }, { deg: -4 }, { deg: 0, dy: 0 }, { deg: 0, dy: 5 }, { deg: 4 }, { deg: 8 }],
+  5: [{ deg: -8 }, { deg: -4 }, { deg: 0, dy: 0 }, { deg: 0, dy: 9 }, { deg: 4 }, { deg: 8 }],
   6: [{ deg: -12 }, { deg: -8 }, { deg: -4 }, { deg: 0 }, { deg: 4 }, { deg: 8 }, { deg: 12 }],
   7: [
     { deg: -12 }, { deg: -8 }, { deg: -4 }, { deg: 0, dy: 0 },
-    { deg: 0, dy: 5 }, { deg: 4 }, { deg: 8 }, { deg: 12 },
+    { deg: 0, dy: 9 }, { deg: 4 }, { deg: 8 }, { deg: 12 },
   ],
 };
 
@@ -424,6 +429,60 @@ const ENEMY_TYPES = {
 
 const ENEMY_ORDER = [1, 2, 3, 4, 5, 6, 7];
 
+// ---------- 特殊敌机（第五版）----------
+// 夹在普通敌机里刷，体型和血量都比同级普通机厚，但**被打掉不掉任何道具**。
+// 没打掉飞出去照样扣它对应的击落分。
+const SPECIAL_TYPES = {
+  shield: {
+    key: 'shield',
+    name: '盾机',
+    hp: 300,
+    w: 30,
+    h: 28,
+    score: 100,
+    speed: 30,
+    sway: 12,
+    fire: 0,
+    shots: 0,
+    special: true,
+    mode: 2.5, // 每 2.5 秒切一次开盾 / 关盾
+  },
+  split: {
+    key: 'split',
+    name: '裂机',
+    hp: 200,
+    w: 30,
+    h: 26,
+    score: 150,
+    speed: 34,
+    sway: 10,
+    fire: 0,
+    shots: 0,
+    special: true,
+    splitN: 12, // 爆开时向 360 度喷 12 颗
+    splitInto: 2, // 分裂成两架 1~2 级普通敌机
+  },
+  rocker: {
+    key: 'rocker',
+    name: '陨机',
+    hp: 400,
+    w: 34,
+    h: 30,
+    score: 150,
+    speed: 26,
+    sway: 8,
+    fire: 0,
+    shots: 0,
+    special: true,
+    rockEvery: 3, // 每 3 秒丢一块小陨石
+  },
+};
+const SPECIAL_ORDER = ['shield', 'split', 'rocker'];
+// 挂进 ENEMY_TYPES，spawnEnemy / 绘制 / 伤害都按 type 查得到
+for (let i = 0; i < SPECIAL_ORDER.length; i++) {
+  ENEMY_TYPES[SPECIAL_ORDER[i]] = SPECIAL_TYPES[SPECIAL_ORDER[i]];
+}
+
 // 陨石：只会往下飘，不横移；撞到扣血，打碎给分
 const ROCK_TYPES = {
   small: { key: 'small', name: '小陨石', hp: 300, score: 100, w: 26, h: 26, vy: 26 },
@@ -533,6 +592,7 @@ function newGame(mode, width, rng, height, fighter) {
     fighter: f.key,
     score: 0,
     kills: 0,
+    escaped: 0, // 飞出去没打掉的敌机数（会扣分）
     bossKills: 0,
     time: 0,
     wave: 1,
@@ -1185,6 +1245,7 @@ function spawnEnemy(state, type, x) {
     level: def.boss ? 8 : def.key,
     boss: !!def.boss,
     rock: false,
+    special: !!def.special,
     x: x,
     baseX: x,
     y: -def.h / 2 - 8,
@@ -1192,6 +1253,7 @@ function spawnEnemy(state, type, x) {
     h: def.h,
     hp: def.hp,
     maxHp: def.hp,
+    score: def.score,
     vy: def.speed * state.mul,
     sway: def.sway,
     phase: random() * Math.PI * 2,
@@ -1200,18 +1262,30 @@ function spawnEnemy(state, type, x) {
     plan: null,
     hitAt: 0,
   };
+  // 特殊敌机各自的计时器
+  if (def.key === 'shield') {
+    e.shieldOn = false; // 先关盾（蓝色），给玩家 2.5 秒窗口
+    e.modeAt = def.mode;
+    e.blockAt = 0;
+    e.flipAt = 0;
+  } else if (def.key === 'rocker') {
+    e.rockAt = def.rockEvery;
+  }
   state.enemies.push(e);
   return e;
 }
 
 // 陨石：不规则的多边形轮廓（只在生成时算一次，之后整体下落，不横移）
-function spawnRock(state, kind) {
+// atX / atY 传了就按这个位置生成（陨机丢石头用），不传就从顶上随机飘下来
+function spawnRock(state, kind, atX, atY) {
   const key = ROCK_TYPES[kind] ? kind : 'small';
   const def = ROCK_TYPES[key];
   const random = state.rng;
   const W = state.W;
   const pad = def.w / 2 + 10;
-  const x = pad + random() * Math.max(1, W - pad * 2);
+  const hasX = typeof atX === 'number' && isFinite(atX);
+  const hasY = typeof atY === 'number' && isFinite(atY);
+  const x = hasX ? clamp(atX, pad, W - pad) : pad + random() * Math.max(1, W - pad * 2);
   const shape = [];
   const n = 9;
   for (let i = 0; i < n; i++) {
@@ -1225,9 +1299,10 @@ function spawnRock(state, kind) {
     kind: key,
     boss: false,
     rock: true,
+    special: false,
     x: x,
     baseX: x,
-    y: -def.h / 2 - 10,
+    y: hasY ? atY : -def.h / 2 - 10,
     w: def.w,
     h: def.h,
     hp: def.hp,
@@ -1245,13 +1320,28 @@ function spawnRock(state, kind) {
   return e;
 }
 
+// 特殊敌机的出现概率：第 2 波起才有，越往后越常见（最高 34%）
+function specialChance(state) {
+  if (!state || state.wave < 2) return 0;
+  return Math.min(0.34, 0.1 + state.wave * 0.04);
+}
+
+function pickSpecial(state, random) {
+  const p = specialChance(state);
+  if (!p || random() >= p) return null;
+  const i = Math.floor(random() * SPECIAL_ORDER.length);
+  return SPECIAL_ORDER[clamp(i, 0, SPECIAL_ORDER.length - 1)];
+}
+
 function spawnWave(state) {
   const random = state.rng;
   const count = state.wave >= 4 && random() < 0.45 ? 2 : 1;
   for (let i = 0; i < count; i++) {
     const pad = 28;
     const x = pad + random() * Math.max(1, state.W - pad * 2);
-    spawnEnemy(state, pickLevel(state, random), x);
+    const special = pickSpecial(state, random);
+    if (special) spawnEnemy(state, special, x);
+    else spawnEnemy(state, pickLevel(state, random), x);
   }
   const base = state.spawnBase / (1 + (state.wave - 1) * 0.085);
   state.spawnCd = clamp(base * (0.85 + random() * 0.3), 0.62, 2.8);
@@ -1482,8 +1572,42 @@ function chooseReward(state, id) {
   return def;
 }
 
+// 裂机爆开：360 度喷 12 颗弹，再分裂成两架 1~2 级普通敌机
+function splitOnDeath(state, e, events) {
+  const def = SPECIAL_TYPES.split;
+  const random = state.rng;
+  const n = def.splitN || 12;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (random() - 0.5) * 0.12;
+    const speed = 112 * state.mul;
+    state.ebullets.push({
+      x: e.x,
+      y: e.y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      r: 3.6,
+      big: false,
+    });
+  }
+  const kids = def.splitInto || 2;
+  for (let i = 0; i < kids; i++) {
+    const lv = random() < 0.6 ? 1 : 2; // 随机 1 级或 2 级
+    const x = clamp(e.x + (i === 0 ? -9 : 9), 12, state.W - 12);
+    const child = spawnEnemy(state, lv, x);
+    child.y = e.y;
+    child.baseX = x;
+  }
+  events.push({ type: 'split', n: kids, bullets: n });
+}
+
 // 返回 true 表示这个目标被打掉了
 function damageEnemy(state, e, amount, events) {
+  // 盾机开盾期间完全免伤，只留一下火花
+  if (e.shieldOn) {
+    e.hitAt = state.time;
+    e.blockAt = state.time;
+    return false;
+  }
   e.hp -= amount;
   e.hitAt = state.time;
   if (e.hp > 0) return false;
@@ -1511,11 +1635,15 @@ function damageEnemy(state, e, amount, events) {
     // 打完 BOSS 弹一次强化三选一，主循环会停住等选择
     state.rewardPending = rollRewards(state);
     events.push({ type: 'reward', options: state.rewardPending });
+  } else if (e.special) {
+    explode(state, e.x, e.y, 'rgba(244, 114, 182,', 16);
+    // 裂机：爆开 + 分裂（特殊敌机一个道具都不掉）
+    if (e.type === 'split') splitOnDeath(state, e, events);
   } else {
     explode(state, e.x, e.y, 'rgba(251,191,36,', 10);
   }
-  events.push({ type: 'kill', kind: e.boss ? 'boss' : e.type, score: def.score });
-  rollDrops(state, e, events);
+  events.push({ type: 'kill', kind: e.boss ? 'boss' : e.type, score: def.score, special: !!e.special });
+  if (!e.special) rollDrops(state, e, events);
   return true;
 }
 
@@ -1698,6 +1826,24 @@ function step(state, dtMs) {
         if (e.x < e.w / 2 + 4) e.x = e.w / 2 + 4;
         if (e.x > state.W - e.w / 2 - 4) e.x = state.W - e.w / 2 - 4;
       }
+      // 盾机：每 2.5 秒在「红色开盾 / 蓝色关盾」之间切一次
+      if (e.type === 'shield') {
+        e.modeAt -= dt;
+        if (e.modeAt <= 0) {
+          e.shieldOn = !e.shieldOn;
+          e.modeAt = SPECIAL_TYPES.shield.mode;
+          e.flipAt = state.time;
+          events.push({ type: 'shieldMode', on: e.shieldOn });
+        }
+      } else if (e.type === 'rocker') {
+        // 陨机：每 3 秒在自己身下丢一块小陨石
+        e.rockAt -= dt;
+        if (e.rockAt <= 0 && e.y > 0) {
+          e.rockAt = SPECIAL_TYPES.rocker.rockEvery;
+          spawnRock(state, 'small', e.x, e.y + e.h / 2);
+          events.push({ type: 'rockDrop', x: e.x });
+        }
+      }
       const def = ENEMY_TYPES[e.type];
       if (def && def.fire) {
         // 两轮弹道的机：一轮打完隔 0.22 秒再来一轮
@@ -1732,6 +1878,15 @@ function step(state, dtMs) {
 
     if (e.y - e.h / 2 > state.H + 24 && !e.boss) {
       state.enemies.splice(i, 1);
+      // 逃走的敌机扣掉它对应的击落分（陨石不算敌机，分数最低扣到 0）
+      if (!e.rock) {
+        const def = ENEMY_TYPES[e.type] || ENEMY_TYPES[1];
+        const want = def.score || 0;
+        const cut = Math.min(state.score, want);
+        state.score -= cut;
+        state.escaped += 1;
+        events.push({ type: 'escape', kind: e.type, score: want, cut: cut });
+      }
       continue;
     }
 
@@ -1885,6 +2040,8 @@ module.exports = {
   MODE_ORDER: MODE_ORDER,
   ENEMY_TYPES: ENEMY_TYPES,
   ENEMY_ORDER: ENEMY_ORDER,
+  SPECIAL_TYPES: SPECIAL_TYPES,
+  SPECIAL_ORDER: SPECIAL_ORDER,
   ROCK_TYPES: ROCK_TYPES,
   ROCK_ORDER: ROCK_ORDER,
   DROP_KINDS: DROP_KINDS,
@@ -1930,6 +2087,9 @@ module.exports = {
   laserOffsets: laserOffsets,
   spawnEnemy: spawnEnemy,
   spawnWave: spawnWave,
+  pickSpecial: pickSpecial,
+  specialChance: specialChance,
+  splitOnDeath: splitOnDeath,
   spawnRock: spawnRock,
   spawnRockWave: spawnRockWave,
   spawnBoss: spawnBoss,
