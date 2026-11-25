@@ -64,6 +64,8 @@ const DROP_NAME = { P: '主机火力', T: '僚机火力', S: '清屏', H: '护�
 // 敌机按等级上色：越高级越凶（琥珀 → 橙 → 粉 → 紫 → 红 → 玫 → 金）
 const FOE_COLOR = {
   1: '#fbbf24',
+  life: '#10b981',
+  blood: '#be123c',
   2: '#fb923c',
   3: '#f472b6',
   4: '#c084fc',
@@ -630,6 +632,11 @@ Page({
         this.drawUltMainBullet(ctx, b, t);
         continue;
       }
+      // D 的扇弹：短圆弹。正中两条只隔 9px，画长条会粘成一根
+      if (b.orb) {
+        this.drawSpreadBullet(ctx, b, t);
+        continue;
+      }
       if (b.big) {
         // T 散弹的大弹：青色实心球 + 外圈光晕
         ctx.fillStyle = 'rgba(45, 212, 191, 0.28)';
@@ -732,6 +739,35 @@ Page({
       const r = i % 5 === 0 ? 1.6 : 1;
       ctx.fillRect(x, y, r, r * 2.2);
     }
+  },
+
+  // D 的扇弹：一颗短尾圆弹。正中两条 9px 的间隔靠这个才看得出来是两发
+  drawSpreadBullet(ctx, b, t) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+    // 短尾：只到 +6，不会顶到下面那颗的弹芯
+    ctx.fillStyle = b.soft || 'rgba(253, 186, 116, 0.32)';
+    ctx.beginPath();
+    ctx.moveTo(-2.4, -1);
+    ctx.lineTo(0, 6);
+    ctx.lineTo(2.4, -1);
+    ctx.closePath();
+    ctx.fill();
+    // 弹丸：外圈柔光 + 实心圆 + 白芯
+    ctx.fillStyle = b.soft || 'rgba(253, 186, 116, 0.3)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = b.color || '#fdba74';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = b.ult ? '#ffffff' : '#fff7ed';
+    ctx.beginPath();
+    ctx.arc(0, -0.4, b.ult ? 1.9 : 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   },
 
   // 防爆弹：四角星 + 会呼吸的圈，和主机的细长弹条完全两种画法
@@ -1148,7 +1184,9 @@ Page({
     const x = e.x;
     const y = e.y;
     const hit = e.hitAt && t - e.hitAt < 0.12;
-    const col = FOE_COLOR[e.type] || FOE_COLOR[1];
+    const minion = !!e.minion;
+    // 裂机分裂出来的小机：换成品红系，和正常普通机一眼分开
+    const col = minion ? '#f0abfc' : FOE_COLOR[e.type] || FOE_COLOR[1];
     ctx.save();
     if (e.special) {
       // 特殊敌机：盾机 / 裂机 / 陨机各有轮廓
@@ -1282,6 +1320,16 @@ Page({
       ctx.fillRect(x - 24, y - 1, 4, 10);
       ctx.fillRect(x + 20, y - 1, 4, 10);
     }
+    // 分裂出来的小机：外面套一圈点阵，和正常普通机分清（颜色也换了）
+    if (minion) {
+      ctx.fillStyle = 'rgba(240, 171, 252, 0.9)';
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + t * 0.8;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(a) * (e.w / 2 + 3), y + Math.sin(a) * (e.h / 2 + 3), 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     // 血条：2 级以上、掉过血才画
     if (e.maxHp > 20 && e.hp < e.maxHp) {
       const bw = e.w;
@@ -1294,18 +1342,19 @@ Page({
     ctx.restore();
   },
 
-  // 特殊敌机（第五版）：盾机 / 裂机 / 陨机
+  // 特殊敌机：盾机 / 裂机 / 陨机 / 命机 / 血机
   drawSpecial(ctx, e, t) {
     const x = e.x;
     const y = e.y;
     const hit = e.hitAt && t - e.hitAt < 0.12;
+
     if (e.type === 'shield') {
       const on = !!e.shieldOn;
       // 开盾：外面套一圈红色六边形力场
       if (on) {
         const pulse = 0.7 + Math.sin(t * 7) * 0.2;
-        ctx.strokeStyle = 'rgba(254, 202, 202, ' + (0.58 + 0.3 * pulse).toFixed(2) + ')';
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(251, 113, 133, ' + (0.62 + 0.28 * pulse).toFixed(2) + ')';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const ang = (i / 6) * Math.PI * 2 + t * 0.5;
@@ -1345,8 +1394,8 @@ Page({
       if (e.flipAt) {
         const p = (t - e.flipAt) / 0.4;
         if (p >= 0 && p < 1) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.7 * (1 - p)).toFixed(2) + ')';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.85 * (1 - p)).toFixed(2) + ')';
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.arc(x, y, 14 + p * 16, 0, Math.PI * 2);
           ctx.stroke();
@@ -1354,6 +1403,7 @@ Page({
       }
       return;
     }
+
     if (e.type === 'split') {
       // 两半机身被一条发光裂缝劈开
       const sep = 2.4 + Math.sin(t * 6) * 0.9;
@@ -1395,38 +1445,105 @@ Page({
       ctx.fill();
       return;
     }
+
     if (e.type === 'rocker') {
-    // 陨机：厚甲机身，中间嵌着一块岩石，底部是投石口
-    ctx.fillStyle = hit ? '#fecaca' : '#a78bfa';
-    ctx.beginPath();
-    ctx.moveTo(x - 16, y - 12);
-    ctx.lineTo(x + 16, y - 12);
-    ctx.lineTo(x + 14, y + 8);
-    ctx.lineTo(x + 6, y + 14);
-    ctx.lineTo(x - 6, y + 14);
-    ctx.lineTo(x - 14, y + 8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(49, 46, 129, 0.75)';
-    ctx.fillRect(x - 16, y - 10, 32, 4);
-    // 岩石核心
-    ctx.fillStyle = '#64748b';
-    ctx.beginPath();
-    ctx.moveTo(x - 6, y - 4);
-    ctx.lineTo(x + 1, y - 7);
-    ctx.lineTo(x + 7, y - 2);
-    ctx.lineTo(x + 5, y + 5);
-    ctx.lineTo(x - 3, y + 6);
-    ctx.lineTo(x - 7, y + 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-    ctx.beginPath();
-    ctx.arc(x - 1, y, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-    // 投石口
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      // 陨机：厚甲机身，中间嵌着一块岩石，底部是投石口
+      ctx.fillStyle = hit ? '#fecaca' : '#a78bfa';
+      ctx.beginPath();
+      ctx.moveTo(x - 16, y - 12);
+      ctx.lineTo(x + 16, y - 12);
+      ctx.lineTo(x + 14, y + 8);
+      ctx.lineTo(x + 6, y + 14);
+      ctx.lineTo(x - 6, y + 14);
+      ctx.lineTo(x - 14, y + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(49, 46, 129, 0.75)';
+      ctx.fillRect(x - 16, y - 10, 32, 4);
+      // 岩石核心
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y - 4);
+      ctx.lineTo(x + 1, y - 7);
+      ctx.lineTo(x + 7, y - 2);
+      ctx.lineTo(x + 5, y + 5);
+      ctx.lineTo(x - 3, y + 6);
+      ctx.lineTo(x - 7, y + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.beginPath();
+      ctx.arc(x - 1, y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      // 投石口
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
       ctx.fillRect(x - 3.4, y + 11, 6.8, 3.2);
+      return;
+    }
+
+    if (e.type === 'life') {
+      // 命机：青色菱形 + 一圈圈外扩的加速波纹（全场普通敌机开火更快）
+      // 同时画两道错开半个周期的环，任何时刻都有一圈在机身外面
+      for (let k = 0; k < 2; k++) {
+        const p = (t * 0.85 + k * 0.5) % 1;
+        ctx.strokeStyle = 'rgba(52, 211, 153, ' + (0.62 * (1 - p)).toFixed(2) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, 14 + p * 15, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = hit ? '#d1fae5' : '#10b981';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 13);
+      ctx.lineTo(x + 12, y);
+      ctx.lineTo(x, y + 13);
+      ctx.lineTo(x - 12, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.8)';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 7);
+      ctx.lineTo(x + 6, y);
+      ctx.lineTo(x, y + 7);
+      ctx.lineTo(x - 6, y);
+      ctx.closePath();
+      ctx.fill();
+      // 中心一枚向上的加速箭头
+      ctx.fillStyle = 'rgba(209, 250, 229, 0.96)';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 5.6);
+      ctx.lineTo(x + 3.2, y - 0.6);
+      ctx.lineTo(x + 1.1, y - 0.6);
+      ctx.lineTo(x + 1.1, y + 4.4);
+      ctx.lineTo(x - 1.1, y + 4.4);
+      ctx.lineTo(x - 1.1, y - 0.6);
+      ctx.lineTo(x - 3.2, y - 0.6);
+      ctx.closePath();
+      ctx.fill();
+      return;
+    }
+
+    if (e.type === 'blood') {
+      // 血机：绯红圆舱 + 白十字，外圈绿光说明正在给全场回血
+      const pulse = 0.5 + Math.sin(t * 5) * 0.28;
+      ctx.strokeStyle = 'rgba(74, 222, 128, ' + (0.26 + 0.32 * pulse).toFixed(2) + ')';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(x, y, 15 + pulse * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = hit ? '#fecdd3' : '#be123c';
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(76, 5, 25, 0.6)';
+      ctx.beginPath();
+      ctx.arc(x, y, 9.6, 0, Math.PI * 2);
+      ctx.fill();
+      // 白十字
+      ctx.fillStyle = 'rgba(255, 241, 242, 0.96)';
+      ctx.fillRect(x - 2.5, y - 7.6, 5, 15.2);
+      ctx.fillRect(x - 7.6, y - 2.5, 15.2, 5);
+      return;
     }
   },
 

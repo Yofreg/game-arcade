@@ -33,10 +33,12 @@
 // 整局击落的第一架敌机必掉 P（首杀保底）。
 //
 // 敌机 1~7 级见 ENEMY_TYPES；6、7 级分两轮弹道，6 级是大型弹（我方子弹吃不掉）。
-// 第五版起另有三类「特殊敌机」（见 SPECIAL_TYPES，不掉道具）：
-//   盾机 每 2.5 秒切一次开盾/关盾（红色开盾不掉血、蓝色关盾正常受伤）；
-//   裂机 被击落时向 360 度喷 12 颗弹，并分裂成两架 1~2 级普通敌机；
-//   陨机 每 3 秒在自己身下丢一块小陨石。
+// 第五版起另有五类「特殊敌机」（见 SPECIAL_TYPES，不掉道具）：
+//   盾机 每 2.5 秒切一次开盾/关盾（红色开盾不掉血、蓝色关盾正常受伤，切蓝瞬间打 3 颗大子弹）；
+//   裂机 被击落时向 360 度喷 12 颗弹，并分裂成两架 2~3 级普通敌机（分裂出来的只有分数、不掉道具，配色也区别于普通机）；
+//   陨机 每 3 秒在自己身下丢一块小陨石；
+//   命机 在场时所有普通敌机的开火间隔 -0.5 秒（不叠加）；
+//   血机 在场时所有普通敌机每秒回 20 血，自己每秒回 40 血（不叠加、不超过各自上限）。
 // 没打掉就飞出屏幕的敌机会扣掉它对应的击落分（分数最低到 0）。
 // 陨石（ROCK_TYPES）只会缓慢下落、不横移，撞到掉血，能打碎换分。
 // BOSS 每 4 分钟来一架（提前 15 秒预警），首架 15000 血、每击败一架 +5000，
@@ -436,7 +438,7 @@ const SPECIAL_TYPES = {
   shield: {
     key: 'shield',
     name: '盾机',
-    hp: 300,
+    hp: 400,
     w: 30,
     h: 28,
     score: 100,
@@ -446,11 +448,12 @@ const SPECIAL_TYPES = {
     shots: 0,
     special: true,
     mode: 2.5, // 每 2.5 秒切一次开盾 / 关盾
+    blueShots: 3, // 切到蓝色（关盾）的瞬间打 3 颗大型弹
   },
   split: {
     key: 'split',
     name: '裂机',
-    hp: 200,
+    hp: 300,
     w: 30,
     h: 26,
     score: 150,
@@ -460,12 +463,13 @@ const SPECIAL_TYPES = {
     shots: 0,
     special: true,
     splitN: 12, // 爆开时向 360 度喷 12 颗
-    splitInto: 2, // 分裂成两架 1~2 级普通敌机
+    splitInto: 2, // 分裂成两架 2~3 级普通敌机
+    splitLevels: [2, 3],
   },
   rocker: {
     key: 'rocker',
     name: '陨机',
-    hp: 400,
+    hp: 500,
     w: 34,
     h: 30,
     score: 150,
@@ -476,8 +480,39 @@ const SPECIAL_TYPES = {
     special: true,
     rockEvery: 3, // 每 3 秒丢一块小陨石
   },
+  // 命机：在场时给全场普通敌机加速开火
+  life: {
+    key: 'life',
+    name: '命机',
+    hp: 300,
+    w: 28,
+    h: 28,
+    score: 150,
+    speed: 30,
+    sway: 14,
+    fire: 0,
+    shots: 0,
+    special: true,
+    fireBoost: 0.5, // 普通敌机开火间隔 -0.5 秒
+  },
+  // 血机：在场时给全场普通敌机回血，自己回得更快
+  blood: {
+    key: 'blood',
+    name: '血机',
+    hp: 400,
+    w: 32,
+    h: 30,
+    score: 150,
+    speed: 24,
+    sway: 9,
+    fire: 0,
+    shots: 0,
+    special: true,
+    regen: 20, // 普通敌机每秒回 20 血
+    selfRegen: 40, // 自己每秒回 40 血
+  },
 };
-const SPECIAL_ORDER = ['shield', 'split', 'rocker'];
+const SPECIAL_ORDER = ['shield', 'split', 'rocker', 'life', 'blood'];
 // 挂进 ENEMY_TYPES，spawnEnemy / 绘制 / 伤害都按 type 查得到
 for (let i = 0; i < SPECIAL_ORDER.length; i++) {
   ENEMY_TYPES[SPECIAL_ORDER[i]] = SPECIAL_TYPES[SPECIAL_ORDER[i]];
@@ -836,6 +871,7 @@ function shoot(state) {
       guard: false,
       big: false,
       ult: ult,
+      orb: !!f.main.spread, // D 走扇弹，弹丸画成短圆弹（长条会糊成一条）
       color: f.mainColor,
       soft: f.mainSoft,
       hit: null,
@@ -1257,7 +1293,7 @@ function spawnEnemy(state, type, x) {
     vy: def.speed * state.mul,
     sway: def.sway,
     phase: random() * Math.PI * 2,
-    fireAt: def.fire ? def.fire * (0.6 + random() * 0.6) : 0,
+    fireAt: def.fire ? enemyFireGap(state, def) * (0.6 + random() * 0.6) : 0,
     burst: null,
     plan: null,
     hitAt: 0,
@@ -1324,6 +1360,23 @@ function spawnRock(state, kind, atX, atY) {
 function specialChance(state) {
   if (!state || state.wave < 2) return 0;
   return Math.min(0.34, 0.1 + state.wave * 0.04);
+}
+
+// 场上还有没有某一类特殊敌机（命机 / 血机的光环只认「有没有」，多架不叠加）
+function specialAlive(state, type) {
+  const list = (state && state.enemies) || [];
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].type === type && list[i].hp > 0) return true;
+  }
+  return false;
+}
+
+// 普通敌机的实际开火间隔：命机在场时 -0.5 秒，最快 0.6 秒
+function enemyFireGap(state, def) {
+  const base = (def && def.fire) || 0;
+  if (!base) return 0;
+  if (!specialAlive(state, 'life')) return base;
+  return Math.max(0.6, base - (SPECIAL_TYPES.life.fireBoost || 0.5));
 }
 
 function pickSpecial(state, random) {
@@ -1590,14 +1643,18 @@ function splitOnDeath(state, e, events) {
     });
   }
   const kids = def.splitInto || 2;
+  const levels = [];
   for (let i = 0; i < kids; i++) {
-    const lv = random() < 0.6 ? 1 : 2; // 随机 1 级或 2 级
+    const lv = random() < 0.5 ? 2 : 3; // 随机 2 级或 3 级
+    levels.push(lv);
     const x = clamp(e.x + (i === 0 ? -9 : 9), 12, state.W - 12);
     const child = spawnEnemy(state, lv, x);
     child.y = e.y;
     child.baseX = x;
+    // 分裂出来的小机：只有分数、不掉道具，配色也和正常普通机区分
+    child.minion = true;
   }
-  events.push({ type: 'split', n: kids, bullets: n });
+  events.push({ type: 'split', n: kids, bullets: n, levels: levels });
 }
 
 // 返回 true 表示这个目标被打掉了
@@ -1642,8 +1699,14 @@ function damageEnemy(state, e, amount, events) {
   } else {
     explode(state, e.x, e.y, 'rgba(251,191,36,', 10);
   }
-  events.push({ type: 'kill', kind: e.boss ? 'boss' : e.type, score: def.score, special: !!e.special });
-  if (!e.special) rollDrops(state, e, events);
+  events.push({
+    type: 'kill',
+    kind: e.boss ? 'boss' : e.type,
+    score: def.score,
+    special: !!e.special,
+    minion: !!e.minion,
+  });
+  if (!e.special && !e.minion) rollDrops(state, e, events);
   return true;
 }
 
@@ -1794,6 +1857,9 @@ function step(state, dtMs) {
     if (eatEnemyBullets(state, b, events)) state.bullets.splice(i, 1);
   }
 
+  // 血机：每次只算一次「有没有」，多架不叠加（命机是开火时现查）
+  const bloodOn = specialAlive(state, 'blood');
+
   // 敌机 / 陨石移动与开火
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
@@ -1820,6 +1886,12 @@ function step(state, dtMs) {
       }
     } else {
       e.y += e.vy * dt;
+      // 血机在场：普通敌机每秒回 20 血，血机自己每秒 40（不超上限）
+      if (bloodOn && e.hp < e.maxHp && (e.type === 'blood' || !e.special)) {
+        const rate = e.type === 'blood' ? SPECIAL_TYPES.blood.selfRegen : SPECIAL_TYPES.blood.regen;
+        e.hp = Math.min(e.maxHp, e.hp + rate * dt);
+        e.healAt = state.time;
+      }
       if (e.sway) {
         e.phase += dt * 2.2;
         e.x = e.baseX + Math.sin(e.phase) * e.sway;
@@ -1833,7 +1905,12 @@ function step(state, dtMs) {
           e.shieldOn = !e.shieldOn;
           e.modeAt = SPECIAL_TYPES.shield.mode;
           e.flipAt = state.time;
-          events.push({ type: 'shieldMode', on: e.shieldOn });
+          // 切蓝（关盾）的瞬间甩一轮 3 颗大型弹，这 2.5 秒是玩家的输出窗口
+          const volley = e.shieldOn ? 0 : SPECIAL_TYPES.shield.blueShots || 3;
+          if (volley && e.y > 0) {
+            enemyShootFan(state, e, volley, 24, { big: true, r: 6, speed: 96 });
+          }
+          events.push({ type: 'shieldMode', on: e.shieldOn, shots: volley });
         }
       } else if (e.type === 'rocker') {
         // 陨机：每 3 秒在自己身下丢一块小陨石
@@ -1870,7 +1947,7 @@ function step(state, dtMs) {
               big: !!def.big,
               cd: 0,
             };
-            e.fireAt = def.fire * (0.85 + random() * 0.3);
+            e.fireAt = enemyFireGap(state, def) * (0.85 + random() * 0.3);
           }
         }
       }
@@ -2089,6 +2166,8 @@ module.exports = {
   spawnWave: spawnWave,
   pickSpecial: pickSpecial,
   specialChance: specialChance,
+  specialAlive: specialAlive,
+  enemyFireGap: enemyFireGap,
   splitOnDeath: splitOnDeath,
   spawnRock: spawnRock,
   spawnRockWave: spawnRockWave,

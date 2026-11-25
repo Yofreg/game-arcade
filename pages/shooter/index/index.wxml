@@ -83,7 +83,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">7</text>
-      <text class="rule-t">敌机 1~7 级 + 盾机 / 裂机 / 陨机；特殊敌机不掉道具，逃走扣分</text>
+      <text class="rule-t">1~7 级敌机 + 盾/裂/陨/命/血 5 种特殊机；不掉道具，逃走扣分</text>
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
