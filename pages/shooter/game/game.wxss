@@ -261,6 +261,12 @@
   color: #ddd6fe;
 }
 
+/* 当前环境：暖金色，和难度 / 战机两个徽标分开 */
+.sc .tag-env {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+}
+
 /* 护甲格：亮着的用冰蓝，掉了的留个空槽 */
 .hp-row {
   display: flex;
@@ -365,6 +371,34 @@
   background: linear-gradient(180deg, rgba(30, 41, 74, 0.95), rgba(20, 27, 48, 0.95));
 }
 
+/* 强化弹窗里的「环境变化」小条 */
+.rw-env {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 9px;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-radius: 9px;
+  background: rgba(69, 39, 4, 0.45);
+}
+
+.rw-env-k {
+  flex: 0 0 auto;
+  color: #fcd34d;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+}
+
+.rw-env-v {
+  flex: 1;
+  color: #fde68a;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
 .rw-hover {
   border-color: rgba(103, 232, 249, 0.8);
   background: rgba(34, 211, 238, 0.16);
@@ -396,12 +430,18 @@
 
 /* 属性面板：三块数值 + 一栏强化筹码 */
 .dlg-info {
+  display: flex;
   width: 306px;
+  max-height: 88vh;
+  flex-direction: column;
   padding: 14px 14px 12px;
 }
 
 .info-body {
+  flex: 1 1 auto;
+  min-height: 0;
   margin-top: 8px;
+  overflow-y: auto;
 }
 
 .info-sec {
@@ -535,4 +575,11 @@
 
 .game-narrow .info-row {
   padding: 2px 0;
+}
+
+/* 320 窄屏：三个标签（难度 / 战机 / 环境）和右边三项数据挤一行，标签收一点 */
+.game-narrow .tag {
+  margin-right: 5px;
+  padding: 3px 7px;
+  font-size: 9.5px;
 }

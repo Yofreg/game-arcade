@@ -110,6 +110,9 @@ Page({
     rewardOpen: false,
     rewards: [],
     blastText: '',
+    envName: '',
+    envDesc: '',
+    envText: '',
     infoOpen: false,
     info: null,
     wave: 1,
@@ -354,6 +357,9 @@ Page({
       rewardOpen: false,
       rewards: [],
       blastText: '',
+      envName: '',
+      envDesc: '',
+      envText: '',
       infoOpen: false,
       info: null,
     });
@@ -440,6 +446,16 @@ Page({
         const text = '清弹 ' + ev.cleared + ' · 全体 -' + ev.dmg;
         this.setData({ blastText: text });
         this.flash('全屏清扫 · -' + ev.dmg, 2400);
+      } else if (ev.type === 'env') {
+        // 环境变化：写进顶栏标签，同时把说明挂到强化弹窗里
+        const name = ev.name || '';
+        const desc = ev.desc || '';
+        this.setData({
+          envName: name,
+          envDesc: desc,
+          envText: name ? name + ' · ' + desc : '',
+        });
+        if (name) this.flash('环境 · ' + name, 2600);
       } else if (ev.type === 'ult') {
         this.setData({ ultLeft: (ev.ms / 1000).toFixed(1), ultOn: true, ultCharges: ev.charges });
         this.flash('大招 · ' + ev.name + ' · ' + ev.ms / 1000 + ' 秒', 1600);
@@ -633,7 +649,7 @@ Page({
         continue;
       }
       // D 的扇弹：短圆弹。正中两条只隔 9px，画长条会粘成一根
-      if (b.orb) {
+      if (b.orb || b.style === 'orb') {
         this.drawSpreadBullet(ctx, b, t);
         continue;
       }
@@ -651,6 +667,20 @@ Page({
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r * 0.45, 0, Math.PI * 2);
         ctx.fill();
+        continue;
+      }
+      // 第七版：四架主机各一套弹型，光看弹幕就能认出是谁
+      const style = b.style || fdef.mainStyle;
+      if (style === 'lance') {
+        this.drawLanceBullet(ctx, b, t, fdef);
+        continue;
+      }
+      if (style === 'slab') {
+        this.drawSlabBullet(ctx, b, t, fdef);
+        continue;
+      }
+      if (style === 'needle') {
+        this.drawNeedleBullet(ctx, b, t, fdef);
         continue;
       }
       ctx.save();
@@ -716,7 +746,7 @@ Page({
       ctx.fillStyle = 'rgba(186, 240, 255, 0.94)';
       ctx.font = '600 13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(this.flashText, W / 2, boss ? 46 : 30);
+      ctx.fillText(this.flashText, W / 2, boss ? 46 : 30, W - 12);
     }
 
     // 受击红边：中间透、四周红，一眼就知道刚挨了一下
@@ -767,6 +797,115 @@ Page({
     ctx.beginPath();
     ctx.arc(0, -0.4, b.ult ? 1.9 : 1.3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  },
+
+  // A 疾风：细光针。又细又短，一串打出去像缝纫机
+  drawNeedleBullet(ctx, b, t, fdef) {
+    const col = b.color || (fdef && fdef.mainColor) || '#67e8f9';
+    const soft = b.soft || (fdef && fdef.mainSoft) || 'rgba(103, 232, 249, 0.42)';
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+    // 尾迹：短短的
+    ctx.fillStyle = soft;
+    ctx.fillRect(-1.4, -6, 2.8, 10);
+    // 针身：前尖后窄的细菱形
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(0, -9.4);
+    ctx.lineTo(1.25, -3.2);
+    ctx.lineTo(0.8, 4);
+    ctx.lineTo(-0.8, 4);
+    ctx.lineTo(-1.25, -3.2);
+    ctx.closePath();
+    ctx.fill();
+    // 一丝白芯
+    ctx.fillStyle = '#f0fdff';
+    ctx.fillRect(-0.45, -6.4, 0.9, 8);
+    if (b.ult) {
+      // 超载：针身外面罩一层白光，密度翻倍的感觉
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.fillRect(-2.2, -12, 4.4, 18);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-0.7, -8.4, 1.4, 11);
+    }
+    ctx.restore();
+  },
+
+  // B 冷锋：长枪刃。最长的一条，带侧翼刻度，一眼看出是穿透弹
+  drawLanceBullet(ctx, b, t, fdef) {
+    const col = b.color || (fdef && fdef.mainColor) || '#ede9fe';
+    const soft = b.soft || (fdef && fdef.mainSoft) || 'rgba(196, 181, 253, 0.55)';
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+    // 长光柱
+    ctx.fillStyle = soft;
+    ctx.fillRect(-1.9, -12, 3.8, 22);
+    // 刃身：细长的六边梭形
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(1.5, -7);
+    ctx.lineTo(1.1, 8);
+    ctx.lineTo(-1.1, 8);
+    ctx.lineTo(-1.5, -7);
+    ctx.closePath();
+    ctx.fill();
+    // 尖端白点 + 一道中线
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(1.1, -10.5);
+    ctx.lineTo(-1.1, -10.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillRect(-0.4, -9, 0.8, 15);
+    // 两侧稳定翼：穿透弹的辨识点
+    ctx.fillStyle = 'rgba(237, 233, 254, 0.8)';
+    ctx.fillRect(-3.2, -3.4, 1.7, 1.2);
+    ctx.fillRect(1.5, -3.4, 1.7, 1.2);
+    ctx.fillRect(-2.6, 2.2, 1.3, 1);
+    ctx.fillRect(1.3, 2.2, 1.3, 1);
+    if (b.ult) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.fillRect(-2.8, -18, 5.6, 30);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-0.7, -12, 1.4, 20);
+    }
+    ctx.restore();
+  },
+
+  // C 磐石：钝头厚弹。短、宽、圆头，还带一圈护环——和 A/B 的细长完全两种手感
+  drawSlabBullet(ctx, b, t, fdef) {
+    const col = b.color || (fdef && fdef.mainColor) || '#6ee7b7';
+    const soft = b.soft || (fdef && fdef.mainSoft) || 'rgba(110, 231, 183, 0.42)';
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+    // 外光
+    ctx.fillStyle = soft;
+    ctx.fillRect(-3.3, -6.4, 6.6, 12.4);
+    // 弹体：圆头厚块
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(-2.8, 5);
+    ctx.lineTo(-2.8, -2.6);
+    ctx.quadraticCurveTo(-2.8, -5.6, 0, -5.6);
+    ctx.quadraticCurveTo(2.8, -5.6, 2.8, -2.6);
+    ctx.lineTo(2.8, 5);
+    ctx.closePath();
+    ctx.fill();
+    // 腰线护环
+    ctx.fillStyle = 'rgba(6, 78, 59, 0.5)';
+    ctx.fillRect(-2.8, 1, 5.6, 1.5);
+    // 白芯
+    ctx.fillStyle = '#ecfdf5';
+    ctx.fillRect(-0.95, -3.6, 1.9, 5.2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.fillRect(-2, -5.2, 4, 1);
     ctx.restore();
   },
 
@@ -1773,38 +1912,47 @@ Page({
     const d = Shooter.statsOf(st);
     if (!d) return null;
     const sec = this.secText;
+    const blocks = [];
+    // 当前环境（第一架 BOSS 之前没有）
+    if (d.env) {
+      blocks.push({
+        title: '环境 · ' + d.env.name,
+        rows: [{ k: '效果', v: d.env.desc }],
+      });
+    }
+    blocks.push(
+      {
+        title: '主机火力',
+        rows: [
+          { k: '等级', v: 'Lv ' + d.mainLv + ' / 7' },
+          { k: '射速', v: sec(d.mainRate) + 's / 发' },
+          { k: '单发伤害', v: String(d.mainDmg) },
+          { k: '弹道', v: d.lanes + ' 条' + (d.gap ? ' · 间隔 ' + d.gap + 'px' : ' · 角度铺开') },
+          { k: '特性', v: d.pierce ? '穿透（每架只吃一次）' : d.eat ? '吃小型敌弹' : '常规' },
+        ],
+      },
+      {
+        title: '僚机 · ' + d.wingName,
+        rows: [
+          { k: '等级', v: 'Lv ' + d.wingLv + ' / 4' },
+          { k: '间隔', v: sec(d.wingMs) + 's / 轮' },
+          { k: '单发伤害', v: String(d.wingDmg) },
+          { k: '一轮', v: d.wingCount + ' 发' },
+        ],
+      },
+      {
+        title: '大招 · ' + d.ultName,
+        rows: [
+          { k: '存量', v: d.ultCharges + ' / ' + d.ultMax },
+          { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
+          { k: '持续', v: d.ultMs / 1000 + ' 秒' },
+        ],
+      }
+    );
     return {
       fighter: d.fighter + ' · ' + d.fighterName,
       role: d.role,
-      blocks: [
-        {
-          title: '主机火力',
-          rows: [
-            { k: '等级', v: 'Lv ' + d.mainLv + ' / 7' },
-            { k: '射速', v: sec(d.mainRate) + 's / 发' },
-            { k: '单发伤害', v: String(d.mainDmg) },
-            { k: '弹道', v: d.lanes + ' 条' + (d.gap ? ' · 间隔 ' + d.gap + 'px' : ' · 角度铺开') },
-            { k: '特性', v: d.pierce ? '穿透（每架只吃一次）' : d.eat ? '吃小型敌弹' : '常规' },
-          ],
-        },
-        {
-          title: '僚机 · ' + d.wingName,
-          rows: [
-            { k: '等级', v: 'Lv ' + d.wingLv + ' / 4' },
-            { k: '间隔', v: sec(d.wingMs) + 's / 轮' },
-            { k: '单发伤害', v: String(d.wingDmg) },
-            { k: '一轮', v: d.wingCount + ' 发' },
-          ],
-        },
-        {
-          title: '大招 · ' + d.ultName,
-          rows: [
-            { k: '存量', v: d.ultCharges + ' / ' + d.ultMax },
-            { k: '充能', v: '每 ' + d.ultNeed + ' 杀 1 个' },
-            { k: '持续', v: d.ultMs / 1000 + ' 秒' },
-          ],
-        },
-      ],
+      blocks: blocks,
       bonus: d.bonus,
     };
   },

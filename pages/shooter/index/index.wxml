@@ -89,6 +89,10 @@
       <text class="rule-k">8</text>
       <text class="rule-t">每 4 分钟 BOSS，15000 血起、每架 +5000；首杀必掉 P，一架最多 1 火力 + 1 技能</text>
     </view>
+    <view class="rule">
+      <text class="rule-k">9</text>
+      <text class="rule-t">每杀 BOSS 换环境：陨石雨 / 大草原 / 冰与雪 / 干沙漠</text>
+    </view>
   </view>
 
   <view class="actions">

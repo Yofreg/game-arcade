@@ -15,6 +15,12 @@
 // 主机 1~7 级、僚机 1~4 级，开局都是 1 级。1 级就有 2 条弹道，每升一级 +1 条，7 级共 8 条
 // （D 按角度表走，1 级是垂直错开 9px 的两条，3/5/7 级正中两条也错开 9px）。
 //
+// 第七版：四架主机的子弹各有一套画法（FIGHTERS[].mainStyle）——
+//   A 细光针 / B 长枪刃 / C 钝头厚弹 / D 短尾圆弹，光看弹幕就能认出是谁在打。
+// 另外每击落一架 BOSS，下一阶段随机换一种环境（ENV_TABLE，不会连着重复）：
+//   陨石雨 碎的陨石裂成小一级、大草原 普通/特殊敌机 +100 血、
+//   冰与雪 普通敌机掉率 -2 个百分点、干沙漠 大招充能减半。
+//
 // 大招（第三版新增）：见 ULT_TABLE，每击落 N 架敌机攒 1 个，最多存 max 个，
 // 右下角按钮释放（点战场右下角那块圆钮 = 点按钮，见 pages/shooter/game）。
 // A 超载、B 歼星巨炮、C 铁壁、D 弹雨。
@@ -139,6 +145,7 @@ const FIGHTERS = {
     span: 17,
     shape: 'arrow',
     main: { rate: 250, gap: 6, pierce: false, eat: false, spread: false },
+    mainStyle: 'needle', // 细光针：快、短、亮
     mainColor: '#67e8f9',
     mainSoft: 'rgba(103, 232, 249, 0.42)',
     mainLabel: '0.25s/发 · 8 条 6px',
@@ -157,6 +164,7 @@ const FIGHTERS = {
     span: 20,
     shape: 'lance',
     main: { rate: 300, gap: 7, pierce: true, eat: false, spread: false },
+    mainStyle: 'lance', // 长枪刃：最长的一条，穿透感
     mainColor: '#ede9fe',
     mainSoft: 'rgba(196, 181, 253, 0.55)',
     mainLabel: '0.3s/发 · 8 条 7px · 穿透',
@@ -175,6 +183,7 @@ const FIGHTERS = {
     span: 22,
     shape: 'shield',
     main: { rate: 300, gap: 8, pierce: false, eat: true, spread: false },
+    mainStyle: 'slab', // 钝头厚弹：短、宽、有护圈
     mainColor: '#6ee7b7',
     mainSoft: 'rgba(110, 231, 183, 0.42)',
     mainLabel: '0.3s/发 · 8 条 8px · 吃弹',
@@ -193,6 +202,7 @@ const FIGHTERS = {
     span: 19,
     shape: 'swept',
     main: { rate: 250, gap: 0, pierce: false, eat: false, spread: true },
+    mainStyle: 'orb', // 短尾圆弹：正中两条只隔 9px
     mainColor: '#fdba74',
     mainSoft: 'rgba(253, 186, 116, 0.42)',
     mainLabel: '0.25s/发 · 8 条 · 角度铺开',
@@ -258,6 +268,44 @@ const REWARDS = {
     { id: 'd_shot', name: '散弹 -0.1 秒', desc: '僚机大散弹间隔 -0.1 秒', tag: '裂空', max: 3 },
   ],
 };
+
+// ---------- 环境（第七版）----------
+// 每击落一架 BOSS，下一阶段随机换一种环境（不会连着两轮同一种），一直持续到下一架 BOSS 倒下。
+// 第一架 BOSS 之前是「无环境」。
+const ENV_TABLE = {
+  meteor: {
+    key: 'meteor',
+    name: '陨石雨',
+    short: '陨',
+    desc: '陨石被击碎时裂出小一级的陨石，最小块不会',
+    rockSplit: true,
+  },
+  prairie: {
+    key: 'prairie',
+    name: '大草原',
+    short: '原',
+    desc: '普通敌机与特殊敌机生命 +100（含已在场的）',
+    hpBonus: 100,
+  },
+  ice: {
+    key: 'ice',
+    name: '冰与雪',
+    short: '冰',
+    desc: '普通敌机所有道具掉落概率 -2%（10% 变 8%）',
+    dropCut: 0.02,
+  },
+  desert: {
+    key: 'desert',
+    name: '干沙漠',
+    short: '沙',
+    desc: '大招充能减半：击落一架只算半架',
+    ultScale: 0.5,
+  },
+};
+const ENV_ORDER = ['meteor', 'prairie', 'ice', 'desert'];
+
+// 陨石雨：碎的这块裂成小一级（cluster → big → small，最小块不再裂）
+const ROCK_DOWN = { cluster: 'big', big: 'small' };
 
 const WAVE_MS = 25000; // 每 25 秒抬一档难度
 const BOSS_EVERY_MS = 240000; // 每 4 分钟来一架 Boss
@@ -441,7 +489,7 @@ const SPECIAL_TYPES = {
     hp: 400,
     w: 30,
     h: 28,
-    score: 100,
+    score: 150, // 第七版：100 → 150
     speed: 30,
     sway: 12,
     fire: 0,
@@ -566,6 +614,67 @@ function bossFireMs(bossKills) {
   return Math.max(BOSS_FIRE_MIN, BOSS_FIRE_MS - BOSS_FIRE_STEP * Math.max(0, bossKills || 0));
 }
 
+// ---------- 环境 ----------
+
+function envOf(state) {
+  if (!state || !state.env) return null;
+  return ENV_TABLE[state.env] || null;
+}
+
+// 大草原：新刷出来的普通 / 特殊敌机多 100 血（BOSS 与陨石不算）
+function envHpBonus(state) {
+  const env = envOf(state);
+  return env && env.hpBonus ? env.hpBonus : 0;
+}
+
+// 冰与雪：普通敌机的道具概率整体 -2 个百分点
+function envDropCut(state) {
+  const env = envOf(state);
+  return env && env.dropCut ? env.dropCut : 0;
+}
+
+// 干沙漠：每次击落只算半架（充能速度减半）
+function envUltScale(state) {
+  const env = envOf(state);
+  return env && env.ultScale ? env.ultScale : 1;
+}
+
+// 随机抽下一种环境：不能和当前这种重复（只有一种可选时除外）
+function pickEnv(state, random) {
+  const rnd = typeof random === 'function' ? random : (state && state.rng) || Math.random;
+  const cur = state && state.env;
+  const pool = ENV_ORDER.filter(function (k) {
+    return k !== cur;
+  });
+  const list = pool.length ? pool : ENV_ORDER.slice();
+  const i = clamp(Math.floor(rnd() * list.length), 0, list.length - 1);
+  return list[i];
+}
+
+// 切到某种环境。大草原会顺手把已经在场的普通 / 特殊敌机也加厚 100 血
+function setEnv(state, key, events) {
+  const def = ENV_TABLE[key] || null;
+  const prev = state.env || '';
+  state.env = def ? def.key : '';
+  state.envCount = (state.envCount || 0) + 1;
+  if (def && def.hpBonus) {
+    for (let i = 0; i < state.enemies.length; i++) {
+      const e = state.enemies[i];
+      if (e.boss || e.rock) continue;
+      e.maxHp += def.hpBonus;
+      e.hp = Math.min(e.maxHp, e.hp + def.hpBonus);
+    }
+  }
+  (events || []).push({
+    type: 'env',
+    key: state.env,
+    name: def ? def.name : '',
+    desc: def ? def.desc : '',
+    prev: prev,
+  });
+  return def;
+}
+
 // 主机这一级的弹道表：D 走角度表，其余按 gap 均匀排开（偶数条也居中对称）
 function mainPattern(fighterKey, lv) {
   const f = fighterOf(fighterKey);
@@ -632,6 +741,9 @@ function newGame(mode, width, rng, height, fighter) {
     time: 0,
     wave: 1,
     nextWaveAt: WAVE_MS / 1000,
+    // 环境：第一架 BOSS 之前是空的，之后每打掉一架换一种
+    env: '',
+    envCount: 0,
     ship: {
       x: W / 2,
       // 屏幕越高，飞船就贴在离底 50 的位置
@@ -787,14 +899,16 @@ function useUlt(state) {
 }
 
 // 击落一架敌机累加充能（陨石不算）
+// 干沙漠环境下每次只加半格，等于攒大招要击落双倍的敌机
 function addUltKill(state, events) {
   const t = ultOf(state);
   const max = t.max;
   if (state.ultCharges >= max) return;
   const need = ultNeed(state);
-  state.ultKills += 1;
+  const step = envUltScale(state);
+  state.ultKills = Math.round((state.ultKills + step) * 100) / 100;
   while (state.ultKills >= need && state.ultCharges < max) {
-    state.ultKills -= need;
+    state.ultKills = Math.round((state.ultKills - need) * 100) / 100;
     state.ultCharges += 1;
     (events || []).push({ type: 'ultCharge', charges: state.ultCharges, max: max });
   }
@@ -872,6 +986,7 @@ function shoot(state) {
       big: false,
       ult: ult,
       orb: !!f.main.spread, // D 走扇弹，弹丸画成短圆弹（长条会糊成一条）
+      style: f.mainStyle || 'needle', // A 光针 / B 长枪刃 / C 钝头厚弹 / D 圆弹
       color: f.mainColor,
       soft: f.mainSoft,
       hit: null,
@@ -1238,6 +1353,7 @@ function statsOf(state) {
   const pat = mainPattern(state.fighter, lv);
   const w = wingDef(s.wing);
   const ult = ultOf(state);
+  const env = envOf(state);
   const bonus = [];
   const taken = up.taken || {};
   Object.keys(taken).forEach(function (id) {
@@ -1265,7 +1381,12 @@ function statsOf(state) {
     ultCharges: state.ultCharges || 0,
     ultMax: ult.max,
     ultNeed: ultNeed(state),
+    // 干沙漠下「攒一个要几架」实际翻倍，面板要按真实值显示
+    ultNeedShown: Math.round(ultNeed(state) / envUltScale(state)),
     ultMs: ultDurMs(state),
+    env: env ? { key: env.key, name: env.name, desc: env.desc } : null,
+    envName: env ? env.name : '',
+    envDesc: env ? env.desc : '',
     bonus: bonus,
   };
 }
@@ -1275,6 +1396,8 @@ function statsOf(state) {
 function spawnEnemy(state, type, x) {
   const def = ENEMY_TYPES[type] || ENEMY_TYPES[1];
   const random = state.rng;
+  // 大草原：普通机与特殊机多 100 血（BOSS 不算）
+  const bonus = def.boss ? 0 : envHpBonus(state);
   const e = {
     id: state.nextId++,
     type: def.key,
@@ -1287,8 +1410,8 @@ function spawnEnemy(state, type, x) {
     y: -def.h / 2 - 8,
     w: def.w,
     h: def.h,
-    hp: def.hp,
-    maxHp: def.hp,
+    hp: def.hp + bonus,
+    maxHp: def.hp + bonus,
     score: def.score,
     vy: def.speed * state.mul,
     sway: def.sway,
@@ -1356,10 +1479,11 @@ function spawnRock(state, kind, atX, atY) {
   return e;
 }
 
-// 特殊敌机的出现概率：第 2 波起才有，越往后越常见（最高 34%）
+// 特殊敌机的出现概率：第 2 波起才有，越往后越常见（最高 30%）
+// 第七版整体压了一档：起步 6%、每波 +3.2%，封顶 30%
 function specialChance(state) {
   if (!state || state.wave < 2) return 0;
-  return Math.min(0.34, 0.1 + state.wave * 0.04);
+  return Math.min(0.3, 0.06 + state.wave * 0.032);
 }
 
 // 场上还有没有某一类特殊敌机（命机 / 血机的光环只认「有没有」，多架不叠加）
@@ -1504,11 +1628,14 @@ function dropAt(state, x, y, kind) {
 }
 
 // 一类道具按表里的顺序逐个判定，命中一个就停（所以每类最多掉一个）
+// 冰与雪环境下每条概率都减 2 个百分点（最低到 0，不会变成必掉）
 function rollClass(state, list, cap) {
   if (!list || !list.length) return null;
   if (cap <= 0) return null;
+  const cut = envDropCut(state);
   for (let i = 0; i < list.length; i++) {
-    if (state.rng() < list[i][1]) return list[i][0];
+    const p = Math.max(0, list[i][1] - cut);
+    if (state.rng() < p) return list[i][0];
   }
   return null;
 }
@@ -1673,6 +1800,14 @@ function damageEnemy(state, e, amount, events) {
     state.kills += 1;
     explode(state, e.x, e.y, 'rgba(203, 213, 225,', 18);
     events.push({ type: 'kill', kind: 'rock', score: e.score, rock: e.kind });
+    // 陨石雨环境：碎掉的这块裂成小一级的陨石（最小块不再裂）
+    if (envOf(state) && envOf(state).rockSplit) {
+      const down = ROCK_DOWN[e.kind];
+      if (down) {
+        const kid = spawnRock(state, down, e.x, e.y);
+        events.push({ type: 'rockSplit', kind: down, id: kid.id });
+      }
+    }
     return true;
   }
   const def = ENEMY_TYPES[e.boss ? 'boss' : e.type] || ENEMY_TYPES[1];
@@ -1687,6 +1822,8 @@ function damageEnemy(state, e, amount, events) {
     state.bossWarned = false; // 下一架的 15 秒预警重新计时
     events.push({ type: 'bossKill', score: def.score, nextHp: state.nextBossHp });
     explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
+    // 第七版：下一阶段换一种环境（不会和这一轮重复）
+    setEnv(state, pickEnv(state, state.rng), events);
     // 击落即反馈：这一帧末尾补一次「S 级」清屏（清敌弹 + 全场伤害）
     state.bossBlastPending = true;
     // 打完 BOSS 弹一次强化三选一，主循环会停住等选择
@@ -2097,6 +2234,9 @@ module.exports = {
   ULT_TABLE: ULT_TABLE,
   REWARDS: REWARDS,
   REWARD_INDEX: REWARD_INDEX,
+  ENV_TABLE: ENV_TABLE,
+  ENV_ORDER: ENV_ORDER,
+  ROCK_DOWN: ROCK_DOWN,
   BOMB_DMG: BOMB_DMG,
   FULL_SCORE: FULL_SCORE,
   FIGHTERS: FIGHTERS,
@@ -2128,6 +2268,12 @@ module.exports = {
   wingDef: wingDef,
   bossHpFor: bossHpFor,
   bossFireMs: bossFireMs,
+  envOf: envOf,
+  envHpBonus: envHpBonus,
+  envDropCut: envDropCut,
+  envUltScale: envUltScale,
+  pickEnv: pickEnv,
+  setEnv: setEnv,
   mainPattern: mainPattern,
   levelWeights: levelWeights,
   pickLevel: pickLevel,
