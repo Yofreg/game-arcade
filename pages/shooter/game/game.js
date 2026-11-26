@@ -5,6 +5,45 @@ const Safe = require('../../../utils/safe.js');
 const STORAGE_BEST = 'shooter_best_v1';
 const GAME = 'shooter';
 
+// 第九版：每种环境一套天色（底色 + 顶部光晕 + 底部地气），背景一眼能分出来
+const ENV_SKY = {
+  space: {
+    base: '#05070e',
+    top: 'rgba(56, 189, 248, 0.18)',
+    mid: 'rgba(99, 102, 241, 0.08)',
+    fade: 'rgba(5, 7, 14, 0)',
+    bottom: '',
+  },
+  meteor: {
+    base: '#160a0a',
+    top: 'rgba(248, 113, 113, 0.20)',
+    mid: 'rgba(127, 29, 29, 0.16)',
+    fade: 'rgba(22, 10, 10, 0)',
+    bottom: 'rgba(154, 52, 18, 0.16)',
+  },
+  prairie: {
+    base: '#04140d',
+    top: 'rgba(74, 222, 128, 0.12)',
+    mid: 'rgba(16, 185, 129, 0.07)',
+    fade: 'rgba(4, 20, 13, 0)',
+    bottom: 'rgba(16, 185, 129, 0.18)',
+  },
+  ice: {
+    base: '#061425',
+    top: 'rgba(125, 211, 252, 0.20)',
+    mid: 'rgba(59, 130, 246, 0.08)',
+    fade: 'rgba(6, 20, 37, 0)',
+    bottom: 'rgba(56, 189, 248, 0.08)',
+  },
+  desert: {
+    base: '#140c05',
+    top: 'rgba(251, 146, 60, 0.12)',
+    mid: 'rgba(180, 83, 9, 0.10)',
+    fade: 'rgba(20, 12, 5, 0)',
+    bottom: 'rgba(234, 88, 12, 0.14)',
+  },
+};
+
 // 手指比飞船低一点，别把机体挡住
 const FINGER_LIFT = 18;
 
@@ -603,19 +642,8 @@ Page({
     const H = s.H;
     const t = s.time;
 
-    // 底色 + 顶部星云
-    ctx.fillStyle = '#05070e';
-    ctx.fillRect(-24, -24, W + 48, H + 48);
-    const neb = ctx.createRadialGradient(W * 0.5, -30, 8, W * 0.5, -30, H * 1.05);
-    neb.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
-    neb.addColorStop(0.45, 'rgba(99, 102, 241, 0.08)');
-    neb.addColorStop(1, 'rgba(5, 7, 14, 0)');
-    ctx.fillStyle = neb;
-    ctx.fillRect(0, 0, W, H);
-
-    // 星野：两层不同速度
-    this.drawStars(ctx, W, H, t, 0.28, 26, 0.28);
-    this.drawStars(ctx, W, H, t, 0.62, 16, 0.5);
+    // 底色 + 顶部星云（第九版：按环境换天色，见 drawBackdrop）
+    this.drawBackdrop(ctx, W, H, t, s.env);
 
     // 敌方子弹
     for (let i = 0; i < s.ebullets.length; i++) this.drawEnemyBullet(ctx, s.ebullets[i]);
@@ -757,6 +785,103 @@ Page({
       vg.addColorStop(1, 'rgba(248, 113, 113, ' + a.toFixed(2) + ')');
       ctx.fillStyle = vg;
       ctx.fillRect(-24, -24, W + 48, H + 48);
+    }
+  },
+
+  // ---------- 第九版：环境天色 ----------
+  // 一种环境一套底色 + 飘落物：陨石雨 火星上浮 / 大草原 草籽萤火 / 冰与雪 斜落雪 / 干沙漠 横吹沙粒。
+  // 全是固定伪随机的图元，不建数组，60 帧下开销可以忽略。
+  drawBackdrop(ctx, W, H, t, env) {
+    const sky = ENV_SKY[env] || ENV_SKY.space;
+    ctx.fillStyle = sky.base;
+    ctx.fillRect(-24, -24, W + 48, H + 48);
+
+    const neb = ctx.createRadialGradient(W * 0.5, -30, 8, W * 0.5, -30, H * 1.05);
+    neb.addColorStop(0, sky.top);
+    neb.addColorStop(0.45, sky.mid);
+    neb.addColorStop(1, sky.fade);
+    ctx.fillStyle = neb;
+    ctx.fillRect(0, 0, W, H);
+
+    // 底部地气：草原的青绿、沙漠的沙尘，越往下越浓
+    if (sky.bottom) {
+      const g = ctx.createLinearGradient(0, H * 0.58, 0, H);
+      g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      g.addColorStop(1, sky.bottom);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (env === 'prairie') this.drawSpores(ctx, W, H, t);
+    else if (env === 'ice') this.drawSnow(ctx, W, H, t);
+    else if (env === 'desert') this.drawSand(ctx, W, H, t);
+    else if (env === 'meteor') {
+      // 陨石雨：星星稀一点、偏红，再往上飘火星
+      this.drawStars(ctx, W, H, t, 0.16, 16, 0.18);
+      this.drawEmbers(ctx, W, H, t);
+    } else {
+      this.drawStars(ctx, W, H, t, 0.28, 26, 0.28);
+      this.drawStars(ctx, W, H, t, 0.62, 16, 0.5);
+    }
+  },
+
+  // 大草原：草籽 / 萤火，慢慢往上飘，左右有点摆动
+  drawSpores(ctx, W, H, t) {
+    for (let i = 0; i < 26; i++) {
+      const x = ((i * 61.7) % W + Math.sin(t * 0.7 + i * 1.7) * 5 + W) % W;
+      const y = H - ((i * 47.3 + t * 16) % (H + 24));
+      const a = 0.16 + ((i * 3) % 4) * 0.05;
+      ctx.fillStyle = 'rgba(134, 239, 172, ' + a.toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(x, y, i % 6 === 0 ? 1.5 : 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+
+  // 冰与雪：雪花斜着落，偶尔一颗四角冰晶闪一下
+  drawSnow(ctx, W, H, t) {
+    for (let i = 0; i < 30; i++) {
+      const y = ((i * 39.1 + t * 44) % (H + 30)) - 18;
+      const x = (i * 57.3 + y * 0.18) % W;
+      const a = 0.20 + ((i * 5) % 5) * 0.06;
+      ctx.fillStyle = 'rgba(224, 242, 254, ' + a.toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(x, y, i % 7 === 0 ? 1.8 : 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      if (i % 9 === 0) {
+        // 冰晶：一个很小的十字，慢慢明灭
+        const g = 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(t * 2 + i));
+        ctx.fillStyle = 'rgba(191, 219, 254, ' + g.toFixed(2) + ')';
+        ctx.fillRect(x - 3, y - 0.5, 6, 1);
+        ctx.fillRect(x - 0.5, y - 3, 1, 6);
+      }
+    }
+  },
+
+  // 干沙漠：沙粒被风横着吹过去，靠下的更亮一点（贴着地面）
+  drawSand(ctx, W, H, t) {
+    for (let i = 0; i < 26; i++) {
+      const y = ((i * 53.9) % H + ((t * (22 + (i % 3) * 6)) % 40)) % H;
+      const x = ((i * 71.3 + t * (52 + (i % 4) * 9)) % (W + 40)) - 20;
+      const a = 0.10 + (y / H) * 0.12 - (i % 3) * 0.02;
+      ctx.fillStyle = 'rgba(253, 186, 116, ' + a.toFixed(2) + ')';
+      ctx.fillRect(x, y, i % 4 === 0 ? 7 : 4, 1);
+    }
+  },
+
+  // 陨石雨：火星从下往上慢慢飘，带一点点余烬的拖尾
+  drawEmbers(ctx, W, H, t) {
+    for (let i = 0; i < 22; i++) {
+      const x = ((i * 67.9) % W + Math.sin(t * 1.3 + i * 2.1) * 4 + W) % W;
+      const y = H - ((i * 43.7 + t * 30) % (H + 20));
+      const a = 0.14 + ((i * 5) % 5) * 0.05;
+      ctx.fillStyle = 'rgba(251, 146, 60, ' + a.toFixed(2) + ')';
+      ctx.fillRect(x, y, 1, i % 4 === 0 ? 4 : 2);
+      if (i % 5 === 0) {
+        // 亮一点的火星头
+        ctx.fillStyle = 'rgba(254, 215, 170, ' + (a + 0.16).toFixed(2) + ')';
+        ctx.fillRect(x - 1, y + 2, 3, 1);
+      }
     }
   },
 

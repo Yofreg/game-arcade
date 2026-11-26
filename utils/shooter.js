@@ -7,7 +7,7 @@
 //   A 疾风 · 快速爆发：主机 0.25s/发，弹道间隔 6px；僚机 跟踪弹（1.5s 一轮 2/4/6/8 枚，每枚 40，左右两侧各出一半）
 //   B 冷锋 · 激光穿透：主机 0.3s/发，间隔 7px，子弹穿透敌机但每架只吃一次伤害；
 //                      僚机 激光（2s 一轮 2/3/4/5 条，每条 50/60/70/80，相隔 11px）
-//   C 磐石 · 保护：主机 0.3s/发，间隔 8px，子弹能吃掉小型敌弹（互相销毁）；
+//   C 磐石 · 保护：主机 0.25s/发，间隔 8px，子弹能吃掉小型敌弹（互相销毁）；
 //                  僚机 防爆弹（1.75s 一轮 4 枚竖直排开，间隔 15px，15/30/45/60，吃掉小型敌弹但自己不消失）
 //   D 裂空 · 范围：主机 0.25s/发，按 SPREAD_PATTERN 摆角度；
 //                  僚机 大散弹（1.2/1.0/0.8/0.6s 一轮，左右各两颗 -4°/+4°，15/20/25/30）
@@ -15,6 +15,7 @@
 // 主机 1~7 级、僚机 1~4 级，开局都是 1 级。1 级就有 2 条弹道，每升一级 +1 条，7 级共 8 条
 // （D 按角度表走，1 级是水平并排 9px 的两条，3/5/7 级正中两条也水平并排 9px）。
 //
+// 第九版：C 的主机射速提到 0.25s/发；B 的大招「歼星」持续时间 2.5 → 3 秒。
 // 第七版：四架主机的子弹各有一套画法（FIGHTERS[].mainStyle）——
 //   A 细光针 / B 长枪刃 / C 钝头厚弹 / D 短尾圆弹，光看弹幕就能认出是谁在打。
 // 另外每击落一架 BOSS，下一阶段随机换一种环境（ENV_TABLE，不会连着重复）：
@@ -182,11 +183,11 @@ const FIGHTERS = {
     accent: '#d1fae5',
     span: 22,
     shape: 'shield',
-    main: { rate: 300, gap: 8, pierce: false, eat: true, spread: false },
+    main: { rate: 250, gap: 8, pierce: false, eat: true, spread: false }, // 第九版：0.3 → 0.25
     mainStyle: 'slab', // 钝头厚弹：短、宽、有护圈
     mainColor: '#6ee7b7',
     mainSoft: 'rgba(110, 231, 183, 0.42)',
-    mainLabel: '0.3s/发 · 8 条 8px · 吃弹',
+    mainLabel: '0.25s/发 · 8 条 8px · 吃弹',
     wingLabel: '防爆弹 ×4 · 15-60',
     ultLabel: '铁壁 ×6 · 30 杀',
     wing: 'guard',
@@ -236,7 +237,7 @@ const SPREAD_PATTERN = {
 // 第四版：存量与充能全部上调（A 4/40、B 3/40、C 6/30、D 5/30）
 const ULT_TABLE = {
   A: { key: 'A', name: '超载', short: '载', max: 4, kills: 40, ms: 3000, desc: '3 秒主机 + 僚机射速 ×3' },
-  B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 2500, desc: '2.5 秒合并巨炮，1/3 屏宽 0.1s/80 伤' },
+  B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 3000, desc: '3 秒合并巨炮，1/3 屏宽 0.1s/80 伤' }, // 第九版：2.5 → 3 秒
   C: { key: 'C', name: '铁壁', short: '壁', max: 6, kills: 30, ms: 5000, desc: '5 秒护盾 + 主机僚机全穿透' },
   D: { key: 'D', name: '弹雨', short: '雨', max: 5, kills: 30, ms: 4000, desc: '4 秒全屏落雨，0.1s/20 伤' },
 };
@@ -1963,7 +1964,7 @@ function step(state, dtMs) {
   // B 的大招期间主机与僚机合并成巨炮，普通子弹全部停掉
   const beamUlt = ultActive(state) && state.fighter === 'B';
   if (!beamUlt) {
-    // 主机自动开火：射速看战机（A/D 0.25 秒，B/C 0.3 秒），A 的大招再 ×3
+    // 主机自动开火：射速看战机（A/C/D 0.25 秒，B 0.3 秒），A 的大招再 ×3
     state.fireCd -= dt;
     // 留一点容差：0.25 减若干次浮点 dt 不一定正好落到 0
     if (state.fireCd <= 1e-6) {

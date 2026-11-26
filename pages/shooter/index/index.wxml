@@ -59,7 +59,7 @@
   <view class="rules">
     <view class="rule">
       <text class="rule-k">1</text>
-      <text class="rule-t">全屏拖动自动开火；单发 10 伤，A/D 0.25s、B/C 0.3s</text>
+      <text class="rule-t">全屏拖动自动开火；单发 10 伤，仅 B 为 0.3s、其余 0.25s</text>
     </view>
     <view class="rule">
       <text class="rule-k">2</text>
