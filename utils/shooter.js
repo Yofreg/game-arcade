@@ -16,8 +16,8 @@
 // （D 按角度表走，1 级是水平并排 9px 的两条，3/5/7 级正中两条也水平并排 9px）。
 //
 // 第十版：A 单发 12 伤、大招 6 存 30 杀且开启时全屏清弹；C 防爆弹 20/40/60/80、间隔 17px、
-//   大招上限 5；D 大招 4 存 35 杀；A/B 的「充能 -5 架」换成跟踪弹 +10 伤 / 激光 +0.5 秒；
-//   每第 3 架 BOSS 的强化可以连选 2 张。
+//   大招上限 5；D 大招 4 存 35 杀；A/B 的「充能 -5 架」换成跟踪弹 +10 伤 / 歼星 +0.5 秒；
+//   每第 3 架 BOSS 的强化可以连选 2 张；大招按钮上沿加充能进度条。
 // 第九版：C 的主机射速提到 0.25s/发；B 的大招「歼星」持续时间 2.5 → 3 秒。
 // 第七版：四架主机的子弹各有一套画法（FIGHTERS[].mainStyle）——
 //   A 细光针 / B 长枪刃 / C 钝头厚弹 / D 短尾圆弹，光看弹幕就能认出是谁在打。
@@ -107,7 +107,7 @@ const WINGS = {
     n: { 1: 2, 2: 3, 3: 4, 4: 5 },
     dmg: { 1: 50, 2: 60, 3: 70, 4: 80 },
     gap: 11, // 光柱相隔 11px
-    life: 0.24, // 光柱亮多久（强化卡「激光 +0.5 秒」往上加）
+    life: 0.24, // 光柱亮多久（固定值，强化卡不碰这里）
   },
   guard: {
     key: 'guard',
@@ -263,7 +263,7 @@ const REWARDS = {
   B: [
     { id: 'b_beam', name: '巨炮 +20 伤', desc: '歼星每 0.1 秒伤害 +20', tag: '冷锋' },
     { id: 'b_laser', name: '激光 -0.5 秒', desc: '僚机激光间隔 -0.5 秒', tag: '冷锋', max: 2 },
-    { id: 'b_beamLife', name: '激光 +0.5 秒', desc: '光柱多留 0.5 秒，新飞进来的敌机也吃伤害', tag: '冷锋', max: 3 }, // 第十版：替掉充能 -5 架
+    { id: 'b_ultDur', name: '歼星 +0.5 秒', desc: '大招持续 +0.5 秒，3 秒起最长可到 4.5 秒', tag: '冷锋', max: 3 }, // 第十版修订：加的是大招时长，不是激光光柱
   ],
   C: [
     { id: 'c_dur', name: '大招 +1 秒', desc: '铁壁持续 5 秒起，每选一次 +1 秒', tag: '磐石' },
@@ -798,7 +798,6 @@ function newGame(mode, width, rng, height, fighter) {
       ultKills: 0,
       wingExtra: 0,
       homingDmg: 0, // 跟踪弹每枚 +多少伤
-      beamLife: 0, // 激光光柱额外持续多少毫秒
       beamDmg: 0,
       laserMs: 0,
       ultRate: 0,
@@ -869,6 +868,20 @@ function ultActive(state) {
 function ultLeft(state) {
   if (!ultActive(state)) return 0;
   return state.ultUntil - state.time;
+}
+
+// 大招按钮上的能量条：pct 是 0~1 的进度，mode 区分三种画法
+// charge = 这一格攒了多少；full = 存量已满；active = 正在放大招（走剩余时间）
+function ultProgress(state) {
+  if (!state) return { pct: 0, mode: 'charge' };
+  if (ultActive(state)) {
+    const total = ultDurMs(state) / 1000;
+    return { pct: total > 0 ? clamp(ultLeft(state) / total, 0, 1) : 0, mode: 'active' };
+  }
+  if ((state.ultCharges || 0) >= ultMax(state)) return { pct: 1, mode: 'full' };
+  const need = ultNeed(state);
+  const got = Math.max(0, state.ultKills || 0);
+  return { pct: need > 0 ? clamp(got / need, 0, 1) : 0, mode: 'charge' };
 }
 
 // A 的大招：主机、僚机射速都翻 3 倍；强化卡还能把主机射速再压一点
@@ -1172,8 +1185,7 @@ function fireLaser(state, lv, events) {
   const offs = laserOffsets(lv);
   const dmg = wingDamage('laser', lv);
   const y0 = s.y - s.h / 2;
-  // 第十版：强化卡「激光 +0.5 秒」让光柱多留一会儿
-  const life = (w.life + (state.up.beamLife || 0) / 1000);
+  const life = w.life;
   for (let i = 0; i < offs.length; i++) {
     const x = clamp(s.x + offs[i], 6, state.W - 6);
     const hit = {};
@@ -1760,10 +1772,10 @@ function applyReward(state, id) {
   else if (id === 'u_shield') up.shieldMs += 1000;
   else if (id === 'u_bomb') up.bombDmg += 100;
   else if (id === 'a_dur' || id === 'c_dur' || id === 'd_dur') up.ultDur += 1;
+  else if (id === 'b_ultDur') up.ultDur += 0.5;
   else if (id === 'a_kills' || id === 'b_kills') up.ultKills += 5;
   else if (id === 'a_wing') up.wingExtra += 2;
   else if (id === 'a_homing') up.homingDmg += 10;
-  else if (id === 'b_beamLife') up.beamLife += 500;
   else if (id === 'b_beam') up.beamDmg += 20;
   else if (id === 'b_laser') up.laserMs += 500;
   else if (id === 'c_rate') up.ultRate += 1;
@@ -2344,6 +2356,7 @@ module.exports = {
   ultDurMs: ultDurMs,
   ultActive: ultActive,
   ultLeft: ultLeft,
+  ultProgress: ultProgress,
   ultPierce: ultPierce,
   useUlt: useUlt,
   addUltKill: addUltKill,

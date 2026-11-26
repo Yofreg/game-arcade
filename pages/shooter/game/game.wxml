@@ -46,12 +46,18 @@
       <canvas type="2d" id="space" class="space" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
 
       <!-- 右下角大招：点一下就放；手势判定在舞台上做，按钮被画布压住也点得到 -->
-      <view
-        class="ult {{ultOn ? 'ult-on' : ''}} {{ultCharges > 0 && !ultOn ? 'ult-ready' : ''}}"
-        catchtap="useUlt"
-      >
-        <text class="ult-k">{{ultName}}</text>
-        <text class="ult-v">{{ultOn ? ultLeft : ultCharges + '/' + ultMax}}</text>
+      <view class="ult-wrap">
+        <!-- 按钮上沿的能量条：青色是这一格的充能进度，存满转白，开启中转暖色走剩余时间 -->
+        <view class="ult-bar ult-bar-{{ultMode}}">
+          <view class="ult-fill" style="width:{{ultPct}}%"></view>
+        </view>
+        <view
+          class="ult {{ultOn ? 'ult-on' : ''}} {{ultCharges > 0 && !ultOn ? 'ult-ready' : ''}}"
+          catchtap="useUlt"
+        >
+          <text class="ult-k">{{ultName}}</text>
+          <text class="ult-v">{{ultOn ? ultLeft : ultCharges + '/' + ultMax}}</text>
+        </view>
       </view>
     </view>
 

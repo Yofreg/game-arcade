@@ -51,12 +51,21 @@
   z-index: 60;
 }
 
-/* 大招按钮：战场右下角，一个拇指够得着的位置 */
-.ult {
+/* 大招按钮：战场右下角，一个拇指够得着的位置；上沿挂一条充能进度 */
+.ult-wrap {
   position: absolute;
   right: 8px;
   bottom: 8px;
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.ult {
+  position: relative;
+  z-index: 1;
   display: flex;
   box-sizing: border-box;
   width: 52px;
@@ -71,6 +80,45 @@
   box-shadow:
     inset 0 0 10px rgba(56, 189, 248, 0.12),
     0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* 能量条：底槽固定，填充宽度 = 充能百分比（大招开着时改成剩余时间） */
+.ult-bar {
+  box-sizing: border-box;
+  width: 44px;
+  height: 4px;
+  border: 1px solid rgba(120, 140, 200, 0.28);
+  border-radius: 3px;
+  background: rgba(8, 12, 24, 0.85);
+  overflow: hidden;
+}
+
+.ult-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #0284c7, #67e8f9);
+  box-shadow: 0 0 5px rgba(34, 211, 238, 0.6);
+  transition: width 0.12s linear;
+}
+
+/* 存量已满：条变白常亮，和按钮的呼吸光对上 */
+.ult-bar-full {
+  border-color: rgba(103, 232, 249, 0.7);
+}
+
+.ult-bar-full .ult-fill {
+  background: linear-gradient(90deg, #67e8f9, #ecfeff);
+  box-shadow: 0 0 7px rgba(103, 232, 249, 0.95);
+}
+
+/* 正在放：条变暖色，长度就是这个大招还剩多少 */
+.ult-bar-active {
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+.ult-bar-active .ult-fill {
+  background: linear-gradient(90deg, #f59e0b, #fde68a);
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
 }
 
 .ult-k {
@@ -533,11 +581,20 @@
   gap: 4px;
 }
 
-.game-narrow .ult {
+.game-narrow .ult-wrap {
   right: 6px;
   bottom: 6px;
+  gap: 3px;
+}
+
+.game-narrow .ult {
   width: 46px;
   height: 46px;
+}
+
+.game-narrow .ult-bar {
+  width: 40px;
+  height: 3px;
 }
 
 .game-narrow .ult-k {

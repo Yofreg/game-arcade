@@ -146,6 +146,8 @@ Page({
     ultCharges: 0,
     ultLeft: '',
     ultOn: false,
+    ultPct: 0,
+    ultMode: 'charge',
     rewardOpen: false,
     rewards: [],
     rewardPicks: 0,
@@ -395,6 +397,8 @@ Page({
       ultCharges: 0,
       ultLeft: '',
       ultOn: false,
+      ultPct: 0,
+      ultMode: 'charge',
       rewardOpen: false,
       rewards: [],
       rewardPicks: 0,
@@ -607,6 +611,15 @@ Page({
       this.lastHud.ultLeft = ultText;
       patch.ultLeft = ultText;
       patch.ultOn = ultLeft > 0;
+    }
+    // 按钮上的能量条：攒充能是青色，存满常亮，放的时候走剩余时间（暖色）
+    const prog = Shooter.ultProgress(s);
+    const pct = Math.round(prog.pct * 100);
+    if (this.lastHud.ultPct !== pct || this.lastHud.ultMode !== prog.mode) {
+      this.lastHud.ultPct = pct;
+      this.lastHud.ultMode = prog.mode;
+      patch.ultPct = pct;
+      patch.ultMode = prog.mode;
     }
     const shield = Math.ceil(Shooter.shieldLeft(s));
     if (this.lastHud.shield !== shield) {
