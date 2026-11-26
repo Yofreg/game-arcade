@@ -4,17 +4,20 @@
 // y 向下为正。不传高度时退回 300，老调用与测试都还能用。
 //
 // 战机（见图鉴 FIGHTERS，进场前选定，局内不能换）：
-//   A 疾风 · 快速爆发：主机 0.25s/发，弹道间隔 6px；僚机 跟踪弹（1.5s 一轮 2/4/6/8 枚，每枚 40，左右两侧各出一半）
+//   A 疾风 · 快速爆发：主机 0.25s/发、单发 12（其余 10），弹道间隔 6px；僚机 跟踪弹（1.5s 一轮 2/4/6/8 枚，每枚 40，左右两侧各出一半）
 //   B 冷锋 · 激光穿透：主机 0.3s/发，间隔 7px，子弹穿透敌机但每架只吃一次伤害；
 //                      僚机 激光（2s 一轮 2/3/4/5 条，每条 50/60/70/80，相隔 11px）
 //   C 磐石 · 保护：主机 0.25s/发，间隔 8px，子弹能吃掉小型敌弹（互相销毁）；
-//                  僚机 防爆弹（1.75s 一轮 4 枚竖直排开，间隔 15px，15/30/45/60，吃掉小型敌弹但自己不消失）
+//                  僚机 防爆弹（1.75s 一轮 4 枚横向排开，间隔 17px，20/40/60/80，吃掉小型敌弹但自己不消失）
 //   D 裂空 · 范围：主机 0.25s/发，按 SPREAD_PATTERN 摆角度；
 //                  僚机 大散弹（1.2/1.0/0.8/0.6s 一轮，左右各两颗 -4°/+4°，15/20/25/30）
 //
 // 主机 1~7 级、僚机 1~4 级，开局都是 1 级。1 级就有 2 条弹道，每升一级 +1 条，7 级共 8 条
 // （D 按角度表走，1 级是水平并排 9px 的两条，3/5/7 级正中两条也水平并排 9px）。
 //
+// 第十版：A 单发 12 伤、大招 6 存 30 杀且开启时全屏清弹；C 防爆弹 20/40/60/80、间隔 17px、
+//   大招上限 5；D 大招 4 存 35 杀；A/B 的「充能 -5 架」换成跟踪弹 +10 伤 / 激光 +0.5 秒；
+//   每第 3 架 BOSS 的强化可以连选 2 张。
 // 第九版：C 的主机射速提到 0.25s/发；B 的大招「歼星」持续时间 2.5 → 3 秒。
 // 第七版：四架主机的子弹各有一套画法（FIGHTERS[].mainStyle）——
 //   A 细光针 / B 长枪刃 / C 钝头厚弹 / D 短尾圆弹，光看弹幕就能认出是谁在打。
@@ -104,6 +107,7 @@ const WINGS = {
     n: { 1: 2, 2: 3, 3: 4, 4: 5 },
     dmg: { 1: 50, 2: 60, 3: 70, 4: 80 },
     gap: 11, // 光柱相隔 11px
+    life: 0.24, // 光柱亮多久（强化卡「激光 +0.5 秒」往上加）
   },
   guard: {
     key: 'guard',
@@ -113,8 +117,8 @@ const WINGS = {
     soft: 'rgba(251, 191, 36, 0.22)',
     ms: 1750, // 1.75 秒一轮
     n: 4,
-    dmg: { 1: 15, 2: 30, 3: 45, 4: 60 },
-    gap: 15, // 四枚竖直排开，间隔 15px（第五版从 11 拉开）
+    dmg: { 1: 20, 2: 40, 3: 60, 4: 80 }, // 第十版：15/30/45/60 → 20/40/60/80
+    gap: 17, // 四枚横向排开，间隔 17px（第十版从 15 拉开）
     speed: 330,
   },
   shot: {
@@ -145,13 +149,13 @@ const FIGHTERS = {
     accent: '#e0f2fe',
     span: 17,
     shape: 'arrow',
-    main: { rate: 250, gap: 6, pierce: false, eat: false, spread: false },
+    main: { rate: 250, gap: 6, pierce: false, eat: false, spread: false, dmg: 12 }, // 第十版：单发 10 → 12
     mainStyle: 'needle', // 细光针：快、短、亮
     mainColor: '#67e8f9',
     mainSoft: 'rgba(103, 232, 249, 0.42)',
-    mainLabel: '0.25s/发 · 8 条 6px',
+    mainLabel: '0.25s/发 · 8 条 6px · 12 伤',
     wingLabel: '跟踪弹 2/4/6/8 · 40/枚',
-    ultLabel: '超载 ×4 · 40 杀',
+    ultLabel: '超载 ×6 · 30 杀',
     wing: 'homing',
   },
   B: {
@@ -188,8 +192,8 @@ const FIGHTERS = {
     mainColor: '#6ee7b7',
     mainSoft: 'rgba(110, 231, 183, 0.42)',
     mainLabel: '0.25s/发 · 8 条 8px · 吃弹',
-    wingLabel: '防爆弹 ×4 · 15-60',
-    ultLabel: '铁壁 ×6 · 30 杀',
+    wingLabel: '防爆弹 ×4 · 20-80',
+    ultLabel: '铁壁 ×5 · 30 杀',
     wing: 'guard',
   },
   D: {
@@ -208,7 +212,7 @@ const FIGHTERS = {
     mainSoft: 'rgba(253, 186, 116, 0.42)',
     mainLabel: '0.25s/发 · 8 条 · 角度铺开',
     wingLabel: '大散弹 4 颗 · 15/20/25/30',
-    ultLabel: '弹雨 ×5 · 30 杀',
+    ultLabel: '弹雨 ×4 · 35 杀',
     wing: 'shot',
   },
 };
@@ -236,10 +240,10 @@ const SPREAD_PATTERN = {
 // kills：攒一个要击落几架敌机；max：最多存几个；ms：持续时间
 // 第四版：存量与充能全部上调（A 4/40、B 3/40、C 6/30、D 5/30）
 const ULT_TABLE = {
-  A: { key: 'A', name: '超载', short: '载', max: 4, kills: 40, ms: 3000, desc: '3 秒主机 + 僚机射速 ×3' },
+  A: { key: 'A', name: '超载', short: '载', max: 6, kills: 30, ms: 3000, desc: '3 秒射速 ×3，开启时全屏清弹' }, // 第十版：4/40 → 6/30
   B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 3000, desc: '3 秒合并巨炮，1/3 屏宽 0.1s/80 伤' }, // 第九版：2.5 → 3 秒
-  C: { key: 'C', name: '铁壁', short: '壁', max: 6, kills: 30, ms: 5000, desc: '5 秒护盾 + 主机僚机全穿透' },
-  D: { key: 'D', name: '弹雨', short: '雨', max: 5, kills: 30, ms: 4000, desc: '4 秒全屏落雨，0.1s/20 伤' },
+  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 30, ms: 5000, desc: '5 秒护盾 + 主机僚机全穿透' }, // 第十版：上限 6 → 5
+  D: { key: 'D', name: '弹雨', short: '雨', max: 4, kills: 35, ms: 4000, desc: '4 秒全屏落雨，0.1s/20 伤' }, // 第十版：5/30 → 4/35
 };
 
 // ---------- BOSS 强化三选一 ----------
@@ -253,13 +257,13 @@ const REWARDS = {
   ],
   A: [
     { id: 'a_dur', name: '大招 +1 秒', desc: '超载持续 3 秒起，每选一次 +1 秒', tag: '疾风' },
-    { id: 'a_kills', name: '充能 -5 架', desc: '攒一个大招 40 → 35 架', tag: '疾风', max: 2 },
     { id: 'a_wing', name: '跟踪弹 +2 枚', desc: '每轮多放 2 枚跟踪弹', tag: '疾风', max: 2 },
+    { id: 'a_homing', name: '跟踪弹 +10 伤', desc: '每枚跟踪弹伤害 +10', tag: '疾风', max: 2 }, // 第十版：替掉充能 -5 架
   ],
   B: [
     { id: 'b_beam', name: '巨炮 +20 伤', desc: '歼星每 0.1 秒伤害 +20', tag: '冷锋' },
-    { id: 'b_kills', name: '充能 -5 架', desc: '攒一个大招 40 → 35 架', tag: '冷锋', max: 2 },
     { id: 'b_laser', name: '激光 -0.5 秒', desc: '僚机激光间隔 -0.5 秒', tag: '冷锋', max: 2 },
+    { id: 'b_beamLife', name: '激光 +0.5 秒', desc: '光柱多留 0.5 秒，新飞进来的敌机也吃伤害', tag: '冷锋', max: 3 }, // 第十版：替掉充能 -5 架
   ],
   C: [
     { id: 'c_dur', name: '大招 +1 秒', desc: '铁壁持续 5 秒起，每选一次 +1 秒', tag: '磐石' },
@@ -793,6 +797,8 @@ function newGame(mode, width, rng, height, fighter) {
       ultDur: 0,
       ultKills: 0,
       wingExtra: 0,
+      homingDmg: 0, // 跟踪弹每枚 +多少伤
+      beamLife: 0, // 激光光柱额外持续多少毫秒
       beamDmg: 0,
       laserMs: 0,
       ultRate: 0,
@@ -802,6 +808,7 @@ function newGame(mode, width, rng, height, fighter) {
       taken: {},
     },
     rewardPending: null, // 非空时主循环停住，等玩家三选一
+    rewardPicks: 0, // 这一次还能选几张（每第 3 架 BOSS 给 2 张）
     bossBlastPending: false, // 击落 BOSS 的那发「S 级」清屏还没结算
     bossId: 0,
     nextBossAt: BOSS_EVERY_MS / 1000,
@@ -899,6 +906,12 @@ function useUlt(state) {
   if (state.fighter === 'C') {
     state.ship.shieldUntil = Math.max(state.ship.shieldUntil, state.ultUntil);
   }
+  // A：开启瞬间白送一次全屏清弹（等于没有伤害的 S 道具）
+  if (state.fighter === 'A') {
+    const cleared = state.ebullets.length;
+    state.ebullets.length = 0;
+    events.push({ type: 'ultClear', killed: cleared, ms: ms });
+  }
   events.push({ type: 'ult', kind: t.key, name: t.name, ms: ms, charges: state.ultCharges });
   return events;
 }
@@ -970,7 +983,8 @@ function shoot(state) {
   const pierce = !!f.main.pierce || ultPierce(state);
   const eat = !!f.main.eat && !ultPierce(state);
   const ult = ultActive(state);
-  const dmg = BULLET_DMG + (state.up.mainDmg || 0);
+  const base = f.main.dmg || BULLET_DMG; // A 单发 12（第十版），其余 10
+  const dmg = base + (state.up.mainDmg || 0);
   for (let i = 0; i < pat.length; i++) {
     const p = pat[i];
     const rad = ((p.deg || 0) * Math.PI) / 180;
@@ -1158,17 +1172,21 @@ function fireLaser(state, lv, events) {
   const offs = laserOffsets(lv);
   const dmg = wingDamage('laser', lv);
   const y0 = s.y - s.h / 2;
+  // 第十版：强化卡「激光 +0.5 秒」让光柱多留一会儿
+  const life = (w.life + (state.up.beamLife || 0) / 1000);
   for (let i = 0; i < offs.length; i++) {
     const x = clamp(s.x + offs[i], 6, state.W - 6);
-    state.beams.push({ x: x, y: y0, life: 0.24, max: 0.24, lv: lv });
+    const hit = {};
     for (let k = state.enemies.length - 1; k >= 0; k--) {
       const e = state.enemies[k];
       if (e.y > y0 + 2) continue; // 只打前方的
       if (Math.abs(x - e.x) > e.w / 2 + 3) continue;
+      hit[e.id] = 1;
       if (damageEnemy(state, e, dmg, events)) state.enemies.splice(k, 1);
     }
+    state.beams.push({ x: x, y: y0, life: life, max: life, lv: lv, dmg: dmg, hit: hit });
   }
-  events.push({ type: 'wing', kind: 'laser', lv: lv, beams: offs.length, dmg: dmg });
+  events.push({ type: 'wing', kind: 'laser', lv: lv, beams: offs.length, dmg: dmg, life: life });
 }
 
 // 跟踪弹：每轮 N 枚，先向两侧铺开再各自拐向最近的目标
@@ -1191,7 +1209,7 @@ function fireHoming(state, lv) {
       vy: -Math.cos(a) * w.speed,
       target: target ? target.id : 0,
       t: 0,
-      dmg: w.dmg,
+      dmg: w.dmg + (state.up.homingDmg || 0),
       r: 3,
       ult: ultActive(state),
     });
@@ -1199,7 +1217,7 @@ function fireHoming(state, lv) {
   return n;
 }
 
-// 防爆弹：4 枚竖直并排（间隔 11px），碰到小型敌弹直接吃掉，自己继续飞
+// 防爆弹：4 枚横向并排（间隔 17px），碰到小型敌弹直接吃掉，自己继续飞
 function fireGuard(state, lv) {
   const s = state.ship;
   const w = WINGS.guard;
@@ -1338,10 +1356,26 @@ function tickMissiles(state, dt, events) {
   }
 }
 
-function tickBeams(state, dt) {
+function tickBeams(state, dt, events) {
+  const list = events || [];
   for (let i = state.beams.length - 1; i >= 0; i--) {
-    state.beams[i].life -= dt;
-    if (state.beams[i].life <= 0) state.beams.splice(i, 1);
+    const b = state.beams[i];
+    b.life -= dt;
+    if (b.life <= 0) {
+      state.beams.splice(i, 1);
+      continue;
+    }
+    if (!b.dmg) continue;
+    // 光柱还亮着：之后飞进这一列的敌机也挨一下（同一根光柱对同一架只算一次）
+    b.hit = b.hit || {};
+    for (let k = state.enemies.length - 1; k >= 0; k--) {
+      const e = state.enemies[k];
+      if (b.hit[e.id]) continue;
+      if (e.y > b.y + 2) continue;
+      if (Math.abs(b.x - e.x) > e.w / 2 + 3) continue;
+      b.hit[e.id] = 1;
+      if (damageEnemy(state, e, b.dmg, list)) state.enemies.splice(k, 1);
+    }
   }
 }
 
@@ -1370,7 +1404,7 @@ function statsOf(state) {
     role: f.role,
     mainLv: lv,
     mainRate: mainRateNow(state),
-    mainDmg: BULLET_DMG + (up.mainDmg || 0),
+    mainDmg: (f.main.dmg || BULLET_DMG) + (up.mainDmg || 0),
     lanes: pat.length,
     gap: f.main.spread ? 0 : f.main.gap,
     pierce: !!f.main.pierce || ultPierce(state),
@@ -1379,7 +1413,7 @@ function statsOf(state) {
     wingName: w.name,
     wingLv: wlv,
     wingMs: wingMsNow(state),
-    wingDmg: wingDamage(w.key, wlv),
+    wingDmg: wingDamage(w.key, wlv) + (w.key === 'homing' ? up.homingDmg || 0 : 0),
     wingCount: wingCount(w.key, wlv) + (w.key === 'homing' ? up.wingExtra || 0 : 0),
     ultName: ult.name,
     ultCharges: state.ultCharges || 0,
@@ -1728,6 +1762,8 @@ function applyReward(state, id) {
   else if (id === 'a_dur' || id === 'c_dur' || id === 'd_dur') up.ultDur += 1;
   else if (id === 'a_kills' || id === 'b_kills') up.ultKills += 5;
   else if (id === 'a_wing') up.wingExtra += 2;
+  else if (id === 'a_homing') up.homingDmg += 10;
+  else if (id === 'b_beamLife') up.beamLife += 500;
   else if (id === 'b_beam') up.beamDmg += 20;
   else if (id === 'b_laser') up.laserMs += 500;
   else if (id === 'c_rate') up.ultRate += 1;
@@ -1752,7 +1788,17 @@ function chooseReward(state, id) {
   if (def.max !== undefined && used >= def.max) return null;
   taken[id] = used + 1;
   applyReward(state, id);
+  // 第十版：一次能给 2 张时，选完第一张把这张收走，剩下的接着选
+  const left = (state.rewardPicks || 1) - 1;
+  state.rewardPicks = left;
+  if (left > 0) {
+    state.rewardPending = state.rewardPending.filter(function (x) {
+      return x.id !== id;
+    });
+    if (state.rewardPending.length) return def;
+  }
   state.rewardPending = null;
+  state.rewardPicks = 0;
   return def;
 }
 
@@ -1831,8 +1877,10 @@ function damageEnemy(state, e, amount, events) {
     // 击落即反馈：这一帧末尾补一次「S 级」清屏（清敌弹 + 全场伤害）
     state.bossBlastPending = true;
     // 打完 BOSS 弹一次强化三选一，主循环会停住等选择
+    // 第十版：每第 3 架（第 3、6、9…架）可以连选 2 张
     state.rewardPending = rollRewards(state);
-    events.push({ type: 'reward', options: state.rewardPending });
+    state.rewardPicks = state.bossKills % 3 === 0 ? 2 : 1;
+    events.push({ type: 'reward', options: state.rewardPending, picks: state.rewardPicks });
   } else if (e.special) {
     explode(state, e.x, e.y, 'rgba(244, 114, 182,', 16);
     // 裂机：爆开 + 分裂（特殊敌机一个道具都不掉）
@@ -1975,7 +2023,7 @@ function step(state, dtMs) {
   }
   tickUlt(state, dt, events);
   tickMissiles(state, dt, events);
-  tickBeams(state, dt);
+  tickBeams(state, dt, events);
 
   // 刷敌
   state.spawnCd -= dt;

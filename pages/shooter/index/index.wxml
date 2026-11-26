@@ -59,7 +59,7 @@
   <view class="rules">
     <view class="rule">
       <text class="rule-k">1</text>
-      <text class="rule-t">全屏拖动自动开火；单发 10 伤，仅 B 为 0.3s、其余 0.25s</text>
+      <text class="rule-t">全屏拖动自动开火；A 单发 12、其余 10，仅 B 0.3s</text>
     </view>
     <view class="rule">
       <text class="rule-k">2</text>
@@ -79,7 +79,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">6</text>
-      <text class="rule-t">击落敌机攒大招（右下角释放），BOSS 后有强化三选一</text>
+      <text class="rule-t">击落敌机攒大招；BOSS 后强化三选一，每 3 架选 2 张</text>
     </view>
     <view class="rule">
       <text class="rule-k">7</text>

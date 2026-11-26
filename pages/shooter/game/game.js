@@ -148,6 +148,8 @@ Page({
     ultOn: false,
     rewardOpen: false,
     rewards: [],
+    rewardPicks: 0,
+    rewardNeed: 1,
     blastText: '',
     envName: '',
     envDesc: '',
@@ -395,6 +397,8 @@ Page({
       ultOn: false,
       rewardOpen: false,
       rewards: [],
+      rewardPicks: 0,
+      rewardNeed: 1,
       blastText: '',
       envName: '',
       envDesc: '',
@@ -495,6 +499,9 @@ Page({
           envText: name ? name + ' · ' + desc : '',
         });
         if (name) this.flash('环境 · ' + name, 2600);
+      } else if (ev.type === 'ultClear') {
+        // A 超载开启时白送的全屏清弹（没伤害）
+        this.flash('超载清弹 · ' + ev.killed + ' 颗', 1800);
       } else if (ev.type === 'ult') {
         this.setData({ ultLeft: (ev.ms / 1000).toFixed(1), ultOn: true, ultCharges: ev.charges });
         this.flash('大招 · ' + ev.name + ' · ' + ev.ms / 1000 + ' 秒', 1600);
@@ -505,7 +512,9 @@ Page({
         const list = (ev.options || []).map(function (o) {
           return { id: o.id, name: o.name, desc: o.desc, tag: o.tag };
         });
-        this.setData({ rewardOpen: true, rewards: list });
+        const picks = ev.picks || 1;
+        this.setData({ rewardOpen: true, rewards: list, rewardPicks: picks, rewardNeed: picks });
+        if (picks > 1) this.flash('母舰击落 · 可连选 ' + picks + ' 张强化', 1800);
       } else if (ev.type === 'escape') {
         // 敌机逃走：扣掉对应的击落分（分数不会掉到 0 以下）
         escN += 1;
@@ -2011,8 +2020,18 @@ Page({
     const id = event.currentTarget.dataset.id;
     const def = Shooter.chooseReward(this.state, id);
     if (!def) return;
-    this.setData({ rewardOpen: false, rewards: [], blastText: '' });
     this.lastTs = 0;
+    // 第十版：一次能给 2 张时，选完第一张不关窗，收掉这张继续选
+    const rest = this.state.rewardPending;
+    if (rest && rest.length) {
+      const list = rest.map(function (o) {
+        return { id: o.id, name: o.name, desc: o.desc, tag: o.tag };
+      });
+      this.setData({ rewards: list, rewardPicks: this.state.rewardPicks, blastText: '' });
+      this.flash('强化 · ' + def.name + ' · 还能选 ' + this.state.rewardPicks + ' 张', 1800);
+      return;
+    }
+    this.setData({ rewardOpen: false, rewards: [], rewardPicks: 0, blastText: '' });
     this.flash('强化 · ' + def.name, 1800);
   },
 
@@ -2121,6 +2140,7 @@ Page({
       over: true,
       rewardOpen: false,
       rewards: [],
+      rewardPicks: 0,
       bossWarn: '',
       dlgScore: s.score,
       dlgWave: s.wave,

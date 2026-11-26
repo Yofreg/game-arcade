@@ -489,8 +489,11 @@
 .info-chips {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 5px;
-  margin-top: 4px;
+  margin-top: 6px;
+  padding: 6px 2px 2px;
+  border-top: 1px solid rgba(125, 211, 252, 0.1);
 }
 
 .info-chip {
@@ -503,7 +506,8 @@
 
 .info-empty {
   display: block;
-  margin-top: 3px;
+  margin-top: 6px;
+  text-align: center;
   color: #7d8bb0;
   font-size: 9.5px;
   line-height: 1.5;

@@ -139,9 +139,9 @@
     <view class="dialog dlg-reward">
       <view class="dlg-head">
         <text class="dlg-title">击落母舰 · 强化</text>
-        <text class="dlg-badge dlg-badge-sc">三选一</text>
+        <text class="dlg-badge dlg-badge-sc">{{rewardPicks > 1 ? '连选 ' + rewardPicks + ' 张' : '三选一'}}</text>
       </view>
-      <text class="dlg-tip">{{blastText ? blastText + ' · ' : ''}}本局永久生效，同一项有次数上限</text>
+      <text class="dlg-tip">{{blastText ? blastText + ' · ' : ''}}{{rewardPicks > 1 ? '本次可选 ' + rewardPicks + ' 张，选完接着打 · ' : ''}}本局永久生效，同一项有次数上限</text>
       <view class="rw-env" wx:if="{{envText}}">
         <text class="rw-env-k">环境</text>
         <text class="rw-env-v">{{envText}}</text>
