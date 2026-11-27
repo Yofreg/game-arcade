@@ -156,6 +156,7 @@ Page({
     envName: '',
     envDesc: '',
     envText: '',
+    envStackText: '',
     infoOpen: false,
     info: null,
     wave: 1,
@@ -407,6 +408,7 @@ Page({
       envName: '',
       envDesc: '',
       envText: '',
+      envStackText: '',
       infoOpen: false,
       info: null,
     });
@@ -497,12 +499,14 @@ Page({
         // 环境变化：写进顶栏标签，同时把说明挂到强化弹窗里
         const name = ev.name || '';
         const desc = ev.desc || '';
+        const stack = ev.stack || 0;
         this.setData({
           envName: name,
           envDesc: desc,
           envText: name ? name + ' · ' + desc : '',
+          envStackText: stack > 0 ? ' ×' + (stack + 1) : '',
         });
-        if (name) this.flash('环境 · ' + name, 2600);
+        if (name) this.flash('环境 · ' + name + (stack > 0 ? ' · 叠加 ×' + (stack + 1) : ''), 2600);
       } else if (ev.type === 'ultClear') {
         // A 超载开启时白送的全屏清弹（没伤害）
         this.flash('超载清弹 · ' + ev.killed + ' 颗', 1800);
@@ -1196,40 +1200,102 @@ Page({
     ctx.restore();
   },
 
-  // B 的大招：1/3 屏宽的合体巨炮，两边紫、中间白，带流动的能量带
+  // B 的大招：一道「贯通炮」。伤害宽度就是 ±W/6，所以用两条硬边线把这个宽度画实，
+  // 柱体本身压透一点（里面的敌机还看得见），中轴加白芯、往里滚能量环、炮口带冲击环。
   drawUltBeam(ctx, s, t) {
     const x = s.ship.x;
-    const half = s.W / 6;
+    const half = s.W / 6; // 判定半宽：世界宽 240 时 ±40
     const bottom = s.ship.y - s.ship.h / 2;
-    const pulse = 0.85 + Math.sin(t * 22) * 0.15;
+    const top = 0;
+    const h = Math.max(1, bottom - top);
+    const pulse = 0.88 + Math.sin(t * 24) * 0.12;
 
-    // 横向渐变：边缘透明 → 紫 → 白芯，这样才像一束光而不是一块灰板
-    const grad = ctx.createLinearGradient(x - half, 0, x + half, 0);
-    grad.addColorStop(0, 'rgba(139, 92, 246, 0)');
-    grad.addColorStop(0.14, 'rgba(139, 92, 246, 0.42)');
-    grad.addColorStop(0.34, 'rgba(196, 181, 253, 0.72)');
-    grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.9)');
-    grad.addColorStop(0.66, 'rgba(196, 181, 253, 0.72)');
-    grad.addColorStop(0.86, 'rgba(139, 92, 246, 0.42)');
-    grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(x - half, 0, half * 2, bottom);
+    ctx.save();
 
-    // 顺着光柱往上跑的能量带
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-    for (let i = 0; i < 6; i++) {
-      const y = (i * 52 + t * 340) % Math.max(1, bottom);
-      ctx.fillRect(x - half * 0.62, y, half * 1.24, 2.4);
+    // 1) 外侧柔光：只比判定宽 7px，出了这两条边线就不算伤害
+    const halo = ctx.createLinearGradient(x - half - 7, 0, x + half + 7, 0);
+    halo.addColorStop(0, 'rgba(139, 92, 246, 0)');
+    halo.addColorStop(0.16, 'rgba(139, 92, 246, 0.16)');
+    halo.addColorStop(0.5, 'rgba(196, 181, 253, 0.22)');
+    halo.addColorStop(0.84, 'rgba(139, 92, 246, 0.16)');
+    halo.addColorStop(1, 'rgba(139, 92, 246, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - half - 7, top, (half + 7) * 2, h);
+
+    // 2) 柱体：压透，敌机在里面也能看出轮廓
+    const body = ctx.createLinearGradient(x - half, 0, x + half, 0);
+    body.addColorStop(0, 'rgba(91, 33, 182, 0.36)');
+    body.addColorStop(0.18, 'rgba(147, 100, 250, 0.26)');
+    body.addColorStop(0.5, 'rgba(233, 213, 255, 0.18)');
+    body.addColorStop(0.82, 'rgba(147, 100, 250, 0.26)');
+    body.addColorStop(1, 'rgba(91, 33, 182, 0.36)');
+    ctx.fillStyle = body;
+    ctx.fillRect(x - half, top, half * 2, h);
+
+    // 3) 往上滚的能量环：能看出这 3 秒一直在输出
+    for (let i = 0; i < 7; i++) {
+      const y = ((i * 46 + t * 430) % (h + 46)) - 14;
+      const a = 0.08 + 0.1 * Math.sin((y / h) * Math.PI);
+      ctx.fillStyle = 'rgba(237, 233, 254, ' + a.toFixed(2) + ')';
+      ctx.fillRect(x - half * 0.92, y, half * 1.84, 2.2);
     }
 
-    // 炮口光团
-    const glow = ctx.createRadialGradient(x, bottom, 2, x, bottom, 16);
-    glow.addColorStop(0, 'rgba(255, 255, 255, ' + (0.95 * pulse).toFixed(2) + ')');
-    glow.addColorStop(1, 'rgba(167, 139, 250, 0)');
+    // 4) 中轴白芯（细，不挡视线）
+    const core = ctx.createLinearGradient(x - half * 0.12, 0, x + half * 0.12, 0);
+    core.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    core.addColorStop(0.5, 'rgba(255, 255, 255, ' + (0.78 * pulse).toFixed(2) + ')');
+    core.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = core;
+    ctx.fillRect(x - half * 0.12, top, half * 0.24, h);
+
+    // 5) 伤害边界：先铺一条柔光，再压一条实线，边缘就「亮」而不糊
+    ctx.strokeStyle = 'rgba(167, 139, 250, 0.45)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x - half, bottom);
+    ctx.lineTo(x - half, top);
+    ctx.moveTo(x + half, bottom);
+    ctx.lineTo(x + half, top);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(245, 243, 255, ' + (0.94 * pulse).toFixed(2) + ')';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - half, bottom);
+    ctx.lineTo(x - half, top);
+    ctx.moveTo(x + half, bottom);
+    ctx.lineTo(x + half, top);
+    ctx.stroke();
+
+    // 6) 炮口：白热光团 + 一圈往外扩的冲击环 + 两侧炮翼
+    const glow = ctx.createRadialGradient(x, bottom, 1, x, bottom, 19);
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    glow.addColorStop(0.42, 'rgba(233, 213, 255, 0.5)');
+    glow.addColorStop(1, 'rgba(139, 92, 246, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(x, bottom, 16, 0, Math.PI * 2);
+    ctx.arc(x, bottom, 19, 0, Math.PI * 2);
     ctx.fill();
+
+    const ph = (t % 0.5) / 0.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.46 * (1 - ph)).toFixed(2) + ')';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(x, bottom, half * (0.35 + ph * 0.8), 5 + ph * 13, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(196, 181, 253, 0.5)';
+    [-1, 1].forEach(function (dir) {
+      ctx.beginPath();
+      ctx.moveTo(x + dir * half * 0.7, bottom - 1);
+      ctx.lineTo(x + dir * half, bottom + 5);
+      ctx.lineTo(x + dir * (half + 6), bottom + 2);
+      ctx.lineTo(x + dir * half * 0.78, bottom - 4);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    ctx.restore();
   },
 
   // D 的大招：斜着落下的雨点，铺满整屏
@@ -1301,7 +1367,7 @@ Page({
       ctx.beginPath();
       ctx.ellipse(0, -1, 6.4, 2.2, m.t * 9, 0, Math.PI * 2);
       ctx.stroke();
-      // 第十版修订：超载期间的跟踪弹带 15px 爆炸半径，用一圈会呼吸的淡粉环表示
+      // 第十一版：超载期间的跟踪弹带 24px 爆炸半径，用一圈会呼吸的淡粉环表示
       if (m.splash) {
         const pr = m.splash * (0.9 + Math.sin(m.t * 12) * 0.1);
         ctx.strokeStyle = 'rgba(251, 113, 133, 0.42)';
@@ -2117,9 +2183,11 @@ Page({
     const blocks = [];
     // 当前环境（第一架 BOSS 之前没有）
     if (d.env) {
+      const rows = [{ k: '效果', v: d.env.desc }];
+      if (d.envStack > 0) rows.push({ k: '叠加', v: '第 ' + (d.envStack + 1) + ' 次（×' + (d.envStack + 1) + '）' });
       blocks.push({
         title: '环境 · ' + d.env.name,
-        rows: [{ k: '效果', v: d.env.desc }],
+        rows: rows,
       });
     }
     blocks.push(
@@ -2130,7 +2198,7 @@ Page({
           { k: '射速', v: sec(d.mainRate) + 's / 发' },
           { k: '单发伤害', v: String(d.mainDmg) },
           { k: '弹道', v: d.lanes + ' 条' + (d.gap ? ' · 间隔 ' + d.gap + 'px' : ' · 角度铺开') },
-          { k: '特性', v: d.pierce ? '穿透（每架只吃一次）' : d.eat ? '吃小型敌弹' : '常规' },
+          { k: '特性', v: d.pierce ? '穿透（每多一架 -2）' : d.eat ? '吃小型敌弹' : '常规' },
         ],
       },
       {
@@ -2142,9 +2210,9 @@ Page({
             { k: '单发伤害', v: String(d.wingDmg) },
             { k: '一轮', v: d.wingCount + ' 发' },
           ];
-          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 9px' });
+          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 15px' });
           if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +10 伤' });
-          if (d.wing === 'homing' && Shooter.ultActive(st)) rows.push({ k: '超载', v: '溅射半径 15px' });
+          if (d.wing === 'homing' && Shooter.ultActive(st)) rows.push({ k: '超载', v: '溅射半径 24px' });
           return rows;
         })(),
       },

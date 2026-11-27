@@ -15,7 +15,7 @@
     <view class="tags">
       <text class="tag tag-sc">{{modeName}}</text>
       <text class="tag tag-fighter">{{fighter}} · {{fighterName}}</text>
-      <text class="tag tag-env" wx:if="{{envName}}">环境 · {{envName}}</text>
+      <text class="tag tag-env" wx:if="{{envName}}">环境 · {{envName}}{{envStackText}}</text>
       <text class="tag" wx:if="{{paused}}">已暂停</text>
     </view>
     <view class="metrics">

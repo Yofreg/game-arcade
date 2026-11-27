@@ -63,7 +63,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">2</text>
-      <text class="rule-t">主机 1 级 2 条弹道、7 级 8 条；B 穿透、D 铺角度、C 吸弹</text>
+      <text class="rule-t">主机 1 级 2 条、7 级 8 条；B 穿透逐架 -2、D 铺角度、C 吸弹</text>
     </view>
     <view class="rule">
       <text class="rule-k">3</text>
@@ -87,11 +87,11 @@
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
-      <text class="rule-t">每 4 分钟 BOSS，12000 血起、每架 +3000；首杀必掉 P，一架最多 1 火力 + 1 技能</text>
+      <text class="rule-t">每 3 分半 BOSS，12000 血起、每架 +3000；首杀必掉 P，一架最多 1 火力 + 1 技能</text>
     </view>
     <view class="rule">
       <text class="rule-k">9</text>
-      <text class="rule-t">每杀 BOSS 换环境：陨石雨 / 大草原 / 冰与雪 / 干沙漠</text>
+      <text class="rule-t">每杀 BOSS 换环境：陨石雨/大草原/冰与雪/干沙漠，同种叠加</text>
     </view>
   </view>
 
