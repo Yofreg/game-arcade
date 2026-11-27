@@ -761,6 +761,21 @@ Page({
     for (let i = 0; i < s.particles.length; i++) {
       const p = s.particles[i];
       const a = Math.max(0, p.life / p.max);
+      // 溅射命中：一圈向外扩的环（不是实心粒子）
+      if (p.ring) {
+        const q = 1 - a;
+        const rad = p.r * (0.32 + 0.68 * q);
+        ctx.fillStyle = p.color + (a * 0.14).toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = p.color + Math.min(1, a * 1.15).toFixed(2) + ')';
+        ctx.lineWidth = 0.7 + a * 1.9;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+        continue;
+      }
       ctx.fillStyle = p.color + a.toFixed(2) + ')';
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r * (0.6 + a * 0.6), 0, Math.PI * 2);
@@ -945,6 +960,14 @@ Page({
     ctx.beginPath();
     ctx.arc(0, -0.4, b.ult ? 1.9 : 1.3, 0, Math.PI * 2);
     ctx.fill();
+    // 第十版修订：散弹的溅射范围，用一圈淡青细环标出来
+    if (b.splash) {
+      ctx.strokeStyle = 'rgba(94, 234, 212, 0.3)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(0, 0, b.splash, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   },
 
@@ -1104,6 +1127,18 @@ Page({
     const pulse = 1 + Math.sin(t * 11 + b.x * 0.25) * 0.14;
     ctx.save();
     ctx.translate(b.x, b.y);
+    // 第十版修订：每吞一颗敌弹，外面多套一圈暖色环，最多显示 4 圈
+    const ab = b.absorb || 0;
+    if (ab) {
+      ctx.strokeStyle = 'rgba(254, 215, 170, 0.6)';
+      ctx.lineWidth = 0.9;
+      const rings = Math.min(ab, 3);
+      for (let i = 0; i < rings; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, (b.r + 4.5 + i * 1.7) * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
     ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -1266,6 +1301,15 @@ Page({
       ctx.beginPath();
       ctx.ellipse(0, -1, 6.4, 2.2, m.t * 9, 0, Math.PI * 2);
       ctx.stroke();
+      // 第十版修订：超载期间的跟踪弹带 15px 爆炸半径，用一圈会呼吸的淡粉环表示
+      if (m.splash) {
+        const pr = m.splash * (0.9 + Math.sin(m.t * 12) * 0.1);
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.42)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
       return;
     }
@@ -2091,12 +2135,18 @@ Page({
       },
       {
         title: '僚机 · ' + d.wingName,
-        rows: [
-          { k: '等级', v: 'Lv ' + d.wingLv + ' / 4' },
-          { k: '间隔', v: sec(d.wingMs) + 's / 轮' },
-          { k: '单发伤害', v: String(d.wingDmg) },
-          { k: '一轮', v: d.wingCount + ' 发' },
-        ],
+        rows: (function () {
+          const rows = [
+            { k: '等级', v: 'Lv ' + d.wingLv + ' / 4' },
+            { k: '间隔', v: sec(d.wingMs) + 's / 轮' },
+            { k: '单发伤害', v: String(d.wingDmg) },
+            { k: '一轮', v: d.wingCount + ' 发' },
+          ];
+          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 9px' });
+          if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +10 伤' });
+          if (d.wing === 'homing' && Shooter.ultActive(st)) rows.push({ k: '超载', v: '溅射半径 15px' });
+          return rows;
+        })(),
       },
       {
         title: '大招 · ' + d.ultName,

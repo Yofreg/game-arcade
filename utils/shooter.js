@@ -7,14 +7,19 @@
 //   A 疾风 · 快速爆发：主机 0.25s/发、单发 12（其余 10），弹道间隔 6px；僚机 跟踪弹（1.5s 一轮 2/4/6/8 枚，每枚 40，左右两侧各出一半）
 //   B 冷锋 · 激光穿透：主机 0.3s/发，间隔 7px，子弹穿透敌机但每架只吃一次伤害；
 //                      僚机 激光（2s 一轮 2/3/4/5 条，每条 50/60/70/80，相隔 11px）
-//   C 磐石 · 保护：主机 0.25s/发，间隔 8px，子弹能吃掉小型敌弹（互相销毁）；
-//                  僚机 防爆弹（1.75s 一轮 4 枚横向排开，间隔 17px，20/40/60/80，吃掉小型敌弹但自己不消失）
+//   C 磐石 · 保护：主机 0.25s/发，间隔 8px，不再吃弹（也不会被敌弹打掉）；
+//                  僚机 防爆弹（1.75s 一轮 4 枚横向排开，间隔 17px，20/40/60/80，
+//                  吞掉一颗小型敌弹这一枚 +10 伤，自己不消失）
 //   D 裂空 · 范围：主机 0.25s/发，按 SPREAD_PATTERN 摆角度；
-//                  僚机 大散弹（1.2/1.0/0.8/0.6s 一轮，左右各两颗 -4°/+4°，15/20/25/30）
+//                  僚机 大散弹（1.2/1.0/0.8/0.6s 一轮，左右各两颗 -4°/+4°，15/20/25/30，
+//                  落点炸开半径 9px 的圆）
 //
 // 主机 1~7 级、僚机 1~4 级，开局都是 1 级。1 级就有 2 条弹道，每升一级 +1 条，7 级共 8 条
 // （D 按角度表走，1 级是水平并排 9px 的两条，3/5/7 级正中两条也水平并排 9px）。
 //
+// 第十版修订（平衡性）：C 主机改为不吃弹、防爆弹吞弹 +10 伤；D 大散弹 9px 溅射；
+//   A 超载期间跟踪弹 15px 溅射；C 铁壁期间主机与僚机射速翻倍；C 专属强化「大招射速 +1 倍」
+//   换成「防爆弹 +1 枚」。
 // 第十版：A 单发 12 伤、大招 6 存 30 杀且开启时全屏清弹；C 防爆弹 20/40/60/80、间隔 17px、
 //   大招上限 5；D 大招 4 存 35 杀；A/B 的「充能 -5 架」换成跟踪弹 +10 伤 / 歼星 +0.5 秒；
 //   每第 3 架 BOSS 的强化可以连选 2 张；大招按钮上沿加充能进度条。
@@ -181,18 +186,18 @@ const FIGHTERS = {
     key: 'C',
     name: '磐石',
     role: '保护',
-    desc: '子弹能吃掉小型弹幕，正面顶弹也不虚。',
+    desc: '防爆弹能吞掉小型敌弹，每吞一颗，那一枚打得更狠。',
     color: '#34d399',
     soft: 'rgba(52, 211, 153, 0.22)',
     accent: '#d1fae5',
     span: 22,
     shape: 'shield',
-    main: { rate: 250, gap: 8, pierce: false, eat: true, spread: false }, // 第九版：0.3 → 0.25
+    main: { rate: 250, gap: 8, pierce: false, eat: false, spread: false }, // 第十版修订：主机不再吃弹
     mainStyle: 'slab', // 钝头厚弹：短、宽、有护圈
     mainColor: '#6ee7b7',
     mainSoft: 'rgba(110, 231, 183, 0.42)',
-    mainLabel: '0.25s/发 · 8 条 8px · 吃弹',
-    wingLabel: '防爆弹 ×4 · 20-80',
+    mainLabel: '0.25s/发 · 8 条 8px',
+    wingLabel: '防爆弹 ×4 · 20-80 · 吸弹+10',
     ultLabel: '铁壁 ×5 · 30 杀',
     wing: 'guard',
   },
@@ -200,7 +205,7 @@ const FIGHTERS = {
     key: 'D',
     name: '裂空',
     role: '范围',
-    desc: '弹道按角度铺开，越高级盖得越宽。',
+    desc: '弹道按角度铺开，越高级盖得越宽；散弹落点会炸开一圈。',
     color: '#fb923c',
     soft: 'rgba(251, 146, 60, 0.22)',
     accent: '#ffedd5',
@@ -211,7 +216,7 @@ const FIGHTERS = {
     mainColor: '#fdba74',
     mainSoft: 'rgba(253, 186, 116, 0.42)',
     mainLabel: '0.25s/发 · 8 条 · 角度铺开',
-    wingLabel: '大散弹 4 颗 · 15/20/25/30',
+    wingLabel: '大散弹 ×4 · 15-30 · 9px',
     ultLabel: '弹雨 ×4 · 35 杀',
     wing: 'shot',
   },
@@ -267,7 +272,7 @@ const REWARDS = {
   ],
   C: [
     { id: 'c_dur', name: '大招 +1 秒', desc: '铁壁持续 5 秒起，每选一次 +1 秒', tag: '磐石' },
-    { id: 'c_rate', name: '大招射速 +1 倍', desc: '铁壁期间射速再 +1 倍', tag: '磐石', max: 2 },
+    { id: 'c_guardN', name: '防爆弹 +1 枚', desc: '僚机每轮多放 1 枚防爆弹，最多 2 次', tag: '磐石', max: 2 }, // 第十版修订：替掉「大招射速 +1 倍」
     { id: 'c_guard', name: '防爆弹 -0.25 秒', desc: '僚机防爆弹间隔 -0.25 秒', tag: '磐石', max: 3 },
   ],
   D: [
@@ -800,7 +805,7 @@ function newGame(mode, width, rng, height, fighter) {
       homingDmg: 0, // 跟踪弹每枚 +多少伤
       beamDmg: 0,
       laserMs: 0,
-      ultRate: 0,
+      guardN: 0, // 防爆弹每轮多几枚
       guardMs: 0,
       rainDmg: 0,
       shotMs: 0,
@@ -884,15 +889,15 @@ function ultProgress(state) {
   return { pct: need > 0 ? clamp(got / need, 0, 1) : 0, mode: 'charge' };
 }
 
-// A 的大招：主机、僚机射速都翻 3 倍；强化卡还能把主机射速再压一点
+// A 的大招：主机、僚机射速都翻 3 倍；C 的大招：射速翻 1 倍
 function mainRateNow(state) {
-  const up = (state && state.up) || { mainRate: 0, ultRate: 0 };
+  const up = (state && state.up) || { mainRate: 0 };
   let base = mainRateOf(state) - (up.mainRate || 0);
   if (base < MAIN_RATE_MIN) base = MAIN_RATE_MIN;
   if (ultActive(state)) {
     if (state.fighter === 'A') return base / 3;
-    const bonus = up.ultRate || 0;
-    if (state.fighter === 'C' && bonus) return base / (1 + bonus);
+    // 第十版修订：铁壁期间射速直接翻倍，不再是靠强化卡叠
+    if (state.fighter === 'C') return base / 2;
   }
   return base;
 }
@@ -1224,6 +1229,7 @@ function fireHoming(state, lv) {
       dmg: w.dmg + (state.up.homingDmg || 0),
       r: 3,
       ult: ultActive(state),
+      splash: ultActive(state) ? 15 : 0, // 第十版修订：超载期间跟踪弹炸开 15px 圆
     });
   }
   return n;
@@ -1235,7 +1241,7 @@ function fireGuard(state, lv) {
   const w = WINGS.guard;
   const y = s.y - s.h / 2 + 2;
   const dmg = wingDamage('guard', lv);
-  const count = w.n;
+  const count = w.n + (state.up.guardN || 0); // 强化卡「防爆弹 +1 枚」
   const pierce = ultPierce(state);
   const ult = ultActive(state);
   let n = 0;
@@ -1248,6 +1254,7 @@ function fireGuard(state, lv) {
       vy: -w.speed,
       r: 3.4,
       dmg: dmg,
+      absorb: 0, // 第十版修订：吞一颗小弹，这一枚 +10 伤
       pierce: pierce, // C 的大招期间改成穿透，不再吃弹
       eat: !pierce,
       guard: true,
@@ -1278,6 +1285,7 @@ function fireShot(state, lv) {
         vy: -Math.cos(a) * BULLET_SPEED * 0.8,
         r: 4.4,
         dmg: dmg,
+        splash: 9, // 第十版修订：落点炸开半径 9px 的圆
         pierce: false,
         eat: false,
         guard: false,
@@ -1302,7 +1310,7 @@ function wingMsNow(state) {
   ms = Math.max(300, ms); // 别被叠成 0
   if (ultActive(state)) {
     if (state.fighter === 'A') ms /= 3;
-    else if (state.fighter === 'C' && up.ultRate) ms /= 1 + up.ultRate;
+    else if (state.fighter === 'C') ms /= 2;
   }
   return ms;
 }
@@ -1358,7 +1366,10 @@ function tickMissiles(state, dt, events) {
       const e = state.enemies[k];
       if (Math.abs(m.x - e.x) > e.w / 2 + m.r) continue;
       if (Math.abs(m.y - e.y) > e.h / 2 + m.r) continue;
-      if (damageEnemy(state, e, m.dmg, events)) state.enemies.splice(k, 1);
+      const dead = damageEnemy(state, e, m.dmg, events);
+      if (dead) state.enemies.splice(k, 1);
+      // 第十版修订：超载期间的跟踪弹命中后炸开 15px
+      if (m.splash) splashHit(state, m.x, m.y, m.splash, m.dmg, e.id, 'rgba(251, 113, 133,', events);
       hit = true;
       break;
     }
@@ -1426,7 +1437,7 @@ function statsOf(state) {
     wingLv: wlv,
     wingMs: wingMsNow(state),
     wingDmg: wingDamage(w.key, wlv) + (w.key === 'homing' ? up.homingDmg || 0 : 0),
-    wingCount: wingCount(w.key, wlv) + (w.key === 'homing' ? up.wingExtra || 0 : 0),
+    wingCount: wingCount(w.key, wlv) + (w.key === 'homing' ? up.wingExtra || 0 : w.key === 'guard' ? up.guardN || 0 : 0),
     ultName: ult.name,
     ultCharges: state.ultCharges || 0,
     ultMax: ult.max,
@@ -1673,6 +1684,55 @@ function explode(state, x, y, color, count) {
   }
 }
 
+// 第十版修订：圆形范围伤害（D 的大散弹 9px、A 大招期间的跟踪弹 15px）
+// 以命中点为圆心，敌机按体积给一点宽容（用短边的 40% 当机体半径）
+function splashHit(state, x, y, radius, dmg, skipId, color, events) {
+  let hits = 0;
+  for (let i = state.enemies.length - 1; i >= 0; i--) {
+    const e = state.enemies[i];
+    if (skipId && e.id === skipId) continue;
+    const reach = radius + Math.min(e.w, e.h) * 0.4;
+    const dx = e.x - x;
+    const dy = e.y - y;
+    if (dx * dx + dy * dy > reach * reach) continue;
+    hits += 1;
+    if (damageEnemy(state, e, dmg, events)) state.enemies.splice(i, 1);
+  }
+  burst(state, x, y, radius, color);
+  return hits;
+}
+
+// 命中点的一圈扩散环 + 几粒火花；页面层看到 ring 标记就画成空心圆
+function burst(state, x, y, radius, color) {
+  const random = state.rng;
+  state.particles.push({
+    x: x,
+    y: y,
+    vx: 0,
+    vy: 0,
+    life: 0.22,
+    max: 0.22,
+    color: color,
+    r: radius,
+    ring: true,
+  });
+  for (let i = 0; i < 4; i++) {
+    const ang = random() * Math.PI * 2;
+    const sp = 30 + random() * 70;
+    state.particles.push({
+      x: x,
+      y: y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp,
+      life: 0.18 + random() * 0.16,
+      max: 0.34,
+      color: color,
+      r: 1.1 + random() * 1.2,
+      ring: false,
+    });
+  }
+}
+
 function dropAt(state, x, y, kind) {
   state.drops.push({ x: x, y: y, vy: 58, kind: kind, r: 9, t: 0 });
 }
@@ -1778,7 +1838,7 @@ function applyReward(state, id) {
   else if (id === 'a_homing') up.homingDmg += 10;
   else if (id === 'b_beam') up.beamDmg += 20;
   else if (id === 'b_laser') up.laserMs += 500;
-  else if (id === 'c_rate') up.ultRate += 1;
+  else if (id === 'c_guardN') up.guardN += 1;
   else if (id === 'c_guard') up.guardMs += 250;
   else if (id === 'd_rain') up.rainDmg += 10;
   else if (id === 'd_shot') up.shotMs += 100;
@@ -1969,7 +2029,7 @@ function overlapsShip(state, e) {
   );
 }
 
-// 我方子弹吃小型敌弹。子弹自己要不要消失：主机子弹要，防爆弹不要
+// 我方子弹吃小型敌弹。只有防爆弹会吞（吞完自己不消失）
 function eatEnemyBullets(state, b, events) {
   if (!b.eat) return false;
   for (let i = state.ebullets.length - 1; i >= 0; i--) {
@@ -1983,6 +2043,10 @@ function eatEnemyBullets(state, b, events) {
       events.push({ type: 'eat', by: 'bullet' });
       return true;
     }
+    // 第十版修订：每吞一颗小型敌弹，这一枚防爆弹伤害 +10（可累加）
+    b.absorb = (b.absorb || 0) + 1;
+    b.dmg = (b.dmg || 0) + 10;
+    events.push({ type: 'absorb', n: b.absorb, dmg: b.dmg });
   }
   return false;
 }
@@ -2214,7 +2278,11 @@ function step(state, dtMs) {
       } else {
         gone = true;
       }
-      if (damageEnemy(state, e, b.dmg || BULLET_DMG, events)) state.enemies.splice(k, 1);
+      const dealt = b.dmg || BULLET_DMG;
+      const dead = damageEnemy(state, e, dealt, events);
+      if (dead) state.enemies.splice(k, 1);
+      // 第十版修订：大散弹落点炸开，范围里其他敌机也吃这一发
+      if (b.splash) splashHit(state, b.x, b.y, b.splash, dealt, e.id, 'rgba(45, 212, 191,', events);
       if (gone) break;
     }
     if (gone) state.bullets.splice(i, 1);
