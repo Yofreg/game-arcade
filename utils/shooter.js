@@ -222,7 +222,7 @@ const FIGHTERS = {
     mainColor: '#fdba74',
     mainSoft: 'rgba(253, 186, 116, 0.42)',
     mainLabel: '0.25s/发 · 8 条 · 角度铺开',
-    wingLabel: '大散弹 ×4 · 15-30 · 15px',
+    wingLabel: '大散弹 ×4 · 15-30 · 18px',
     ultLabel: '弹雨 ×4 · 35 杀',
     wing: 'shot',
   },
@@ -267,22 +267,22 @@ const REWARDS = {
     { id: 'u_bomb', name: '清屏 +100', desc: 'S 与击落 BOSS 的清屏伤害 +100', tag: '通用' },
   ],
   A: [
-    { id: 'a_dur', name: '大招 +1 秒', desc: '超载持续 3 秒起，每选一次 +1 秒', tag: '疾风' },
+    { id: 'a_dur', name: '大招 +1 秒', desc: '超载持续 3 秒起，每选一次 +1 秒，最多 3 次', tag: '疾风', max: 3 }, // 第十二版：加上限 3 次
     { id: 'a_wing', name: '跟踪弹 +2 枚', desc: '每轮多放 2 枚跟踪弹', tag: '疾风', max: 2 },
     { id: 'a_homing', name: '跟踪弹 +10 伤', desc: '每枚跟踪弹伤害 +10', tag: '疾风', max: 2 }, // 第十版：替掉充能 -5 架
   ],
   B: [
-    { id: 'b_beam', name: '巨炮 +20 伤', desc: '歼星每 0.1 秒伤害 +20', tag: '冷锋' },
+    { id: 'b_beam', name: '歼星 +20 伤', desc: '歼星每 0.1 秒伤害 +20，最多 2 次', tag: '冷锋', max: 2 }, // 第十二版：改名 + 上限 2 次
     { id: 'b_laser', name: '激光 -0.5 秒', desc: '僚机激光间隔 -0.5 秒', tag: '冷锋', max: 2 },
     { id: 'b_ultDur', name: '歼星 +0.5 秒', desc: '大招持续 +0.5 秒，3 秒起最长可到 4.5 秒', tag: '冷锋', max: 3 }, // 第十版修订：加的是大招时长，不是激光光柱
   ],
   C: [
-    { id: 'c_dur', name: '大招 +1 秒', desc: '铁壁持续 5 秒起，每选一次 +1 秒', tag: '磐石' },
+    { id: 'c_dur', name: '大招 +1 秒', desc: '铁壁持续 5 秒起，每选一次 +1 秒，最多 3 次', tag: '磐石', max: 3 }, // 第十二版：加上限 3 次
     { id: 'c_guardN', name: '防爆弹 +1 枚', desc: '僚机每轮多放 1 枚防爆弹，最多 2 次', tag: '磐石', max: 2 }, // 第十版修订：替掉「大招射速 +1 倍」
     { id: 'c_guard', name: '防爆弹 -0.25 秒', desc: '僚机防爆弹间隔 -0.25 秒', tag: '磐石', max: 3 },
   ],
   D: [
-    { id: 'd_dur', name: '大招 +1 秒', desc: '弹雨持续 4 秒起，每选一次 +1 秒', tag: '裂空' },
+    { id: 'd_dur', name: '大招 +1 秒', desc: '弹雨持续 4 秒起，每选一次 +1 秒，最多 2 次', tag: '裂空', max: 2 }, // 第十二版：加上限 2 次
     { id: 'd_rain', name: '弹雨 +10 伤', desc: '弹雨每 0.1 秒伤害 +10', tag: '裂空', max: 2 },
     { id: 'd_shot', name: '散弹 -0.1 秒', desc: '僚机大散弹间隔 -0.1 秒', tag: '裂空', max: 3 },
   ],
@@ -1305,7 +1305,7 @@ function fireHoming(state, lv) {
       dmg: w.dmg + (state.up.homingDmg || 0),
       r: 3,
       ult: ultActive(state),
-      splash: ultActive(state) ? 24 : 0, // 第十一版：超载期间跟踪弹炸开 15 → 24px 圆
+      splash: ultActive(state) ? 30 : 0, // 第十二版：超载期间跟踪弹炸开 24 → 30px 圆
     });
   }
   return n;
@@ -1361,7 +1361,7 @@ function fireShot(state, lv) {
         vy: -Math.cos(a) * BULLET_SPEED * 0.8,
         r: 4.4,
         dmg: dmg,
-        splash: 15, // 第十一版：落点炸开半径 9 → 15px 的圆
+        splash: 18, // 第十二版：落点炸开半径 15 → 18px 的圆
         pierce: false,
         eat: false,
         guard: false,
@@ -1765,7 +1765,7 @@ function explode(state, x, y, color, count) {
   }
 }
 
-// 第十版修订：圆形范围伤害（D 的大散弹 9px、A 大招期间的跟踪弹 15px）
+// 第十二版修订：圆形范围伤害（D 的大散弹 18px、A 大招期间的跟踪弹 30px）
 // 以命中点为圆心，敌机按体积给一点宽容（用短边的 40% 当机体半径）
 function splashHit(state, x, y, radius, dmg, skipId, color, events) {
   let hits = 0;

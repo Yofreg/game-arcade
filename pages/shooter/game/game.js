@@ -1367,15 +1367,8 @@ Page({
       ctx.beginPath();
       ctx.ellipse(0, -1, 6.4, 2.2, m.t * 9, 0, Math.PI * 2);
       ctx.stroke();
-      // 第十一版：超载期间的跟踪弹带 24px 爆炸半径，用一圈会呼吸的淡粉环表示
-      if (m.splash) {
-        const pr = m.splash * (0.9 + Math.sin(m.t * 12) * 0.1);
-        ctx.strokeStyle = 'rgba(251, 113, 133, 0.42)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(0, 0, pr, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      // 第十二版修订：不再在弹体外面套一圈会呼吸的爆炸半径预览环（30px 太大，
+      // 一串 8 枚飞出去像套了满屏粉圈），范围只在命中炸开时用扩散环显示
       ctx.restore();
       return;
     }
@@ -2210,9 +2203,9 @@ Page({
             { k: '单发伤害', v: String(d.wingDmg) },
             { k: '一轮', v: d.wingCount + ' 发' },
           ];
-          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 15px' });
+          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 18px' });
           if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +10 伤' });
-          if (d.wing === 'homing' && Shooter.ultActive(st)) rows.push({ k: '超载', v: '溅射半径 24px' });
+          if (d.wing === 'homing' && Shooter.ultActive(st)) rows.push({ k: '超载', v: '溅射半径 30px' });
           return rows;
         })(),
       },
