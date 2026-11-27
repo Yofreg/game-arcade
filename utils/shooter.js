@@ -332,7 +332,7 @@ const ENV_ORDER = ['meteor', 'prairie', 'ice', 'desert'];
 // 陨石雨：碎的这块裂成小一级（cluster → big → small，最小块不再裂）
 const ROCK_DOWN = { cluster: 'big', big: 'small' };
 
-const WAVE_MS = 25000; // 每 25 秒抬一档难度
+const WAVE_MS = 30000; // 第十二版：每 30 秒抬一档难度（原 25 秒）
 const BOSS_EVERY_MS = 210000; // 第十一版：每 3 分半来一架 Boss（原 4 分钟）
 const BOSS_WARN_MS = 15000; // 提前 15 秒预告「前方 BOSS 出现」
 const BOSS_BASE_HP = 12000; // 第八版：15000 → 12000
@@ -341,6 +341,56 @@ const BOSS_FIRE_MS = 3000; // 首架每 3 秒一轮
 const BOSS_FIRE_STEP = 200; // 每击败一架快 0.2 秒
 const BOSS_FIRE_MIN = 2000; // 最快 2 秒一轮
 const BOSS_SCORE = 1000;
+
+// ---------- BOSS 四型（第十二版）----------
+// 血量与每轮子弹仍走 bossHpFor() / startBossPlan()，这里只管体型、走位和各自的机制。
+// 出场随机，且不会连着两架同一个类型（state.lastBossType 记上一架）。
+const BOSS_TYPES = {
+  blood: {
+    key: 'blood',
+    name: '血鬼',
+    w: 92,
+    h: 58,
+    speed: 16,
+    amp: 1, // 左右摆幅系数（1 = 老母舰的整幅）
+    petrifyEvery: 10, // 每 10 秒石化一次
+    petrifyMs: 1500, // 石化 1.5 秒：免伤 + 停火
+    heal: 1000, // 石化期间总共回 1000 血
+    desc: '每 10 秒石化 1.5 秒：期间免伤、停火，持续回 1000 血',
+  },
+  twin: {
+    key: 'twin',
+    name: '双生',
+    w: 68,
+    h: 46,
+    speed: 18,
+    amp: 0.13, // 两架各自只摆一点点，留足间距不会撞在一起
+    buffHp: 3000, // 一方倒下，另一方 +3000 血
+    desc: '两架同行（蓝先倒 → 红狂暴，射速 ×2；红先倒 → 蓝沉默，封大招）',
+  },
+  rock: {
+    key: 'rock',
+    name: '陨神',
+    w: 66,
+    h: 48,
+    speed: 40, // 体型小、移速快
+    amp: 1.15,
+    rockEvery: 4, // 每 4 秒丢一块大陨石或陨石群
+    desc: '体型小、移速快，每 4 秒生成一块大陨石或一群陨石',
+  },
+  burst: {
+    key: 'burst',
+    name: '爆裂',
+    w: 112,
+    h: 70,
+    speed: 12,
+    amp: 0.8,
+    summonEvery: 5, // 每 5 秒召出 2 架随机特殊敌机
+    summonN: 2,
+    desc: '体型最大、走得最慢，每 5 秒召出 2 架随机特殊敌机',
+  },
+};
+const BOSS_ORDER = ['blood', 'twin', 'rock', 'burst'];
 
 const MODES = {
   cruise: {
@@ -639,6 +689,22 @@ function bossFireMs(bossKills) {
   return Math.max(BOSS_FIRE_MIN, BOSS_FIRE_MS - BOSS_FIRE_STEP * Math.max(0, bossKills || 0));
 }
 
+function bossTypeOf(key) {
+  return BOSS_TYPES[key] || BOSS_TYPES.blood;
+}
+
+// 随机取一种 BOSS，但绝不和上一架同类型
+function pickBossType(state) {
+  const random = (state && state.rng) || Math.random;
+  const last = state && state.lastBossType;
+  const pool = [];
+  for (let i = 0; i < BOSS_ORDER.length; i++) {
+    if (BOSS_ORDER[i] !== last) pool.push(BOSS_ORDER[i]);
+  }
+  const i = Math.floor(random() * pool.length);
+  return pool[clamp(i, 0, pool.length - 1)];
+}
+
 // ---------- 环境 ----------
 
 function envOf(state) {
@@ -729,7 +795,7 @@ function setEnv(state, key, events) {
     const add = envHpBonus(state);
     for (let i = 0; i < state.enemies.length; i++) {
       const e = state.enemies[i];
-      if (e.boss || e.rock) continue;
+      if (e.boss || e.rock || e.hp <= 0) continue; // 已经打掉的别再补血（补成正数会「诈尸」）
       const delta = add - (e.envHp || 0);
       if (delta <= 0) continue;
       e.maxHp += delta;
@@ -742,7 +808,7 @@ function setEnv(state, key, events) {
     if (add > 0) {
       for (let i = 0; i < state.enemies.length; i++) {
         const e = state.enemies[i];
-        if (!e.rock) continue;
+        if (!e.rock || e.hp <= 0) continue;
         const delta = add - (e.envRockHp || 0);
         if (delta <= 0) continue;
         e.maxHp += delta;
@@ -890,6 +956,10 @@ function newGame(mode, width, rng, height, fighter) {
     rewardPicks: 0, // 这一次还能选几张（每第 3 架 BOSS 给 2 张）
     bossBlastPending: false, // 击落 BOSS 的那发「S 级」清屏还没结算
     bossId: 0,
+    bossType: '', // 场上这一架的类型（blood / twin / rock / burst）
+    lastBossType: '', // 上一架的类型，用来避免连着两架同一个
+    nextBossType: '', // 预警时就抽好，横幅能提前报出是哪一类
+    silence: false, // 双生的蓝沉默：场上禁放大招
     nextBossAt: BOSS_EVERY_MS / 1000,
     nextBossHp: BOSS_BASE_HP,
     bossWarned: false, // 这一轮的 15 秒预警已经发过了
@@ -987,6 +1057,8 @@ function useUlt(state) {
   const events = [];
   if (!state || state.over) return events;
   if (state.rewardPending) return events;
+  // 双生的蓝沉默：只要它活着，大招就按不出去
+  if (state.silence) return events;
   if (ultActive(state)) return events;
   if (!state.ultCharges) return events;
   const t = ultOf(state);
@@ -1678,16 +1750,65 @@ function spawnRockWave(state) {
   state.rockCd = clamp(20 - state.wave * 0.8, 9, 20) * (0.85 + random() * 0.5);
 }
 
-function spawnBoss(state, events) {
-  const boss = spawnEnemy(state, 'boss', state.W / 2);
-  boss.hp = boss.maxHp = state.nextBossHp;
-  boss.y = -boss.h / 2 - 10;
+// 架一架 BOSS：体型、走位、机制计时器都在这里初始化
+function makeBoss(state, typeKey, hp, cx) {
+  const def = bossTypeOf(typeKey);
+  const boss = spawnEnemy(state, 'boss', cx);
+  boss.bossKey = def.key;
+  boss.bossName = def.name;
+  boss.w = def.w;
+  boss.h = def.h;
+  boss.hp = boss.maxHp = hp;
+  // 双生是两架，单架给一半分，合起来还是一架 BOSS 的分
+  boss.score = def.key === 'twin' ? Math.round(BOSS_SCORE / 2) : BOSS_SCORE;
+  boss.y = -def.h / 2 - 10;
   boss.targetY = 64;
   boss.phase = 0;
   boss.fireAt = 1.6;
-  state.bossId = boss.id;
-  events.push({ type: 'boss', hp: boss.hp, kills: state.bossKills });
+  boss.vy = def.speed * state.mul;
+  boss.homeX = cx;
+  // 摆幅：留出机体半宽，再乘类型系数；最小 10px 免得站着不动
+  boss.amp = Math.max(10, (state.W / 2 - def.w / 2 - 12) * def.amp);
+  boss.swaySpd = def.key === 'rock' ? 0.9 : 0.55;
+  boss.petrifyUntil = 0;
+  boss.healLeft = 0;
+  boss.petrifyCd = def.petrifyEvery || 0;
+  boss.rockAt = def.rockEvery || 0;
+  boss.summonAt = def.summonEvery || 0;
+  boss.berserk = false;
+  boss.silence = false;
   return boss;
+}
+
+function spawnBoss(state, events, typeKey) {
+  const key = BOSS_TYPES[typeKey] ? typeKey : state.nextBossType && BOSS_TYPES[state.nextBossType] ? state.nextBossType : pickBossType(state);
+  state.nextBossType = '';
+  state.bossType = key;
+  state.lastBossType = key;
+  const def = bossTypeOf(key);
+  const hp = state.nextBossHp;
+  let main;
+  if (key === 'twin') {
+    // 两架平分血量：红拿奇数多出来的 1 点
+    const blueHp = Math.max(1, Math.floor(hp / 2));
+    const redHp = Math.max(1, hp - blueHp);
+    const red = makeBoss(state, 'twin', redHp, state.W * 0.3);
+    red.twinKey = 'red';
+    red.tint = 'red';
+    const blue = makeBoss(state, 'twin', blueHp, state.W * 0.7);
+    blue.twinKey = 'blue';
+    blue.tint = 'blue';
+    red.partnerId = blue.id;
+    blue.partnerId = red.id;
+    main = red;
+    state.bossId = red.id;
+    events.push({ type: 'boss', hp: hp, kills: state.bossKills, bossKey: key, name: def.name, twin: true });
+  } else {
+    main = makeBoss(state, key, hp, state.W / 2);
+    state.bossId = main.id;
+    events.push({ type: 'boss', hp: hp, kills: state.bossKills, bossKey: key, name: def.name });
+  }
+  return main;
 }
 
 // 敌弹：以「指向玩家」为中线做扇形
@@ -1989,8 +2110,16 @@ function splitOnDeath(state, e, events) {
 
 // 返回 true 表示这个目标被打掉了
 function damageEnemy(state, e, amount, events) {
+  // 已经结算过的目标（同一帧里被溅射 / 清屏 / 另一发子弹打掉）不再重复算一次
+  if (!e || e.hp <= 0) return false;
   // 盾机开盾期间完全免伤，只留一下火花
   if (e.shieldOn) {
+    e.hitAt = state.time;
+    e.blockAt = state.time;
+    return false;
+  }
+  // 血鬼石化期间同样完全免伤（打上去只弹火花，血条不动）
+  if (e.boss && e.petrifyUntil > state.time) {
     e.hitAt = state.time;
     e.blockAt = state.time;
     return false;
@@ -2014,26 +2143,47 @@ function damageEnemy(state, e, amount, events) {
     return true;
   }
   const def = ENEMY_TYPES[e.boss ? 'boss' : e.type] || ENEMY_TYPES[1];
-  state.score += def.score;
+  state.score += e.boss ? e.score : def.score;
   state.kills += 1;
   addUltKill(state, events); // 击落敌机攒大招（陨石在上面已经返回了）
   if (e.boss) {
-    state.bossKills += 1;
-    state.bossId = 0;
-    state.nextBossHp = bossHpFor(state.bossKills);
-    state.nextBossAt = state.time + BOSS_EVERY_MS / 1000;
-    state.bossWarned = false; // 下一架的 15 秒预警重新计时
-    events.push({ type: 'bossKill', score: def.score, nextHp: state.nextBossHp });
-    explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
-    // 第七版：下一阶段换一种环境（不会和这一轮重复）
-    setEnv(state, pickEnv(state, state.rng), events);
-    // 击落即反馈：这一帧末尾补一次「S 级」清屏（清敌弹 + 全场伤害）
-    state.bossBlastPending = true;
-    // 打完 BOSS 弹一次强化三选一，主循环会停住等选择
-    // 第十版：每第 3 架（第 3、6、9…架）可以连选 2 张
-    state.rewardPending = rollRewards(state);
-    state.rewardPicks = state.bossKills % 3 === 0 ? 2 : 1;
-    events.push({ type: 'reward', options: state.rewardPending, picks: state.rewardPicks });
+    // 双生：先倒下的那架不算整场击落，只把增益交给队友
+    const partner = bossPartner(state, e);
+    if (partner) {
+      const bdef = bossTypeOf('twin');
+      partner.maxHp += bdef.buffHp;
+      partner.hp += bdef.buffHp;
+      events.push({ type: 'bossHalf', left: partner.hp, max: partner.maxHp, key: e.twinKey });
+      if (e.twinKey === 'blue') {
+        partner.berserk = true;
+        events.push({ type: 'bossTwin', buff: 'berserk', left: partner.hp, max: partner.maxHp });
+      } else {
+        partner.silence = true;
+        state.silence = true;
+        events.push({ type: 'bossTwin', buff: 'silence', left: partner.hp, max: partner.maxHp });
+      }
+      state.bossId = partner.id;
+      explode(state, e.x, e.y, 'rgba(251,191,36,', 26);
+    } else {
+      state.bossKills += 1;
+      state.bossId = 0;
+      state.bossType = '';
+      state.nextBossHp = bossHpFor(state.bossKills);
+      state.nextBossAt = state.time + BOSS_EVERY_MS / 1000;
+      state.bossWarned = false; // 下一架的 15 秒预警重新计时
+      events.push({ type: 'bossKill', score: e.score, nextHp: state.nextBossHp, name: e.bossName || '母舰' });
+      explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
+      // 第七版：下一阶段换一种环境（不会和这一轮重复）
+      setEnv(state, pickEnv(state, state.rng), events);
+      // 击落即反馈：这一帧末尾补一次「S 级」清屏（清敌弹 + 全场伤害）
+      state.bossBlastPending = true;
+      // 打完 BOSS 弹一次强化三选一，主循环会停住等选择
+      // 第十版：每第 3 架（第 3、6、9…架）可以连选 2 张
+      state.rewardPending = rollRewards(state);
+      state.rewardPicks = state.bossKills % 3 === 0 ? 2 : 1;
+      events.push({ type: 'reward', options: state.rewardPending, picks: state.rewardPicks });
+    }
+    syncSilence(state);
   } else if (e.special) {
     explode(state, e.x, e.y, 'rgba(244, 114, 182,', 16);
     // 裂机：爆开 + 分裂（特殊敌机一个道具都不掉）
@@ -2044,7 +2194,7 @@ function damageEnemy(state, e, amount, events) {
   events.push({
     type: 'kill',
     kind: e.boss ? 'boss' : e.type,
-    score: def.score,
+    score: e.boss ? e.score : def.score,
     special: !!e.special,
     minion: !!e.minion,
   });
@@ -2161,7 +2311,10 @@ function step(state, dtMs) {
   if (!state.bossId) {
     if (!state.bossWarned && state.time >= state.nextBossAt - BOSS_WARN_MS / 1000) {
       state.bossWarned = true;
-      events.push({ type: 'bossWarn', inMs: BOSS_WARN_MS, hp: state.nextBossHp });
+      // 提前 15 秒就把这一架的类型抽好，横幅能直接报出名字
+      if (!state.nextBossType) state.nextBossType = pickBossType(state);
+      const wdef = bossTypeOf(state.nextBossType);
+      events.push({ type: 'bossWarn', inMs: BOSS_WARN_MS, hp: state.nextBossHp, bossKey: wdef.key, name: wdef.name });
     }
     if (state.time >= state.nextBossAt) spawnBoss(state, events);
   }
@@ -2209,25 +2362,92 @@ function step(state, dtMs) {
   // 敌机 / 陨石移动与开火
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
+    // 已经被打掉、但这一帧还没被移出数组的（溅射 / 清屏同帧结算），别再动也别再开火
+    if (e.hp <= 0) continue;
     if (e.rock) {
       // 陨石：只会往下飘，不横移
       e.y += e.vy * dt;
       e.rot += (e.spin || 0) * dt;
     } else if (e.boss) {
-      if (e.y < e.targetY) {
-        e.y += e.vy * dt;
-        if (e.y > e.targetY) e.y = e.targetY;
+      // 石化期间：钉在原地、不开火，好处是这 1.5 秒里持续回血
+      const frozen = e.petrifyUntil > state.time;
+      if (frozen) {
+        if (e.healLeft > 0 && e.hp < e.maxHp) {
+          const add = Math.min(e.healLeft, (e.healRate || 0) * dt, e.maxHp - e.hp);
+          e.hp += add;
+          e.healLeft -= add;
+          e.healAt = state.time;
+        }
       } else {
-        e.phase += dt * 0.55;
-        e.x = state.W / 2 + Math.sin(e.phase) * Math.max(10, state.W / 2 - e.w / 2 - 12);
-        e.y = e.targetY + Math.sin(e.phase * 1.7) * 8;
+        // 石化刚好走完的这一帧：把没回完的零头一次补上，让「回 1000」是实数
+        if (e.healLeft > 0 && e.hp < e.maxHp) {
+          const rest = Math.min(e.healLeft, e.maxHp - e.hp);
+          e.hp += rest;
+          e.healLeft -= rest;
+          e.healAt = state.time;
+        }
+        if (e.y < e.targetY) {
+          e.y += e.vy * dt;
+          if (e.y > e.targetY) e.y = e.targetY;
+        } else {
+          e.phase += dt * (e.swaySpd || 0.55);
+          e.x = (typeof e.homeX === 'number' ? e.homeX : state.W / 2) + Math.sin(e.phase) * (e.amp || 10);
+          e.x = clamp(e.x, e.w / 2 + 6, state.W - e.w / 2 - 6);
+          e.y = e.targetY + Math.sin(e.phase * 1.7) * 8;
+        }
+        if (e.plan) tickBossPlan(state, e, dt);
+        else {
+          e.fireAt -= dt;
+          if (e.fireAt <= 0 && e.y > 8) {
+            startBossPlan(state, e);
+            // 双生的狂暴：射速 ×2（间隔减半）
+            e.fireAt = bossFireMs(state.bossKills) / 1000 / (e.berserk ? 2 : 1);
+          }
+        }
       }
-      if (e.plan) tickBossPlan(state, e, dt);
-      else {
-        e.fireAt -= dt;
-        if (e.fireAt <= 0 && e.y > 8) {
-          startBossPlan(state, e);
-          e.fireAt = bossFireMs(state.bossKills) / 1000;
+
+      // 血鬼：每 10 秒石化 1.5 秒（免伤 + 停火 + 回 1000 血）
+      if (e.bossKey === 'blood') {
+        e.petrifyCd -= dt;
+        if (e.petrifyCd <= 0 && e.y >= e.targetY - 1 && e.petrifyUntil <= state.time) {
+          const pdef = bossTypeOf('blood');
+          const psec = pdef.petrifyMs / 1000;
+          e.petrifyUntil = state.time + psec;
+          e.healLeft = pdef.heal;
+          e.healRate = pdef.heal / psec;
+          e.petrifyCd = pdef.petrifyEvery;
+          e.plan = null;
+          events.push({ type: 'bossPetrify', id: e.id, ms: pdef.petrifyMs, heal: pdef.heal });
+        }
+      }
+
+      // 陨神：每 4 秒丢一块大陨石或一群陨石
+      if (e.bossKey === 'rock') {
+        e.rockAt -= dt;
+        if (e.rockAt <= 0 && e.y > 8) {
+          const rdef = bossTypeOf('rock');
+          const kind = random() < 0.5 ? 'big' : 'cluster';
+          spawnRock(state, kind, e.x, e.y + e.h / 2);
+          e.rockAt = rdef.rockEvery;
+          events.push({ type: 'bossRock', kind: kind, x: e.x });
+        }
+      }
+
+      // 爆裂：每 5 秒召 2 架随机特殊敌机
+      if (e.bossKey === 'burst') {
+        e.summonAt -= dt;
+        if (e.summonAt <= 0 && e.y > 8) {
+          const sdef = bossTypeOf('burst');
+          const n = sdef.summonN || 2;
+          for (let k = 0; k < n; k++) {
+            const kind = SPECIAL_ORDER[Math.floor(random() * SPECIAL_ORDER.length)];
+            const off = (k % 2 === 0 ? -1 : 1) * e.w * 0.42;
+            const sx = clamp(e.x + off, 22, state.W - 22);
+            const minion = spawnEnemy(state, kind, sx);
+            minion.y = e.y + e.h * 0.32;
+            events.push({ type: 'bossSummon', kind: kind, x: sx });
+          }
+          e.summonAt = sdef.summonEvery;
         }
       }
     } else {
@@ -2419,12 +2639,47 @@ function step(state, dtMs) {
   return events;
 }
 
-function bossOf(state) {
-  if (!state || !state.bossId) return null;
+// 场上的 BOSS：双生会有两架，按血量从多到少排（血条、HUD 都用这个）
+function bossAll(state) {
+  const out = [];
+  if (!state || !state.enemies) return out;
   for (let i = 0; i < state.enemies.length; i++) {
-    if (state.enemies[i].id === state.bossId) return state.enemies[i];
+    const e = state.enemies[i];
+    if (e.boss && e.hp > 0) out.push(e);
+  }
+  out.sort(function (a, b) {
+    return a.id - b.id;
+  });
+  return out;
+}
+
+function bossOf(state) {
+  const list = bossAll(state);
+  return list.length ? list[0] : null;
+}
+
+// 双生的另一架
+function bossPartner(state, e) {
+  if (!e || !e.boss || !e.partnerId) return null;
+  for (let i = 0; i < state.enemies.length; i++) {
+    const o = state.enemies[i];
+    if (o.id === e.partnerId && o.hp > 0) return o;
   }
   return null;
+}
+
+// 沉默只看「场上还有没有带沉默的 BOSS 活着」：蓝倒下就自动解除
+function syncSilence(state) {
+  let on = false;
+  for (let i = 0; i < state.enemies.length; i++) {
+    const e = state.enemies[i];
+    if (e.boss && e.silence && e.hp > 0) {
+      on = true;
+      break;
+    }
+  }
+  state.silence = on;
+  return on;
 }
 
 function formatTime(seconds) {
@@ -2548,6 +2803,13 @@ module.exports = {
   spawnRock: spawnRock,
   spawnRockWave: spawnRockWave,
   spawnBoss: spawnBoss,
+  bossAll: bossAll,
+  bossPartner: bossPartner,
+  bossTypeOf: bossTypeOf,
+  pickBossType: pickBossType,
+  syncSilence: syncSilence,
+  BOSS_TYPES: BOSS_TYPES,
+  BOSS_ORDER: BOSS_ORDER,
   shieldNow: shieldNow,
   bombNow: bombNow,
   applyDrop: applyDrop,

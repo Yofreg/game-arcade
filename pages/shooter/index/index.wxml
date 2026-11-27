@@ -87,7 +87,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
-      <text class="rule-t">每 3 分半 BOSS，12000 血起、每架 +3000；首杀必掉 P，一架最多 1 火力 + 1 技能</text>
+      <text class="rule-t">每 3 分半 BOSS：血鬼/双生/陨神/爆裂随机不连出，12000 血起、每架 +3000；一架最多 1 火力 + 1 技能</text>
     </view>
     <view class="rule">
       <text class="rule-k">9</text>

@@ -163,6 +163,7 @@ Page({
     timeText: '00:00',
     flash: '',
     bossWarn: '',
+    ultSilent: false,
     paused: false,
     over: false,
     backAsk: false,
@@ -374,6 +375,7 @@ Page({
       over: false,
       backAsk: false,
       bossWarn: '',
+      ultSilent: false,
       dlgOpen: false,
       dlgRank: '',
       dlgRankOn: false,
@@ -475,9 +477,19 @@ Page({
       } else if (ev.type === 'wave') {
         this.setData({ wave: ev.wave });
       } else if (ev.type === 'bossWarn') {
-        this.flash('前方 BOSS 出现 · ' + Math.round(ev.inMs / 1000) + ' 秒后抵达', 2200);
+        const who = ev.name || 'BOSS';
+        this.flash('前方 ' + who + ' 出现 · ' + Math.round(ev.inMs / 1000) + ' 秒后抵达', 2200);
       } else if (ev.type === 'boss') {
-        this.flash('BOSS 母舰来了 · ' + ev.hp + ' 血');
+        const who = ev.name || '母舰';
+        this.flash(who + ' 来了 · ' + ev.hp + ' 血' + (ev.twin ? '（双生 · 两架）' : ''), 2200);
+      } else if (ev.type === 'bossTwin') {
+        // 双生：一架倒下，另一架立刻变强，必须让玩家马上知道
+        if (ev.buff === 'berserk') this.flash('红 · 狂暴！射速 ×2 · 血 ' + ev.left, 2400);
+        else this.flash('蓝 · 沉默！大招被封 · 血 ' + ev.left, 2600);
+      } else if (ev.type === 'bossHalf') {
+        this.flash((ev.key === 'blue' ? '蓝' : '红') + ' 已击落 · 另一架强化', 1800);
+      } else if (ev.type === 'bossPetrify') {
+        this.flash('血鬼 · 石化 ' + Math.round(ev.ms / 100) / 10 + ' 秒 · 免伤回血', 1500);
       } else if (ev.type === 'bossKill') {
         // 击落 BOSS 的反馈：金色冲击波 + 重震动 + 提示；紧接着的 bossBlast 会把清屏结果补上
         this.shockX = this.state.W / 2;
@@ -488,8 +500,8 @@ Page({
         } catch (err) {
           /* 不支持震动就算了 */
         }
-        this.bossMsg = '母舰击落 +' + ev.score + ' · 下一架 ' + ev.nextHp + ' 血';
-        this.flash('母舰击落！', 2200);
+        this.bossMsg = (ev.name || '母舰') + '击落 +' + ev.score + ' · 下一架 ' + ev.nextHp + ' 血';
+        this.flash((ev.name || '母舰') + '击落！', 2200);
       } else if (ev.type === 'bossBlast') {
         // 击落 BOSS 白送的全屏清扫
         const text = '清弹 ' + ev.cleared + ' · 全体 -' + ev.dmg;
@@ -630,15 +642,23 @@ Page({
       this.lastHud.shield = shield;
       patch.shieldText = shield > 0 ? shield + 's' : '';
     }
-    // BOSS 预警：最后 15 秒在画布上方挂一条倒计时
+    // BOSS 预警：最后 15 秒在画布上方挂一条倒计时（类型在预警时就抽好了，直接报名字）
     let warn = '';
     if (!Shooter.bossOf(s)) {
       const left = Math.ceil(s.nextBossAt - s.time);
-      if (left > 0 && left <= Shooter.BOSS_WARN_MS / 1000) warn = '前方 BOSS 出现 · ' + left + 's';
+      if (left > 0 && left <= Shooter.BOSS_WARN_MS / 1000) {
+        const who = s.nextBossType ? Shooter.bossTypeOf(s.nextBossType).name : 'BOSS';
+        warn = '前方 ' + who + ' · ' + left + 's';
+      }
     }
     if (this.lastHud.bossWarn !== warn) {
       this.lastHud.bossWarn = warn;
       patch.bossWarn = warn;
+    }
+    // 沉默：大招按钮变灰、读数换成「封」
+    if (this.lastHud.silence !== s.silence) {
+      this.lastHud.silence = s.silence;
+      patch.ultSilent = !!s.silence;
     }
     if (this.flashText && Date.now() > this.flashUntil) {
       this.flashText = '';
@@ -674,6 +694,19 @@ Page({
     // 敌方子弹
     for (let i = 0; i < s.ebullets.length; i++) this.drawEnemyBullet(ctx, s.ebullets[i]);
 
+    // 双生：两架之间连一条虚线，看得出「打掉一架另一架会变强」
+    const twins = Shooter.bossAll(s);
+    if (twins.length === 2 && twins[0].partnerId) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(226, 232, 240, ' + (0.16 + Math.sin(t * 4) * 0.07).toFixed(2) + ')';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(twins[0].x, twins[0].y);
+      ctx.lineTo(twins[1].x, twins[1].y);
+      ctx.stroke();
+      ctx.restore();
+    }
     // 敌机（Boss 最后画，压在最上面）
     for (let i = 0; i < s.enemies.length; i++) {
       if (!s.enemies[i].boss) this.drawEnemy(ctx, s.enemies[i], t);
@@ -806,16 +839,23 @@ Page({
       }
     }
 
-    // Boss 血条
-    const boss = Shooter.bossOf(s);
-    if (boss) this.drawBossBar(ctx, boss, W);
+    // Boss 血条：双生会一次画两条
+    const bosses = Shooter.bossAll(s);
+    const barBottom = bosses.length ? this.drawBossBars(ctx, bosses, W, t) : 0;
 
     // 提示语
     if (this.flashText) {
-      ctx.fillStyle = 'rgba(186, 240, 255, 0.94)';
       ctx.font = '600 13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(this.flashText, W / 2, boss ? 46 : 30, W - 12);
+      const fy = bosses.length ? Math.max(46, barBottom + 15) : 30;
+      // BOSS 在场时提示语会压在机身上，垫一层薄暗底保证读得清
+      if (bosses.length) {
+        const tw = Math.min(W - 20, ctx.measureText(this.flashText).width);
+        ctx.fillStyle = 'rgba(3, 7, 18, 0.55)';
+        ctx.fillRect(W / 2 - tw / 2 - 6, fy - 12, tw + 12, 17);
+      }
+      ctx.fillStyle = 'rgba(186, 240, 255, 0.94)';
+      ctx.fillText(this.flashText, W / 2, fy, W - 12);
     }
 
     // 受击红边：中间透、四周红，一眼就知道刚挨了一下
@@ -1978,69 +2018,327 @@ Page({
     }
   },
 
+  // ---------- 第十二版：四类 BOSS ----------
+  // 体型都从 e.w / e.h 算，所以「双生小一号、爆裂最大」只改数据就够
   drawBoss(ctx, e, t) {
-    const x = e.x;
-    const y = e.y;
     const hit = e.hitAt && t - e.hitAt < 0.12;
+    const petrified = e.petrifyUntil > t;
     ctx.save();
-    // 底盘
-    ctx.fillStyle = hit ? '#fecaca' : '#475569';
-    ctx.beginPath();
-    ctx.moveTo(x - 46, y - 16);
-    ctx.lineTo(x + 46, y - 16);
-    ctx.lineTo(x + 38, y + 18);
-    ctx.lineTo(x + 18, y + 28);
-    ctx.lineTo(x - 18, y + 28);
-    ctx.lineTo(x - 38, y + 18);
-    ctx.closePath();
-    ctx.fill();
-    // 装甲高光
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.9)';
-    ctx.fillRect(x - 30, y - 12, 60, 6);
-    // 两侧炮台
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(x - 44, y - 2, 12, 18);
-    ctx.fillRect(x + 32, y - 2, 12, 18);
-    // 核心
-    const pulse = 0.7 + Math.sin(t * 5) * 0.3;
-    ctx.fillStyle = 'rgba(248, 113, 113, ' + (0.35 * pulse).toFixed(2) + ')';
-    ctx.beginPath();
-    ctx.arc(x, y + 2, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.arc(x, y + 2, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(254, 226, 226, 0.95)';
-    ctx.beginPath();
-    ctx.arc(x, y + 2, 3.4, 0, Math.PI * 2);
-    ctx.fill();
-    // 顶部金边
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
-    ctx.fillRect(x - 46, y - 18, 92, 2);
+    const key = e.bossKey || 'blood';
+    if (key === 'twin') this.drawBossTwin(ctx, e, t, hit);
+    else if (key === 'rock') this.drawBossRock(ctx, e, t, hit);
+    else if (key === 'burst') this.drawBossBurst(ctx, e, t, hit);
+    else this.drawBossBlood(ctx, e, t, hit, petrified);
+    // 石化：机体本身换成石灰色（各类型自己的绘制里已经处理），这里加一圈石灰光、
+    // 几道裂纹和上升的绿色回血光点，一眼看出这 1.5 秒打不动
+    if (petrified) {
+      const w = e.w;
+      const h = e.h;
+      ctx.strokeStyle = 'rgba(231, 229, 228, ' + (0.3 + Math.sin(t * 6) * 0.1).toFixed(2) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, w * 0.54, h * 0.56, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(68, 64, 60, 0.9)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(e.x - w * 0.22, e.y - h * 0.3);
+      ctx.lineTo(e.x - w * 0.06, e.y - h * 0.04);
+      ctx.lineTo(e.x - w * 0.2, e.y + h * 0.12);
+      ctx.moveTo(e.x + w * 0.16, e.y - h * 0.26);
+      ctx.lineTo(e.x + w * 0.05, e.y + h * 0.02);
+      ctx.lineTo(e.x + w * 0.24, e.y + h * 0.2);
+      ctx.stroke();
+      // 回血：几粒绿色光点往上飘
+      for (let i = 0; i < 3; i++) {
+        const p = ((t * 0.9 + i * 0.33) % 1);
+        ctx.fillStyle = 'rgba(74, 222, 128, ' + (0.65 * (1 - p)).toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.arc(e.x - 12 + i * 12, e.y + h * 0.1 - p * h * 0.9, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   },
 
-  drawBossBar(ctx, boss, W) {
+  // 血鬼：现有母舰的盾形舰体 + 胸口红核
+  drawBossBlood(ctx, e, t, hit, petrified) {
+    const x = e.x;
+    const y = e.y;
+    const hw = (e.w || 92) / 2;
+    const hh = (e.h || 58) / 2;
+    ctx.fillStyle = petrified ? '#78716c' : hit ? '#fecaca' : '#475569';
+    ctx.beginPath();
+    ctx.moveTo(x - hw, y - hh * 0.55);
+    ctx.lineTo(x + hw, y - hh * 0.55);
+    ctx.lineTo(x + hw * 0.83, y + hh * 0.62);
+    ctx.lineTo(x + hw * 0.39, y + hh * 0.97);
+    ctx.lineTo(x - hw * 0.39, y + hh * 0.97);
+    ctx.lineTo(x - hw * 0.83, y + hh * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    // 装甲高光 + 两侧炮台
+    ctx.fillStyle = petrified ? 'rgba(214, 211, 209, 0.7)' : 'rgba(148, 163, 184, 0.9)';
+    ctx.fillRect(x - hw * 0.65, y - hh * 0.41, hw * 1.3, hh * 0.21);
+    ctx.fillStyle = petrified ? '#57534e' : '#334155';
+    ctx.fillRect(x - hw * 0.96, y - hh * 0.07, hw * 0.26, hh * 0.62);
+    ctx.fillRect(x + hw * 0.7, y - hh * 0.07, hw * 0.26, hh * 0.62);
+    if (!petrified) {
+      const pulse = 0.7 + Math.sin(t * 5) * 0.3;
+      ctx.fillStyle = 'rgba(248, 113, 113, ' + (0.35 * pulse).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(x, y + hh * 0.07, hw * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(x, y + hh * 0.07, hw * 0.17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(254, 226, 226, 0.95)';
+      ctx.beginPath();
+      ctx.arc(x, y + hh * 0.07, hw * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 顶部金边
+    ctx.fillStyle = petrified ? 'rgba(168, 162, 158, 0.8)' : 'rgba(251, 191, 36, 0.85)';
+    ctx.fillRect(x - hw, y - hh * 0.66, e.w || 92, 2);
+  },
+
+  // 双生：红是一枚下指的尖晶，蓝是对称的六边舱；颜色区分主色，比血鬼小一号
+  drawBossTwin(ctx, e, t, hit) {
+    const x = e.x;
+    const y = e.y;
+    const hw = (e.w || 68) / 2;
+    const hh = (e.h || 46) / 2;
+    const red = e.twinKey !== 'blue';
+    const base = red ? '#7f1d1d' : '#1e3a8a';
+    const edge = red ? '#f87171' : '#60a5fa';
+    const soft = red ? 'rgba(248, 113, 113, ' : 'rgba(96, 165, 250, ';
+    ctx.fillStyle = hit ? (red ? '#fecaca' : '#dbeafe') : base;
+    ctx.beginPath();
+    if (red) {
+      // 红：下指尖晶，正面窄、尾部一个尖
+      ctx.moveTo(x, y + hh);
+      ctx.lineTo(x + hw, y - hh * 0.2);
+      ctx.lineTo(x + hw * 0.55, y - hh * 0.85);
+      ctx.lineTo(x - hw * 0.55, y - hh * 0.85);
+      ctx.lineTo(x - hw, y - hh * 0.2);
+    } else {
+      // 蓝：六边舱，横向更宽
+      ctx.moveTo(x - hw * 0.6, y + hh * 0.9);
+      ctx.lineTo(x + hw * 0.6, y + hh * 0.9);
+      ctx.lineTo(x + hw, y);
+      ctx.lineTo(x + hw * 0.6, y - hh * 0.9);
+      ctx.lineTo(x - hw * 0.6, y - hh * 0.9);
+      ctx.lineTo(x - hw, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // 侧翼
+    ctx.fillStyle = red ? '#991b1b' : '#1e40af';
+    ctx.fillRect(x - hw * 0.94, y - hh * 0.38, hw * 0.2, hh * 0.52);
+    ctx.fillRect(x + hw * 0.74, y - hh * 0.38, hw * 0.2, hh * 0.52);
+    // 核心：狂暴时跳得更快，沉默时换成冷白
+    const rate = e.berserk ? 12 : 5;
+    const pulse = 0.7 + Math.sin(t * rate) * 0.3;
+    ctx.fillStyle = soft + (0.34 * pulse).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.arc(x, y, hw * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = e.silence ? '#e2e8f0' : edge;
+    ctx.beginPath();
+    ctx.arc(x, y + hh * 0.04, hw * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.beginPath();
+    ctx.arc(x, y + hh * 0.04, hw * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    // 狂暴：机身外一圈抖动的红环；沉默：一圈静止的冰蓝环
+    if (e.berserk) {
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(x, y, hw * (1.05 + Math.sin(t * 9) * 0.06), 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (e.silence) {
+      ctx.strokeStyle = 'rgba(191, 219, 254, 0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(x, y, hw * 1.12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  },
+
+  // 陨神：一块带熔岩的碎星，外圈三块绕飞的小石头
+  drawBossRock(ctx, e, t, hit) {
+    const x = e.x;
+    const y = e.y;
+    const hw = (e.w || 66) / 2;
+    const hh = (e.h || 48) / 2;
+    ctx.fillStyle = hit ? '#fde68a' : '#3a2f2a';
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const r = 0.86 + Math.sin(i * 2.7 + (e.phase || 0)) * 0.12;
+      const px = x + Math.cos(a) * hw * r;
+      const py = y + Math.sin(a) * hh * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // 熔岩外壳：一圈橙红描边，和普通灰蓝陨石分开
+    ctx.strokeStyle = 'rgba(251, 146, 60, ' + (0.6 + Math.sin(t * 3.4) * 0.2).toFixed(2) + ')';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // 熔岩裂缝
+    ctx.strokeStyle = 'rgba(251, 146, 60, ' + (0.55 + Math.sin(t * 4) * 0.2).toFixed(2) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - hw * 0.5, y - hh * 0.3);
+    ctx.lineTo(x - hw * 0.1, y + hh * 0.05);
+    ctx.lineTo(x + hw * 0.2, y - hh * 0.18);
+    ctx.moveTo(x - hw * 0.05, y + hh * 0.1);
+    ctx.lineTo(x + hw * 0.05, y + hh * 0.55);
+    ctx.stroke();
+    // 核心
+    const pulse = 0.65 + Math.sin(t * 6) * 0.35;
+    ctx.fillStyle = 'rgba(249, 115, 22, ' + (0.32 * pulse).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.arc(x, y + hh * 0.05, hw * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath();
+    ctx.arc(x, y + hh * 0.05, hw * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    // 绕飞的三块碎石
+    for (let i = 0; i < 3; i++) {
+      const a = t * 1.6 + (i * Math.PI * 2) / 3;
+      const rx = x + Math.cos(a) * hw * 1.35;
+      const ry = y + Math.sin(a) * hh * 0.85;
+      ctx.fillStyle = 'rgba(120, 113, 108, 0.95)';
+      ctx.beginPath();
+      ctx.arc(rx, ry, 2.6 + (i % 2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+
+  // 爆裂：最大的宽体母舰，下沿一排机库，正往外放小机
+  drawBossBurst(ctx, e, t, hit) {
+    const x = e.x;
+    const y = e.y;
+    const hw = (e.w || 112) / 2;
+    const hh = (e.h || 70) / 2;
+    ctx.fillStyle = hit ? '#fed7aa' : '#3f3f46';
+    ctx.beginPath();
+    ctx.moveTo(x - hw, y - hh * 0.45);
+    ctx.lineTo(x + hw, y - hh * 0.45);
+    ctx.lineTo(x + hw * 0.92, y + hh * 0.3);
+    ctx.lineTo(x + hw * 0.55, y + hh * 0.55);
+    ctx.lineTo(x - hw * 0.55, y + hh * 0.55);
+    ctx.lineTo(x - hw * 0.92, y + hh * 0.3);
+    ctx.closePath();
+    ctx.fill();
+    // 上甲板
+    ctx.fillStyle = 'rgba(113, 113, 122, 0.9)';
+    ctx.fillRect(x - hw * 0.9, y - hh * 0.62, hw * 1.8, hh * 0.18);
+    // 六个机库舱口：橙色呼吸，越亮说明下一次召唤越近
+    const soon = e.summonAt > 0 ? Math.max(0, 1 - e.summonAt / 5) : 0;
+    for (let i = 0; i < 6; i++) {
+      const px = x - hw * 0.72 + (i * hw * 1.44) / 5;
+      const py = y + hh * 0.62;
+      ctx.fillStyle = 'rgba(39, 39, 42, 1)';
+      ctx.fillRect(px - 4.6, py - 3, 9.2, 6);
+      ctx.fillStyle = 'rgba(251, 146, 60, ' + (0.25 + soon * 0.55 + Math.sin(t * 6 + i) * 0.1).toFixed(2) + ')';
+      ctx.fillRect(px - 3.4, py - 1.8, 6.8, 3.6);
+    }
+    // 主核 + 两侧副核
+    const pulse = 0.65 + Math.sin(t * 5) * 0.35;
+    ctx.fillStyle = 'rgba(251, 146, 60, ' + (0.3 * pulse).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.arc(x, y - hh * 0.02, hw * 0.26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.arc(x, y - hh * 0.02, hw * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.8)';
+      ctx.beginPath();
+      ctx.arc(x + s * hw * 0.52, y + hh * 0.06, hw * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+
+  // BOSS 血条：单架一条；双生两条（红在上、蓝在下），各带名字与状态标签
+  drawBossBars(ctx, list, W, t) {
     const pad = 14;
     const barW = W - pad * 2;
-    const y = 14;
-    ctx.fillStyle = 'rgba(51, 65, 85, 0.85)';
-    ctx.fillRect(pad, y, barW, 8);
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
-    ctx.fillRect(pad, y + 8, barW, 1);
-    const pct = Math.max(0, boss.hp) / boss.maxHp;
-    const grad = ctx.createLinearGradient(pad, 0, pad + barW, 0);
-    grad.addColorStop(0, '#f87171');
-    grad.addColorStop(1, '#fb923c');
-    ctx.fillStyle = grad;
-    ctx.fillRect(pad, y, barW * pct, 8);
-    ctx.fillStyle = 'rgba(254, 226, 226, 0.95)';
-    ctx.font = '600 9px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('BOSS', pad, y + 18);
-    ctx.textAlign = 'right';
-    ctx.fillText(Math.max(0, Math.ceil(boss.hp)) + ' / ' + boss.maxHp, pad + barW, y + 18);
+    const rowH = list.length > 1 ? 21 : 24;
+    const bh = list.length > 1 ? 6 : 8;
+    let bottom = 12;
+    for (let i = 0; i < list.length; i++) {
+      const boss = list[i];
+      const y = 13 + i * rowH;
+      const petrified = boss.petrifyUntil > t;
+      const isRed = boss.twinKey !== 'blue';
+      let c0 = '#f87171';
+      let c1 = '#fb923c';
+      if (boss.bossKey === 'twin') {
+        c0 = isRed ? '#f87171' : '#3b82f6';
+        c1 = isRed ? '#fca5a5' : '#93c5fd';
+      } else if (boss.bossKey === 'rock') {
+        c0 = '#fb923c';
+        c1 = '#fcd34d';
+      } else if (boss.bossKey === 'burst') {
+        c0 = '#f97316';
+        c1 = '#fbbf24';
+      }
+      // 名字（+ 双生的红/蓝）
+      let name = boss.bossName || '母舰';
+      if (boss.twinKey) name += ' · ' + (isRed ? '红' : '蓝');
+      ctx.font = '700 9px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.95)';
+      ctx.fillText(name, pad, y + 7);
+      // 状态标签
+      let tag = '';
+      let tagCol = '';
+      if (boss.berserk) {
+        tag = '狂暴';
+        tagCol = 'rgba(248, 113, 113, 0.95)';
+      } else if (boss.silence) {
+        tag = '沉默';
+        tagCol = 'rgba(147, 197, 253, 0.95)';
+      } else if (petrified) {
+        tag = '石化';
+        tagCol = 'rgba(214, 211, 209, 0.95)';
+      }
+      if (tag) {
+        const nx = pad + ctx.measureText(name).width + 5;
+        ctx.font = '700 7.5px sans-serif';
+        ctx.fillStyle = tagCol;
+        ctx.fillText('·' + tag, nx, y + 7);
+      }
+      // 血量读数
+      ctx.font = '600 9px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(254, 226, 226, 0.95)';
+      ctx.fillText(Math.max(0, Math.ceil(boss.hp)) + ' / ' + boss.maxHp, pad + barW, y + 7);
+
+      const by = y + 9;
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.85)';
+      ctx.fillRect(pad, by, barW, bh);
+      const pct = Math.max(0, boss.hp) / boss.maxHp;
+      const grad = ctx.createLinearGradient(pad, 0, pad + barW, 0);
+      grad.addColorStop(0, petrified ? '#a8a29e' : c0);
+      grad.addColorStop(1, petrified ? '#d6d3d1' : c1);
+      ctx.fillStyle = grad;
+      ctx.fillRect(pad, by, barW * pct, bh);
+      bottom = by + bh;
+    }
+    return bottom;
   },
 
   // 掉落：P / T 是火力道具（方块），S / H / X 是技能道具（圆球），一眼分清两类
@@ -2126,6 +2424,10 @@ Page({
   useUlt() {
     if (!this.state || this.over || this.paused) return;
     if (this.state.rewardPending) return;
+    if (this.state.silence) {
+      this.flash('被沉默 · 击落蓝机才能解封', 1400);
+      return;
+    }
     const events = Shooter.useUlt(this.state);
     if (events.length) this.handleEvents(events);
   },
@@ -2218,6 +2520,13 @@ Page({
         ],
       }
     );
+    // BOSS：场上这一架（或已预警的下一架）的机制，面板里直接能查
+    const bossNow = Shooter.bossAll(st);
+    const bossKey = bossNow.length ? bossNow[0].bossKey : st.nextBossType;
+    if (bossKey) {
+      const bdef = Shooter.bossTypeOf(bossKey);
+      blocks.push({ title: 'BOSS · ' + bdef.name, rows: [{ k: '机制', v: bdef.desc }] });
+    }
     return {
       fighter: d.fighter + ' · ' + d.fighterName,
       role: d.role,

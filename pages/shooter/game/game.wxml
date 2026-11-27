@@ -52,11 +52,11 @@
           <view class="ult-fill" style="width:{{ultPct}}%"></view>
         </view>
         <view
-          class="ult {{ultOn ? 'ult-on' : ''}} {{ultCharges > 0 && !ultOn ? 'ult-ready' : ''}}"
+          class="ult {{ultOn ? 'ult-on' : ''}} {{ultCharges > 0 && !ultOn ? 'ult-ready' : ''}} {{ultSilent ? 'ult-silent' : ''}}"
           catchtap="useUlt"
         >
           <text class="ult-k">{{ultName}}</text>
-          <text class="ult-v">{{ultOn ? ultLeft : ultCharges + '/' + ultMax}}</text>
+          <text class="ult-v">{{ultOn ? ultLeft : (ultSilent ? '封' : ultCharges + '/' + ultMax)}}</text>
         </view>
       </view>
     </view>
