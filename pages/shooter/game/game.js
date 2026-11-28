@@ -161,6 +161,8 @@ Page({
     info: null,
     wave: 1,
     timeText: '00:00',
+    combo: 0,
+    comboTier: 0,
     flash: '',
     bossWarn: '',
     ultSilent: false,
@@ -169,6 +171,7 @@ Page({
     backAsk: false,
     dlgOpen: false,
     dlgScore: 0,
+    dlgCombo: 0,
     dlgWave: 0,
     dlgKills: 0,
     dlgBoss: 0,
@@ -394,6 +397,8 @@ Page({
       shieldText: '',
       wave: 1,
       timeText: '00:00',
+      combo: 0,
+      comboTier: 0,
       flash: '',
       ultName: ult.name,
       ultMax: ult.max,
@@ -473,15 +478,37 @@ Page({
           if (ev.downMain) bits.push('主机 Lv' + ev.mainLv);
           if (ev.downWing) bits.push('僚机 Lv' + ev.wingLv);
           this.flash('受伤 · ' + bits.join(' / ') + ' · ' + ev.shield / 1000 + ' 秒盾');
+        } else if (ev.keepLv) {
+          this.flash('受伤 · 200 连击护体 · 主机/僚机不降级', 1800);
         }
       } else if (ev.type === 'wave') {
         this.setData({ wave: ev.wave });
       } else if (ev.type === 'bossWarn') {
         const who = ev.name || 'BOSS';
-        this.flash('前方 ' + who + ' 出现 · ' + Math.round(ev.inMs / 1000) + ' 秒后抵达', 2200);
+        const extra = ev.double ? '（双 BOSS）' : '';
+        this.flash('前方 ' + who + ' 出现' + extra + ' · ' + Math.round(ev.inMs / 1000) + ' 秒后抵达', 2400);
       } else if (ev.type === 'boss') {
         const who = ev.name || '母舰';
-        this.flash(who + ' 来了 · ' + ev.hp + ' 血' + (ev.twin ? '（双生 · 两架）' : ''), 2200);
+        let tip = who + ' 来了 · ' + ev.hp + ' 血';
+        if (ev.twin) tip += '（双生 · 两架）';
+        if (ev.second) tip = '血鬼降临 · ' + ev.hp + ' 血';
+        this.flash(tip, 2200);
+      } else if (ev.type === 'bossIncoming') {
+        this.flash('血鬼降临 · ' + Math.round(ev.ms / 1000) + ' 秒 · 双 BOSS', 2600);
+      } else if (ev.type === 'bossMorph') {
+        if (ev.bossKey === 'snow') this.flash('雪帝变形 · 1 秒免伤 · 弱点即将转移', 1500);
+        else this.flash('双生变形 · 1 秒免伤 · 停火', 1500);
+      } else if (ev.type === 'bossMorphEnd') {
+        if (ev.bossKey === 'snow') this.flash('雪帝弱点已转移', 1400);
+        else this.flash('变形完成 · 体型更小、移速更快', 1600);
+      } else if (ev.type === 'comboTier') {
+        let tip = '连击 ' + ev.n + ' · ';
+        if (ev.tier === 1) tip += '主机伤害 +2';
+        else if (ev.tier === 2) tip += '受伤不降级';
+        else tip += '对 BOSS 伤害 +10%';
+        this.flash(tip, 2000);
+      } else if (ev.type === 'comboReset') {
+        if (ev.was >= Shooter.COMBO_TIERS[0]) this.flash('敌机逃逸 · 连击清零 · 加成失效', 1600);
       } else if (ev.type === 'bossTwin') {
         // 双生：一架倒下，另一架立刻变强，必须让玩家马上知道
         if (ev.buff === 'berserk') this.flash('红 · 狂暴！射速 ×2 · 血 ' + ev.left, 2400);
@@ -500,7 +527,9 @@ Page({
         } catch (err) {
           /* 不支持震动就算了 */
         }
-        this.bossMsg = (ev.name || '母舰') + '击落 +' + ev.score + ' · 下一架 ' + ev.nextHp + ' 血';
+        this.bossMsg = ev.double
+          ? (ev.name || '母舰') + '击落 +' + ev.score + ' · 血鬼 3 秒后降临'
+          : (ev.name || '母舰') + '击落 +' + ev.score + ' · 下一场 ' + ev.nextHp + ' 血';
         this.flash((ev.name || '母舰') + '击落！', 2200);
       } else if (ev.type === 'bossBlast') {
         // 击落 BOSS 白送的全屏清扫
@@ -611,6 +640,11 @@ Page({
     if (this.lastHud.wave !== s.wave) {
       this.lastHud.wave = s.wave;
       patch.wave = s.wave;
+    }
+    if (this.lastHud.combo !== s.combo) {
+      this.lastHud.combo = s.combo;
+      patch.combo = s.combo;
+      patch.comboTier = Shooter.comboTierOf(s.combo);
     }
     const t = Shooter.formatTime(s.time);
     if (this.lastHud.time !== t) {
@@ -847,7 +881,13 @@ Page({
     if (this.flashText) {
       ctx.font = '600 13px sans-serif';
       ctx.textAlign = 'center';
-      const fy = bosses.length ? Math.max(46, barBottom + 15) : 30;
+      let fy = bosses.length ? Math.max(46, barBottom + 15) : 30;
+      // 雪帝整面冰墙铺满屏宽、又比别的 BOSS 站得低，提示语会正好压在冰墙上：
+      // 挪到墙体下沿外面，别把弱点挡住
+      for (let i = 0; i < bosses.length; i++) {
+        const b = bosses[i];
+        if (b.bossKey === 'snow') fy = Math.max(fy, b.y + b.h / 2 + 18);
+      }
       // BOSS 在场时提示语会压在机身上，垫一层薄暗底保证读得清
       if (bosses.length) {
         const tw = Math.min(W - 20, ctx.measureText(this.flashText).width);
@@ -2018,14 +2058,15 @@ Page({
     }
   },
 
-  // ---------- 第十二版：四类 BOSS ----------
-  // 体型都从 e.w / e.h 算，所以「双生小一号、爆裂最大」只改数据就够
+  // ---------- BOSS 绘制（第十三版：五型 + 双生/雪帝变形）----------
+  // 体型都从 e.w / e.h 算，所以「双生小一号、爆裂最大、雪帝铺满全屏」只改数据就够
   drawBoss(ctx, e, t) {
     const hit = e.hitAt && t - e.hitAt < 0.12;
     const petrified = e.petrifyUntil > t;
     ctx.save();
-    const key = e.bossKey || 'blood';
-    if (key === 'twin') this.drawBossTwin(ctx, e, t, hit);
+    const key = e.bossKey || 'snow';
+    if (key === 'snow') this.drawBossSnow(ctx, e, t, hit);
+    else if (key === 'twin') this.drawBossTwin(ctx, e, t, hit);
     else if (key === 'rock') this.drawBossRock(ctx, e, t, hit);
     else if (key === 'burst') this.drawBossBurst(ctx, e, t, hit);
     else this.drawBossBlood(ctx, e, t, hit, petrified);
@@ -2057,6 +2098,135 @@ Page({
         ctx.arc(e.x - 12 + i * 12, e.y + h * 0.1 - p * h * 0.9, 2.1, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+    ctx.restore();
+  },
+
+  // 雪帝：一堵铺满全屏的冰墙，不移动。只有金色「弱点」那一段吃伤害，
+  // 每 5 秒整面墙变形 1 秒（抖动 + 白光），变形后弱点换位置。
+  drawBossSnow(ctx, e, t, hit) {
+    const x = e.x;
+    const y = e.y;
+    const w = e.w || 240;
+    const h = e.h || 66;
+    const left = x - w / 2;
+    const right = x + w / 2;
+    const top = y - h / 2;
+    const bot = y + h / 2;
+    const morphing = e.morphUntil > t;
+    const pulse = 0.6 + Math.sin(t * 3.2) * 0.4;
+    ctx.save();
+    // 冰墙主体
+    ctx.fillStyle = hit ? '#dbeafe' : '#0b2239';
+    ctx.beginPath();
+    ctx.moveTo(left, top + 7);
+    ctx.lineTo(right, top + 7);
+    ctx.lineTo(right, bot - 8);
+    ctx.lineTo(right - 10, bot);
+    ctx.lineTo(left + 10, bot);
+    ctx.lineTo(left, bot - 8);
+    ctx.closePath();
+    ctx.fill();
+    // 内层寒气：上亮下暗，像一整块厚冰
+    const body = ctx.createLinearGradient(0, top, 0, bot);
+    body.addColorStop(0, 'rgba(125, 211, 252, 0.34)');
+    body.addColorStop(0.45, 'rgba(56, 189, 248, 0.14)');
+    body.addColorStop(1, 'rgba(8, 18, 34, 0.62)');
+    ctx.fillStyle = body;
+    ctx.fillRect(left + 1, top + 7, w - 2, h - 15);
+    // 顶部一排冰刺
+    const n = 12;
+    const cell = w / n;
+    ctx.fillStyle = hit ? '#f0f9ff' : '#155e75';
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const px = left + cell * i;
+      const tall = 6 + ((i * 37) % 5) * 2.4;
+      ctx.moveTo(px, top + 8);
+      ctx.lineTo(px + cell * 0.5, top - tall);
+      ctx.lineTo(px + cell, top + 8);
+      ctx.closePath();
+    }
+    ctx.fill();
+    // 竖向冰棱
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 1; i < n; i++) {
+      const px = left + cell * i;
+      ctx.moveTo(px, top + 9);
+      ctx.lineTo(px + (i % 2 ? 3 : -3), bot - 2);
+    }
+    ctx.stroke();
+    // 没有被弱点打开的两段：压一层暗甲，让金色缺口一眼可见
+    if (e.weak) {
+      const wx0 = Math.max(left, e.weak.x0);
+      const wx1 = Math.min(right, e.weak.x1);
+      ctx.fillStyle = 'rgba(6, 16, 30, 0.5)';
+      if (wx0 > left) ctx.fillRect(left, top + 7, wx0 - left, h - 15);
+      if (wx1 < right) ctx.fillRect(wx1, top + 7, right - wx1, h - 15);
+      // 弱点：金色凹槽 + 呼吸光
+      ctx.fillStyle = 'rgba(251, 191, 36, ' + (0.16 + 0.14 * pulse).toFixed(2) + ')';
+      ctx.fillRect(wx0, top + 5, wx1 - wx0, h - 12);
+      const wg = ctx.createLinearGradient(0, top, 0, bot);
+      wg.addColorStop(0, 'rgba(253, 230, 138, 0.5)');
+      wg.addColorStop(0.5, 'rgba(251, 146, 60, 0.3)');
+      wg.addColorStop(1, 'rgba(251, 191, 36, 0.08)');
+      ctx.fillStyle = wg;
+      ctx.fillRect(wx0 + 1, top + 6, wx1 - wx0 - 2, h - 14);
+      ctx.strokeStyle = 'rgba(253, 230, 138, ' + (0.7 + 0.25 * pulse).toFixed(2) + ')';
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(wx0 + 0.5, top + 5.5, wx1 - wx0 - 1, h - 13);
+      // 中心雪花：三条交叉线慢慢转
+      const cx = (wx0 + wx1) / 2;
+      ctx.save();
+      ctx.translate(cx, y);
+      ctx.rotate(t * 1.1);
+      ctx.strokeStyle = 'rgba(255, 247, 214, ' + (0.75 + 0.2 * pulse).toFixed(2) + ')';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.moveTo(Math.cos(a) * 9, Math.sin(a) * 9);
+        ctx.lineTo(-Math.cos(a) * 9, -Math.sin(a) * 9);
+      }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 251, 235, 0.95)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.font = '700 6.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255, 243, 199, 0.95)';
+      ctx.fillText('弱点', cx, bot - 5);
+    }
+    // 外轮廓：一圈冷白，保证暗背景下能看清墙体边界
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.5)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(left, top + 7);
+    ctx.lineTo(right, top + 7);
+    ctx.stroke();
+    // 变形：整面墙抖一下 + 白光扫过
+    if (morphing) {
+      const q = 1 - (e.morphUntil - t) / (Shooter.MORPH_MS / 1000);
+      ctx.fillStyle = 'rgba(224, 242, 254, ' + (0.14 + 0.16 * Math.abs(Math.sin(t * 18))).toFixed(2) + ')';
+      ctx.fillRect(left, top - 4, w, h + 4);
+      ctx.strokeStyle = 'rgba(240, 249, 255, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const ly = top + ((h + 8) / 5) * i + Math.sin(t * 22 + i) * 2;
+        ctx.moveTo(left, ly);
+        ctx.lineTo(right, ly);
+      }
+      ctx.stroke();
+      // 变形进度条：贴着墙体底部，1 秒内从 0 长到满
+      ctx.fillStyle = 'rgba(8, 18, 34, 0.8)';
+      ctx.fillRect(left + 2, bot - 3, w - 4, 2);
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
+      ctx.fillRect(left + 2, bot - 3, (w - 4) * Math.max(0, Math.min(1, q)), 2);
     }
     ctx.restore();
   },
@@ -2167,6 +2337,23 @@ Page({
       ctx.arc(x, y, hw * 1.12, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+    // 变形 1 秒（免伤 + 停火）：一层白光 + 外圈进度弧，和雪帝用同一套语言
+    if (e.morphUntil > t) {
+      const q = 1 - (e.morphUntil - t) / (Shooter.MORPH_MS / 1000);
+      ctx.fillStyle = 'rgba(226, 232, 240, ' + (0.12 + 0.18 * Math.abs(Math.sin(t * 18))).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(x, y, hw * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, hw * 1.42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(240, 249, 255, 0.9)';
+      ctx.beginPath();
+      ctx.arc(x, y, hw * 1.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, Math.min(1, q)));
+      ctx.stroke();
     }
   },
 
@@ -2282,10 +2469,14 @@ Page({
       const boss = list[i];
       const y = 13 + i * rowH;
       const petrified = boss.petrifyUntil > t;
+      const morphing = boss.morphUntil > t;
       const isRed = boss.twinKey !== 'blue';
       let c0 = '#f87171';
       let c1 = '#fb923c';
-      if (boss.bossKey === 'twin') {
+      if (boss.bossKey === 'snow') {
+        c0 = '#38bdf8';
+        c1 = '#e0f2fe';
+      } else if (boss.bossKey === 'twin') {
         c0 = isRed ? '#f87171' : '#3b82f6';
         c1 = isRed ? '#fca5a5' : '#93c5fd';
       } else if (boss.bossKey === 'rock') {
@@ -2311,6 +2502,9 @@ Page({
       } else if (boss.silence) {
         tag = '沉默';
         tagCol = 'rgba(147, 197, 253, 0.95)';
+      } else if (morphing) {
+        tag = '变形';
+        tagCol = 'rgba(125, 211, 252, 0.95)';
       } else if (petrified) {
         tag = '石化';
         tagCol = 'rgba(214, 211, 209, 0.95)';
@@ -2336,6 +2530,14 @@ Page({
       grad.addColorStop(1, petrified ? '#d6d3d1' : c1);
       ctx.fillStyle = grad;
       ctx.fillRect(pad, by, barW * pct, bh);
+      // 雪帝：血条下方标出弱点那一段（金色），弱点在哪一眼就知道
+      if (boss.weak && !morphing) {
+        const full = boss.w || W;
+        const wx0 = pad + barW * Math.max(0, boss.weak.x0) / full;
+        const wx1 = pad + barW * Math.min(full, boss.weak.x1) / full;
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.95)';
+        ctx.fillRect(wx0, by + bh + 1, Math.max(2, wx1 - wx0), 2);
+      }
       bottom = by + bh;
     }
     return bottom;
@@ -2520,12 +2722,32 @@ Page({
         ],
       }
     );
-    // BOSS：场上这一架（或已预警的下一架）的机制，面板里直接能查
+    // 连击：当前 / 最高 + 三档增益是否生效（逃逸清零）
+    {
+      const on1 = d.combo >= Shooter.COMBO_TIERS[0];
+      const on2 = d.combo >= Shooter.COMBO_TIERS[1];
+      const on3 = d.combo >= Shooter.COMBO_TIERS[2];
+      blocks.push({
+        title: '连击 · 当前 ' + d.combo,
+        rows: [
+          { k: '最高', v: String(d.maxCombo) },
+          { k: '100', v: (on1 ? '已生效 · ' : '') + '主机子弹 +2 伤' },
+          { k: '200', v: (on2 ? '已生效 · ' : '') + '受伤不降级' },
+          { k: '300', v: (on3 ? '已生效 · ' : '') + '对 BOSS +10%' },
+          { k: '清零', v: '敌机逃逸时（BOSS 不算）' },
+        ],
+      });
+    }
+    // BOSS：场上这一只（或已预警的下一场）的机制，面板里直接能查
     const bossNow = Shooter.bossAll(st);
     const bossKey = bossNow.length ? bossNow[0].bossKey : st.nextBossType;
     if (bossKey) {
       const bdef = Shooter.bossTypeOf(bossKey);
-      blocks.push({ title: 'BOSS · ' + bdef.name, rows: [{ k: '机制', v: bdef.desc }] });
+      const rows = [{ k: '机制', v: bdef.desc }];
+      if (st.bossDouble || (!bossNow.length && (st.bossRound + 1) % Shooter.BOSS_DOUBLE_EVERY === 0)) {
+        rows.push({ k: '本场', v: '双 BOSS · 第一只倒下 3 秒后血鬼降临' });
+      }
+      blocks.push({ title: 'BOSS · ' + bdef.name, rows: rows });
     }
     return {
       fighter: d.fighter + ' · ' + d.fighterName,
@@ -2576,6 +2798,7 @@ Page({
       rewardPicks: 0,
       bossWarn: '',
       dlgScore: s.score,
+      dlgCombo: s.maxCombo || 0,
       dlgWave: s.wave,
       dlgKills: s.kills,
       dlgBoss: s.bossKills,
@@ -2583,7 +2806,12 @@ Page({
       dlgRankOn: false,
     });
 
-    ScoreRank.addRecord(GAME, this.mode, { score: s.score, sub: s.wave })
+    ScoreRank.addRecord(GAME, this.mode, {
+      score: s.score,
+      sub: s.wave,
+      combo: s.maxCombo || 0,
+      fighter: this.fighter,
+    })
       .then((res) => {
         const rank = (res && res.rank) || 0;
         let text = '';

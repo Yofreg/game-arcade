@@ -79,7 +79,7 @@ const BULLET_DMG = 10;
 const MAX_MAIN_LV = 7;
 const MAX_WING_LV = 4;
 
-const SHIELD_MS = 7500; // H 拾取后护盾拉满到 7.5 秒，上限也是 7.5 秒
+const SHIELD_MS = 6000; // 第十三版：H 拾取后护盾 6 秒（原 7.5 秒），上限也是 6 秒
 const SHIELD_FULL_TOL = 0.5; // 剩余时间离满值不到半秒，就当「没得补了」，折分
 const AUTO_SHIELD_MS = 2500; // 挨一下之后自动套 2.5 秒护盾
 const STAGGER_Y = 1.8; // 一轮里相邻弹道前后错开的像素（中间领先、两边往后）
@@ -333,19 +333,48 @@ const ENV_ORDER = ['meteor', 'prairie', 'ice', 'desert'];
 const ROCK_DOWN = { cluster: 'big', big: 'small' };
 
 const WAVE_MS = 30000; // 第十二版：每 30 秒抬一档难度（原 25 秒）
-const BOSS_EVERY_MS = 210000; // 第十一版：每 3 分半来一架 Boss（原 4 分钟）
+const BOSS_EVERY_MS = 180000; // 第十三版：每 3 分钟来一场 BOSS 战（原 3 分半）
 const BOSS_WARN_MS = 15000; // 提前 15 秒预告「前方 BOSS 出现」
 const BOSS_BASE_HP = 12000; // 第八版：15000 → 12000
-const BOSS_HP_STEP = 3000; // 每击败一架 +3000（原 5000）
-const BOSS_FIRE_MS = 3000; // 首架每 3 秒一轮
-const BOSS_FIRE_STEP = 200; // 每击败一架快 0.2 秒
+const BOSS_HP_STEP = 3000; // 每打完一轮 +3000（原 5000）
+const BOSS_FIRE_MS = 3000; // 首轮每 3 秒一轮
+const BOSS_FIRE_STEP = 200; // 每打完一轮快 0.2 秒
 const BOSS_FIRE_MIN = 2000; // 最快 2 秒一轮
 const BOSS_SCORE = 1000;
+// 第十三版：每第 3 场 BOSS 战是双 BOSS —— 先打随机的那个，3 秒后血鬼降临
+const BOSS_DOUBLE_EVERY = 3;
+const BOSS_DOUBLE_DELAY = 3000;
 
-// ---------- BOSS 四型（第十二版）----------
+// 第十三版：连击三档（逃逸清零，BOSS 击杀不计数也不清零）
+const COMBO_TIERS = [100, 200, 300];
+const COMBO_MAIN_DMG = 2; // 100 连击：主机子弹 +2 伤
+const COMBO_BOSS_MUL = 0.1; // 300 连击：对 BOSS 伤害 +10%
+
+// 雪帝：在场时所有敌方战机的掉落概率整体 -5 个百分点（10% → 5%，15% → 10%）
+const SNOW_DROP_CUT = 0.05;
+const MORPH_MS = 1000; // 变形 1 秒：免伤 + 停火
+
+// ---------- BOSS 五型（第十三版：新增雪帝，血鬼改成双 BOSS 的第二只）----------
 // 血量与每轮子弹仍走 bossHpFor() / startBossPlan()，这里只管体型、走位和各自的机制。
-// 出场随机，且不会连着两架同一个类型（state.lastBossType 记上一架）。
+// 随机出场的是 snow / twin / rock / burst，且不会连着两场同一个类型；
+// 血鬼（blood）只在每第 3 场的双 BOSS 里作为第二只出现。
 const BOSS_TYPES = {
+  snow: {
+    key: 'snow',
+    name: '雪帝',
+    w: 0, // 0 = 铺满整个战场宽度（makeBoss 里按 state.W 填）
+    h: 66,
+    speed: 10,
+    amp: 0,
+    fixed: true, // 不移动
+    fullWidth: true,
+    weakEvery: 5, // 每 5 秒变形一次
+    weakMs: MORPH_MS, // 变形 1 秒（免伤 + 停火）
+    weakMin: 0.3, // 弱点占整体宽度的 30% ~ 40%
+    weakMax: 0.4,
+    dropCut: SNOW_DROP_CUT,
+    desc: '铺满全屏、不移动；只有打中弱点才有伤害（弱点占 30%~40%，每 5 秒变形 1 秒）；在场时全场掉落 -5%',
+  },
   blood: {
     key: 'blood',
     name: '血鬼',
@@ -365,8 +394,10 @@ const BOSS_TYPES = {
     h: 46,
     speed: 18,
     amp: 0.13, // 两架各自只摆一点点，留足间距不会撞在一起
-    buffHp: 3000, // 一方倒下，另一方 +3000 血
-    desc: '两架同行（蓝先倒 → 红狂暴，射速 ×2；红先倒 → 蓝沉默，封大招）',
+    buffHp: 3000, // 一方倒下，另一方变形后 +3000 血
+    morphedW: 0.72, // 变形后体型缩到 72%
+    morphedSpd: 1.9, // 变形后摆速 ×1.9（看起来「移速更快」）
+    desc: '两架同行；一架倒下不计分（只掉道具），另一架变形 1 秒后变小变快，并获得狂暴 / 沉默',
   },
   rock: {
     key: 'rock',
@@ -390,7 +421,7 @@ const BOSS_TYPES = {
     desc: '体型最大、走得最慢，每 5 秒召出 2 架随机特殊敌机',
   },
 };
-const BOSS_ORDER = ['blood', 'twin', 'rock', 'burst'];
+const BOSS_ORDER = ['snow', 'twin', 'rock', 'burst'];
 
 const MODES = {
   cruise: {
@@ -693,7 +724,7 @@ function bossTypeOf(key) {
   return BOSS_TYPES[key] || BOSS_TYPES.blood;
 }
 
-// 随机取一种 BOSS，但绝不和上一架同类型
+// 随机取一种 BOSS，但绝不和上一场同类型（血鬼不在随机池里）
 function pickBossType(state) {
   const random = (state && state.rng) || Math.random;
   const last = state && state.lastBossType;
@@ -703,6 +734,66 @@ function pickBossType(state) {
   }
   const i = Math.floor(random() * pool.length);
   return pool[clamp(i, 0, pool.length - 1)];
+}
+
+// ---------- 连击（第十三版）----------
+// 每击落一架敌机 +1；BOSS 不计数也不清零；敌机逃逸清零。
+// 100 / 200 / 300 三档各给一个「只在连击保持时有效」的增益。
+function comboTierOf(n) {
+  const v = Math.max(0, Math.round(Number(n) || 0));
+  if (v >= COMBO_TIERS[2]) return 3;
+  if (v >= COMBO_TIERS[1]) return 2;
+  if (v >= COMBO_TIERS[0]) return 1;
+  return 0;
+}
+
+function comboTier(state) {
+  return comboTierOf(state && state.combo);
+}
+
+function addCombo(state, events) {
+  state.combo = Math.max(0, state.combo || 0) + 1;
+  if (state.combo > (state.maxCombo || 0)) state.maxCombo = state.combo;
+  const tier = comboTierOf(state.combo);
+  if (tier !== (state.comboTier || 0)) {
+    state.comboTier = tier;
+    (events || []).push({ type: 'comboTier', n: state.combo, tier: tier, need: COMBO_TIERS[tier - 1] });
+  }
+  return state.combo;
+}
+
+function resetCombo(state, events) {
+  if (!state || !state.combo) return 0;
+  const was = state.combo;
+  state.combo = 0;
+  state.comboTier = 0;
+  (events || []).push({ type: 'comboReset', was: was });
+  return was;
+}
+
+// ---------- 雪帝 ----------
+function snowOnField(state) {
+  if (!state || !state.enemies) return false;
+  for (let i = 0; i < state.enemies.length; i++) {
+    const e = state.enemies[i];
+    if (e.boss && e.bossKey === 'snow' && e.hp > 0) return true;
+  }
+  return false;
+}
+
+// 雪帝的弱点：占整体宽度的 30%~40%，位置随机
+function rollSnowWeak(state) {
+  const random = (state && state.rng) || Math.random;
+  const w = state.W * (0.3 + random() * 0.1);
+  const x0 = random() * (state.W - w);
+  return { x0: x0, x1: x0 + w, w: w };
+}
+
+// 打在弱点上才有伤害；全屏伤害（炸弹 / 清屏）没有落点，算覆盖到弱点
+function snowWeakHit(e, atX) {
+  if (!e || e.bossKey !== 'snow' || !e.weak) return true;
+  if (typeof atX !== 'number' || !isFinite(atX)) return true;
+  return atX >= e.weak.x0 && atX <= e.weak.x1;
 }
 
 // ---------- 环境 ----------
@@ -890,7 +981,12 @@ function newGame(mode, width, rng, height, fighter) {
     score: 0,
     kills: 0,
     escaped: 0, // 飞出去没打掉的敌机数（会扣分）
-    bossKills: 0,
+    // 第十三版：连击（击落 +1，BOSS 不计，逃逸清零）
+    combo: 0,
+    maxCombo: 0,
+    comboTier: 0,
+    bossKills: 0, // 打掉的 BOSS 总数（双 BOSS 算两只）
+    bossRound: 0, // 打完的 BOSS 战轮数：血量 / 射速按这个走，双 BOSS 同一轮不额外加
     time: 0,
     wave: 1,
     nextWaveAt: WAVE_MS / 1000,
@@ -956,9 +1052,12 @@ function newGame(mode, width, rng, height, fighter) {
     rewardPicks: 0, // 这一次还能选几张（每第 3 架 BOSS 给 2 张）
     bossBlastPending: false, // 击落 BOSS 的那发「S 级」清屏还没结算
     bossId: 0,
-    bossType: '', // 场上这一架的类型（blood / twin / rock / burst）
-    lastBossType: '', // 上一架的类型，用来避免连着两架同一个
+    bossType: '', // 场上这一场的类型（snow / twin / rock / burst，双 BOSS 第二只是 blood）
+    lastBossType: '', // 上一场随机到的类型，用来避免连着两场同一个
     nextBossType: '', // 预警时就抽好，横幅能提前报出是哪一类
+    bossDouble: false, // 这一场是双 BOSS（第 3、6、9… 场）
+    pendingBossKey: '', // 双 BOSS 的第二只（血鬼）还没落地
+    pendingBossAt: 0, // 血鬼降临的时间点
     silence: false, // 双生的蓝沉默：场上禁放大招
     nextBossAt: BOSS_EVERY_MS / 1000,
     nextBossHp: BOSS_BASE_HP,
@@ -1103,7 +1202,7 @@ function ultBeamHit(state, events) {
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
     if (Math.abs(e.x - state.ship.x) > half + e.w / 2) continue;
-    if (damageEnemy(state, e, dmg, events)) state.enemies.splice(i, 1);
+    if (damageEnemy(state, e, dmg, events, state.ship.x)) state.enemies.splice(i, 1);
   }
 }
 
@@ -1149,7 +1248,8 @@ function shoot(state) {
   const eat = !!f.main.eat && !ultPierce(state);
   const ult = ultActive(state);
   const base = f.main.dmg || BULLET_DMG; // A 单发 12（第十版），其余 10
-  const dmg = base + (state.up.mainDmg || 0);
+  // 100 连击的增益：主机子弹伤害 +2（只加主机，僚机不算）
+  const dmg = base + (state.up.mainDmg || 0) + (comboTierOf(state.combo) >= 1 ? COMBO_MAIN_DMG : 0);
   for (let i = 0; i < pat.length; i++) {
     const p = pat[i];
     const rad = ((p.deg || 0) * Math.PI) / 180;
@@ -1347,7 +1447,7 @@ function fireLaser(state, lv, events) {
       if (e.y > y0 + 2) continue; // 只打前方的
       if (Math.abs(x - e.x) > e.w / 2 + 3) continue;
       hit[e.id] = 1;
-      if (damageEnemy(state, e, dmg, events)) state.enemies.splice(k, 1);
+      if (damageEnemy(state, e, dmg, events, x)) state.enemies.splice(k, 1);
     }
     state.beams.push({ x: x, y: y0, life: life, max: life, lv: lv, dmg: dmg, hit: hit });
   }
@@ -1514,7 +1614,7 @@ function tickMissiles(state, dt, events) {
       const e = state.enemies[k];
       if (Math.abs(m.x - e.x) > e.w / 2 + m.r) continue;
       if (Math.abs(m.y - e.y) > e.h / 2 + m.r) continue;
-      const dead = damageEnemy(state, e, m.dmg, events);
+      const dead = damageEnemy(state, e, m.dmg, events, m.x);
       if (dead) state.enemies.splice(k, 1);
       // 第十版修订：超载期间的跟踪弹命中后炸开 15px
       if (m.splash) splashHit(state, m.x, m.y, m.splash, m.dmg, e.id, 'rgba(251, 113, 133,', events);
@@ -1545,7 +1645,7 @@ function tickBeams(state, dt, events) {
       if (e.y > b.y + 2) continue;
       if (Math.abs(b.x - e.x) > e.w / 2 + 3) continue;
       b.hit[e.id] = 1;
-      if (damageEnemy(state, e, b.dmg, list)) state.enemies.splice(k, 1);
+      if (damageEnemy(state, e, b.dmg, list, b.x)) state.enemies.splice(k, 1);
     }
   }
 }
@@ -1575,7 +1675,10 @@ function statsOf(state) {
     role: f.role,
     mainLv: lv,
     mainRate: mainRateNow(state),
-    mainDmg: (f.main.dmg || BULLET_DMG) + (up.mainDmg || 0),
+    mainDmg: (f.main.dmg || BULLET_DMG) + (up.mainDmg || 0) + (comboTierOf(state.combo) >= 1 ? COMBO_MAIN_DMG : 0),
+    combo: state.combo || 0,
+    maxCombo: state.maxCombo || 0,
+    comboTier: comboTierOf(state.combo),
     lanes: pat.length,
     gap: f.main.spread ? 0 : f.main.gap,
     pierce: !!f.main.pierce || ultPierce(state),
@@ -1756,19 +1859,20 @@ function makeBoss(state, typeKey, hp, cx) {
   const boss = spawnEnemy(state, 'boss', cx);
   boss.bossKey = def.key;
   boss.bossName = def.name;
-  boss.w = def.w;
+  // 雪帝铺满整个战场宽度；其余用表里的固定尺寸
+  boss.w = def.fullWidth ? state.W : def.w;
   boss.h = def.h;
   boss.hp = boss.maxHp = hp;
-  // 双生是两架，单架给一半分，合起来还是一架 BOSS 的分
-  boss.score = def.key === 'twin' ? Math.round(BOSS_SCORE / 2) : BOSS_SCORE;
+  // 双生是两架，单架不计分（两只都倒下才结算整场 1000 分）
+  boss.score = def.key === 'twin' ? 0 : BOSS_SCORE;
   boss.y = -def.h / 2 - 10;
-  boss.targetY = 64;
+  boss.targetY = def.key === 'snow' ? 92 : 64;
   boss.phase = 0;
   boss.fireAt = 1.6;
   boss.vy = def.speed * state.mul;
-  boss.homeX = cx;
+  boss.homeX = def.fixed ? state.W / 2 : cx;
   // 摆幅：留出机体半宽，再乘类型系数；最小 10px 免得站着不动
-  boss.amp = Math.max(10, (state.W / 2 - def.w / 2 - 12) * def.amp);
+  boss.amp = def.fixed ? 0 : Math.max(10, (state.W / 2 - def.w / 2 - 12) * def.amp);
   boss.swaySpd = def.key === 'rock' ? 0.9 : 0.55;
   boss.petrifyUntil = 0;
   boss.healLeft = 0;
@@ -1777,14 +1881,29 @@ function makeBoss(state, typeKey, hp, cx) {
   boss.summonAt = def.summonEvery || 0;
   boss.berserk = false;
   boss.silence = false;
+  // 变形（双生 / 雪帝）：变形 1 秒内免伤 + 停火，结束后再换形态
+  boss.morphUntil = 0;
+  boss.morphKind = '';
+  boss.morphReady = false;
+  boss.pendingBuff = '';
+  // 雪帝：弱点 + 每 5 秒一次变形
+  boss.weak = def.key === 'snow' ? rollSnowWeak(state) : null;
+  boss.weakCd = def.weakEvery || 0;
   return boss;
 }
 
-function spawnBoss(state, events, typeKey) {
+// opts.second = true：这是双 BOSS 的第二只（血鬼），不参与「随机类型 / 轮数」的推进
+function spawnBoss(state, events, typeKey, opts) {
+  const second = !!(opts && opts.second);
   const key = BOSS_TYPES[typeKey] ? typeKey : state.nextBossType && BOSS_TYPES[state.nextBossType] ? state.nextBossType : pickBossType(state);
-  state.nextBossType = '';
-  state.bossType = key;
-  state.lastBossType = key;
+  if (!second) {
+    state.bossDouble = (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
+    state.nextBossType = '';
+    state.bossType = key;
+    state.lastBossType = key;
+  } else {
+    state.bossType = key;
+  }
   const def = bossTypeOf(key);
   const hp = state.nextBossHp;
   let main;
@@ -1802,11 +1921,19 @@ function spawnBoss(state, events, typeKey) {
     blue.partnerId = red.id;
     main = red;
     state.bossId = red.id;
-    events.push({ type: 'boss', hp: hp, kills: state.bossKills, bossKey: key, name: def.name, twin: true });
+    events.push({ type: 'boss', hp: hp, kills: state.bossKills, bossKey: key, name: def.name, twin: true, double: state.bossDouble });
   } else {
     main = makeBoss(state, key, hp, state.W / 2);
     state.bossId = main.id;
-    events.push({ type: 'boss', hp: hp, kills: state.bossKills, bossKey: key, name: def.name });
+    events.push({
+      type: 'boss',
+      hp: hp,
+      kills: state.bossKills,
+      bossKey: key,
+      name: def.name,
+      double: state.bossDouble,
+      second: second,
+    });
   }
   return main;
 }
@@ -1898,7 +2025,7 @@ function splashHit(state, x, y, radius, dmg, skipId, color, events) {
     const dy = e.y - y;
     if (dx * dx + dy * dy > reach * reach) continue;
     hits += 1;
-    if (damageEnemy(state, e, dmg, events)) state.enemies.splice(i, 1);
+    if (damageEnemy(state, e, dmg, events, x)) state.enemies.splice(i, 1);
   }
   burst(state, x, y, radius, color);
   return hits;
@@ -1940,11 +2067,11 @@ function dropAt(state, x, y, kind) {
 }
 
 // 一类道具按表里的顺序逐个判定，命中一个就停（所以每类最多掉一个）
-// 冰与雪环境下每条概率都减 2 个百分点（最低到 0，不会变成必掉）
+// 冰与雪环境下每条概率都减 2 个百分点；雪帝在场时再整体减 5 个百分点
 function rollClass(state, list, cap) {
   if (!list || !list.length) return null;
   if (cap <= 0) return null;
-  const cut = envDropCut(state);
+  const cut = envDropCut(state) + (snowOnField(state) ? SNOW_DROP_CUT : 0);
   for (let i = 0; i < list.length; i++) {
     const p = Math.max(0, list[i][1] - cut);
     if (state.rng() < p) return list[i][0];
@@ -2109,7 +2236,9 @@ function splitOnDeath(state, e, events) {
 }
 
 // 返回 true 表示这个目标被打掉了
-function damageEnemy(state, e, amount, events) {
+// atX：这一下的落点（子弹 / 溅射 / 光柱的 x）。雪帝只有落点在弱点里才吃伤害；
+//      不传（炸弹、清屏这类全屏效果）视为覆盖到弱点。
+function damageEnemy(state, e, amount, events, atX) {
   // 已经结算过的目标（同一帧里被溅射 / 清屏 / 另一发子弹打掉）不再重复算一次
   if (!e || e.hp <= 0) return false;
   // 盾机开盾期间完全免伤，只留一下火花
@@ -2118,13 +2247,22 @@ function damageEnemy(state, e, amount, events) {
     e.blockAt = state.time;
     return false;
   }
-  // 血鬼石化期间同样完全免伤（打上去只弹火花，血条不动）
-  if (e.boss && e.petrifyUntil > state.time) {
+  // 血鬼石化 / 双生与雪帝变形：同样完全免伤（打上去只弹火花，血条不动）
+  if (e.boss && (e.petrifyUntil > state.time || e.morphUntil > state.time)) {
     e.hitAt = state.time;
     e.blockAt = state.time;
     return false;
   }
-  e.hp -= amount;
+  // 雪帝：只有打中弱点才算伤害
+  if (e.boss && !snowWeakHit(e, atX)) {
+    e.hitAt = state.time;
+    e.blockAt = state.time;
+    return false;
+  }
+  // 300 连击：对 BOSS 的所有伤害 +10%
+  let dmg = amount;
+  if (e.boss && comboTierOf(state.combo) >= 3) dmg = amount * (1 + COMBO_BOSS_MUL);
+  e.hp -= dmg;
   e.hitAt = state.time;
   if (e.hp > 0) return false;
   if (e.rock) {
@@ -2143,44 +2281,59 @@ function damageEnemy(state, e, amount, events) {
     return true;
   }
   const def = ENEMY_TYPES[e.boss ? 'boss' : e.type] || ENEMY_TYPES[1];
-  state.score += e.boss ? e.score : def.score;
+  const partner = e.boss ? bossPartner(state, e) : null;
+  // 双生：先倒的那架 0 分（只掉道具），两只全灭时一次给整场 1000 分
+  let gained = e.boss ? e.score : def.score;
+  if (e.boss && e.bossKey === 'twin') gained = partner ? 0 : BOSS_SCORE;
+  state.score += gained;
   state.kills += 1;
+  if (!e.boss) addCombo(state, events); // 连击：BOSS 不计数，但也不会清零
   addUltKill(state, events); // 击落敌机攒大招（陨石在上面已经返回了）
   if (e.boss) {
-    // 双生：先倒下的那架不算整场击落，只把增益交给队友
-    const partner = bossPartner(state, e);
+    // 双生：先倒下的那架不计整场击落，队友先变形 1 秒，变形完再拿 +3000 血与技能
     if (partner) {
       const bdef = bossTypeOf('twin');
-      partner.maxHp += bdef.buffHp;
-      partner.hp += bdef.buffHp;
-      events.push({ type: 'bossHalf', left: partner.hp, max: partner.maxHp, key: e.twinKey });
-      if (e.twinKey === 'blue') {
-        partner.berserk = true;
-        events.push({ type: 'bossTwin', buff: 'berserk', left: partner.hp, max: partner.maxHp });
-      } else {
-        partner.silence = true;
-        state.silence = true;
-        events.push({ type: 'bossTwin', buff: 'silence', left: partner.hp, max: partner.maxHp });
-      }
+      partner.morphUntil = state.time + MORPH_MS / 1000;
+      partner.morphKind = 'twin';
+      partner.morphReady = true;
+      partner.pendingBuff = e.twinKey === 'blue' ? 'berserk' : 'silence';
+      partner.plan = null;
       state.bossId = partner.id;
+      events.push({ type: 'bossHalf', left: partner.hp, max: partner.maxHp, key: e.twinKey });
+      events.push({ type: 'bossMorph', bossKey: 'twin', ms: MORPH_MS, buff: partner.pendingBuff });
       explode(state, e.x, e.y, 'rgba(251,191,36,', 26);
-    } else {
+    } else if (state.bossDouble && e.bossKey !== 'blood' && !state.pendingBossKey) {
+      // 双 BOSS 的第一只：正常计分 / 掉落 / S 清屏，血鬼 3 秒后降临；
+      // 这一轮还没结束（不弹强化、不换环境，血量和射速也不进阶）
       state.bossKills += 1;
       state.bossId = 0;
       state.bossType = '';
-      state.nextBossHp = bossHpFor(state.bossKills);
+      state.pendingBossKey = 'blood';
+      state.pendingBossAt = state.time + BOSS_DOUBLE_DELAY / 1000;
+      events.push({ type: 'bossKill', score: gained, nextHp: state.nextBossHp, name: e.bossName || '母舰', double: true });
+      events.push({ type: 'bossIncoming', key: 'blood', name: bossTypeOf('blood').name, ms: BOSS_DOUBLE_DELAY });
+      explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
+      state.bossBlastPending = true; // 击落即反馈：这一帧末尾补一次「S 级」清屏
+    } else {
+      // 一整场 BOSS 战打完（单 BOSS，或双 BOSS 的血鬼也倒下）
+      state.bossKills += 1;
+      state.bossRound += 1;
+      state.bossDouble = false;
+      state.bossId = 0;
+      state.bossType = '';
+      state.nextBossHp = bossHpFor(state.bossRound);
       state.nextBossAt = state.time + BOSS_EVERY_MS / 1000;
-      state.bossWarned = false; // 下一架的 15 秒预警重新计时
-      events.push({ type: 'bossKill', score: e.score, nextHp: state.nextBossHp, name: e.bossName || '母舰' });
+      state.bossWarned = false; // 下一场的 15 秒预警重新计时
+      events.push({ type: 'bossKill', score: gained, nextHp: state.nextBossHp, name: e.bossName || '母舰' });
       explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
       // 第七版：下一阶段换一种环境（不会和这一轮重复）
       setEnv(state, pickEnv(state, state.rng), events);
       // 击落即反馈：这一帧末尾补一次「S 级」清屏（清敌弹 + 全场伤害）
       state.bossBlastPending = true;
-      // 打完 BOSS 弹一次强化三选一，主循环会停住等选择
-      // 第十版：每第 3 架（第 3、6、9…架）可以连选 2 张
+      // 打完一场弹一次强化三选一，主循环会停住等选择
+      // 第十版：每第 3 场（第 3、6、9… 场）可以连选 2 张
       state.rewardPending = rollRewards(state);
-      state.rewardPicks = state.bossKills % 3 === 0 ? 2 : 1;
+      state.rewardPicks = state.bossRound % 3 === 0 ? 2 : 1;
       events.push({ type: 'reward', options: state.rewardPending, picks: state.rewardPicks });
     }
     syncSilence(state);
@@ -2194,7 +2347,7 @@ function damageEnemy(state, e, amount, events) {
   events.push({
     type: 'kill',
     kind: e.boss ? 'boss' : e.type,
-    score: e.boss ? e.score : def.score,
+    score: gained,
     special: !!e.special,
     minion: !!e.minion,
   });
@@ -2224,15 +2377,19 @@ function applyDrop(state, kind, events) {
 }
 
 // 受伤：掉一格血 + 主机、僚机各降一级 + 2.5 秒护盾
+// 200 连击的增益：这次受伤不降级（血照掉）
 function hurt(state, events) {
   const s = state.ship;
   const shieldMs = AUTO_SHIELD_MS + (state.up.shieldMs || 0);
   s.hp -= 1;
   s.invulnUntil = state.time + shieldMs / 1000;
+  const keepLv = comboTierOf(state.combo) >= 2;
   const mainBefore = s.mainLv;
   const wingBefore = s.wingLv;
-  if (s.mainLv > 1) s.mainLv -= 1;
-  if (s.wingLv > 1) s.wingLv -= 1;
+  if (!keepLv) {
+    if (s.mainLv > 1) s.mainLv -= 1;
+    if (s.wingLv > 1) s.wingLv -= 1;
+  }
   events.push({
     type: 'hurt',
     left: s.hp,
@@ -2240,6 +2397,7 @@ function hurt(state, events) {
     wingLv: s.wingLv,
     downMain: mainBefore > s.mainLv,
     downWing: wingBefore > s.wingLv,
+    keepLv: keepLv,
     shield: shieldMs,
   });
   explode(state, s.x, s.y, 'rgba(248,113,113,', 14);
@@ -2308,13 +2466,21 @@ function step(state, dtMs) {
   }
 
   // Boss 到场：提前 15 秒先喊一嗓子，到点再放出来
-  if (!state.bossId) {
+  // 双 BOSS：第一只倒下后等 3 秒，血鬼再降临（这一段没有场上 BOSS，但也不算空场）
+  if (state.pendingBossKey && state.time >= state.pendingBossAt) {
+    const key = state.pendingBossKey;
+    state.pendingBossKey = '';
+    state.pendingBossAt = 0;
+    spawnBoss(state, events, key, { second: true });
+  }
+  if (!state.bossId && !state.pendingBossKey) {
     if (!state.bossWarned && state.time >= state.nextBossAt - BOSS_WARN_MS / 1000) {
       state.bossWarned = true;
-      // 提前 15 秒就把这一架的类型抽好，横幅能直接报出名字
+      // 提前 15 秒就把这一场的类型抽好，横幅能直接报出名字
       if (!state.nextBossType) state.nextBossType = pickBossType(state);
       const wdef = bossTypeOf(state.nextBossType);
-      events.push({ type: 'bossWarn', inMs: BOSS_WARN_MS, hp: state.nextBossHp, bossKey: wdef.key, name: wdef.name });
+      const dbl = (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
+      events.push({ type: 'bossWarn', inMs: BOSS_WARN_MS, hp: state.nextBossHp, bossKey: wdef.key, name: wdef.name, double: dbl });
     }
     if (state.time >= state.nextBossAt) spawnBoss(state, events);
   }
@@ -2369,8 +2535,12 @@ function step(state, dtMs) {
       e.y += e.vy * dt;
       e.rot += (e.spin || 0) * dt;
     } else if (e.boss) {
-      // 石化期间：钉在原地、不开火，好处是这 1.5 秒里持续回血
-      const frozen = e.petrifyUntil > state.time;
+      const def = bossTypeOf(e.bossKey);
+      const morphing = e.morphUntil > state.time;
+      // 变形刚好走完：换形态（这一帧仍然算冻结，下一帧才开始动 / 开火）
+      if (!morphing && e.morphReady) applyBossMorph(state, e, events);
+      // 石化 / 变形期间：钉在原地、不开火（血鬼这 1.5 秒里持续回血）
+      const frozen = e.petrifyUntil > state.time || morphing;
       if (frozen) {
         if (e.healLeft > 0 && e.hp < e.maxHp) {
           const add = Math.min(e.healLeft, (e.healRate || 0) * dt, e.maxHp - e.hp);
@@ -2389,7 +2559,7 @@ function step(state, dtMs) {
         if (e.y < e.targetY) {
           e.y += e.vy * dt;
           if (e.y > e.targetY) e.y = e.targetY;
-        } else {
+        } else if (!def.fixed) {
           e.phase += dt * (e.swaySpd || 0.55);
           e.x = (typeof e.homeX === 'number' ? e.homeX : state.W / 2) + Math.sin(e.phase) * (e.amp || 10);
           e.x = clamp(e.x, e.w / 2 + 6, state.W - e.w / 2 - 6);
@@ -2400,9 +2570,23 @@ function step(state, dtMs) {
           e.fireAt -= dt;
           if (e.fireAt <= 0 && e.y > 8) {
             startBossPlan(state, e);
-            // 双生的狂暴：射速 ×2（间隔减半）
-            e.fireAt = bossFireMs(state.bossKills) / 1000 / (e.berserk ? 2 : 1);
+            // 双生的狂暴：射速 ×2（间隔减半）；血量 / 射速按「轮」走，同一轮的双 BOSS 不额外进阶
+            e.fireAt = bossFireMs(state.bossRound) / 1000 / (e.berserk ? 2 : 1);
           }
+        }
+      }
+
+      // 雪帝：每 5 秒变形 1 秒，变形后刷出新弱点（变形中不重新计时）
+      if (e.bossKey === 'snow' && !frozen) {
+        e.weakCd -= dt;
+        if (e.weakCd <= 0) {
+          const sdef = bossTypeOf('snow');
+          e.morphUntil = state.time + sdef.weakMs / 1000;
+          e.morphKind = 'snow';
+          e.morphReady = true;
+          e.weakCd = Math.max(0.5, sdef.weakEvery - sdef.weakMs / 1000);
+          e.plan = null;
+          events.push({ type: 'bossMorph', bossKey: 'snow', ms: sdef.weakMs });
         }
       }
 
@@ -2528,6 +2712,7 @@ function step(state, dtMs) {
         const cut = Math.min(state.score, want);
         state.score -= cut;
         state.escaped += 1;
+        resetCombo(state, events); // 第十三版：敌机逃逸，连击清零（加成同时失效）
         events.push({ type: 'escape', kind: e.type, score: want, cut: cut });
       }
       continue;
@@ -2591,7 +2776,7 @@ function step(state, dtMs) {
         b.hits = nth + 1;
       }
       if (b.pierce) b.hit.push(e.id);
-      const dead = damageEnemy(state, e, dealt, events);
+      const dead = damageEnemy(state, e, dealt, events, b.x);
       if (dead) state.enemies.splice(k, 1);
       // 第十版修订：大散弹落点炸开，范围里其他敌机也吃这一发
       if (b.splash) splashHit(state, b.x, b.y, b.splash, dealt, e.id, 'rgba(45, 212, 191,', events);
@@ -2666,6 +2851,40 @@ function bossPartner(state, e) {
     if (o.id === e.partnerId && o.hp > 0) return o;
   }
   return null;
+}
+
+// 变形结束：双生变小变快、补 3000 血并拿到技能；雪帝刷出新弱点
+function applyBossMorph(state, e, events) {
+  e.morphReady = false;
+  if (e.morphKind === 'twin') {
+    const def = bossTypeOf('twin');
+    const k = def.morphedW || 0.72;
+    e.w = Math.max(38, Math.round(e.w * k));
+    e.h = Math.max(28, Math.round(e.h * k));
+    e.amp = Math.max(10, (state.W / 2 - e.w / 2 - 12) * def.amp);
+    e.swaySpd = (e.swaySpd || 0.55) * (def.morphedSpd || 1.9);
+    e.vy = (e.vy || 18) * 1.5;
+    const buffHp = def.buffHp || 0;
+    e.maxHp += buffHp;
+    e.hp += buffHp;
+    if (e.pendingBuff === 'berserk') {
+      e.berserk = true;
+      events.push({ type: 'bossTwin', buff: 'berserk', left: e.hp, max: e.maxHp });
+    } else if (e.pendingBuff === 'silence') {
+      e.silence = true;
+      events.push({ type: 'bossTwin', buff: 'silence', left: e.hp, max: e.maxHp });
+    }
+    e.pendingBuff = '';
+    events.push({ type: 'bossMorphEnd', bossKey: 'twin', w: e.w, h: e.h });
+    syncSilence(state);
+  } else if (e.morphKind === 'snow') {
+    const def = bossTypeOf('snow');
+    e.weak = rollSnowWeak(state);
+    e.weakCd = Math.max(0.5, (def.weakEvery || 5) - (def.weakMs || MORPH_MS) / 1000);
+    events.push({ type: 'bossMorphEnd', bossKey: 'snow', x0: e.weak.x0, x1: e.weak.x1 });
+  }
+  e.morphKind = '';
+  e.morphUntil = 0;
 }
 
 // 沉默只看「场上还有没有带沉默的 BOSS 活着」：蓝倒下就自动解除
@@ -2810,12 +3029,28 @@ module.exports = {
   syncSilence: syncSilence,
   BOSS_TYPES: BOSS_TYPES,
   BOSS_ORDER: BOSS_ORDER,
+  BOSS_DOUBLE_EVERY: BOSS_DOUBLE_EVERY,
+  BOSS_DOUBLE_DELAY: BOSS_DOUBLE_DELAY,
+  COMBO_TIERS: COMBO_TIERS,
+  COMBO_MAIN_DMG: COMBO_MAIN_DMG,
+  COMBO_BOSS_MUL: COMBO_BOSS_MUL,
+  SNOW_DROP_CUT: SNOW_DROP_CUT,
+  MORPH_MS: MORPH_MS,
+  comboTierOf: comboTierOf,
+  comboTier: comboTier,
+  addCombo: addCombo,
+  resetCombo: resetCombo,
+  snowOnField: snowOnField,
+  rollSnowWeak: rollSnowWeak,
+  snowWeakHit: snowWeakHit,
+  applyBossMorph: applyBossMorph,
   shieldNow: shieldNow,
   bombNow: bombNow,
   applyDrop: applyDrop,
   addMainPower: addMainPower,
   addWingPower: addWingPower,
   damageEnemy: damageEnemy,
+  hurt: hurt,
   rollDrops: rollDrops,
   isInvuln: isInvuln,
   shieldLeft: shieldLeft,

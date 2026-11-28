@@ -46,7 +46,7 @@
   margin-left: auto;
 }
 
-/* 列：名次 / 分数 / 波次 / 日期 */
+/* 列：名次 / 分数 / 连击 / 战机 / 波次 / 日期（六列，字号压到 9.5px 才放得下） */
 .c-score {
   flex: 1.1 1 0;
   color: #dfe6ff;
@@ -54,7 +54,65 @@
   text-align: center;
 }
 
-.c-level {
-  flex: 1 1 0;
+.c-combo {
+  flex: 0.9 1 0;
+  color: #fcd34d;
   text-align: center;
+}
+
+.c-fighter {
+  flex: 0.9 1 0;
+  color: #a5f3fc;
+  text-align: center;
+}
+
+.c-level {
+  flex: 0.9 1 0;
+  text-align: center;
+}
+
+.c-date {
+  /* 320 窄屏下「11-23 11:20」会被挤成两行，日期列多给一点宽度并禁止换行 */
+  flex: 1.25 1 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 排序与筛选 */
+.filters {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.fchip {
+  padding: 3px 9px;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 999px;
+  color: #8b96b8;
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.fchip-on {
+  border-color: rgba(125, 211, 252, 0.7);
+  background: rgba(125, 211, 252, 0.14);
+  color: #bae6fd;
+}
+
+.filter-hint {
+  margin-left: auto;
+  color: #6e7899;
+  font-size: 9px;
+}
+
+.sc .tr,
+.sc .th {
+  font-size: 9.5px;
+}
+
+.sc .c-rank {
+  flex: 0 0 36px;
 }

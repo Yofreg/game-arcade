@@ -15,13 +15,19 @@
     <view class="tags">
       <text class="tag tag-sc">{{modeName}}</text>
       <text class="tag tag-fighter">{{fighter}} · {{fighterName}}</text>
-      <text class="tag tag-env" wx:if="{{envName}}">环境 · {{envName}}{{envStackText}}</text>
+      <!-- 窄屏（<350）省掉「环境 · 」四个字，把位置留给环境名，否则标签会被压成省略号 -->
+      <text class="tag tag-env" wx:if="{{envName}}">{{narrow ? '' : '环境 · '}}{{envName}}{{envStackText}}</text>
       <text class="tag" wx:if="{{paused}}">已暂停</text>
     </view>
     <view class="metrics">
       <view class="metric">
         <text class="m-k">分数</text>
         <text class="m-v">{{score}}</text>
+      </view>
+      <!-- 连击：击落 +1，敌机逃逸清零；100 / 200 / 300 三档各带一个增益 -->
+      <view class="metric metric-combo">
+        <text class="m-k">连击</text>
+        <text class="m-v m-combo m-combo-{{comboTier}}">{{combo}}</text>
       </view>
       <view class="metric">
         <text class="m-k">波次</text>
@@ -179,6 +185,10 @@
         <view class="dlg-stat">
           <text class="dlg-k">得分</text>
           <text class="dlg-v">{{dlgScore}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">最高连击</text>
+          <text class="dlg-v">{{dlgCombo}}</text>
         </view>
         <view class="dlg-stat">
           <text class="dlg-k">击落</text>

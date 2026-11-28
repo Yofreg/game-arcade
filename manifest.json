@@ -654,7 +654,7 @@
     },
     {
       "path": "pages/shooter/game/game.js",
-      "sha256": "37ec34c6c27f692ca781d098df94936289a485957ed78cd60bd634a10981a63a"
+      "sha256": "9cdc9830caf0fc653e25987ec2ba68e1866b64aae670609ed5792ee5f166c3b5"
     },
     {
       "path": "pages/shooter/game/game.json",
@@ -662,11 +662,11 @@
     },
     {
       "path": "pages/shooter/game/game.wxml",
-      "sha256": "7bffc0a9d98d48bacd047814d1fd8cec489445c19b8b871e2a7f69b90e1b5279"
+      "sha256": "76acaaea85d5cf9d2a83608f97615f101a6686f03057abe3bd97b618990958ea"
     },
     {
       "path": "pages/shooter/game/game.wxss",
-      "sha256": "120511c8d181a3987eab34f512dafe5536cac9dca5edabea5d33cf1d3fbda433"
+      "sha256": "08133d23d04357effb845e5d37b171a767abb826a7622155400f2bb1228d349c"
     },
     {
       "path": "pages/shooter/index/index.js",
@@ -678,7 +678,7 @@
     },
     {
       "path": "pages/shooter/index/index.wxml",
-      "sha256": "cd159592f3cc0b769ce6dac8e88d43fd1b4a6a9129ec9ca777199b50ab4e9421"
+      "sha256": "b6dd30b4a156278eaffcd3c3d1e9836b376d8707e88d5ee361e4502c29b2bc2e"
     },
     {
       "path": "pages/shooter/index/index.wxss",
@@ -702,7 +702,7 @@
     },
     {
       "path": "pages/shooter/rank/rank.js",
-      "sha256": "ac4b6f5c31eebe4e69d45f7e9baa856c795fb8c6a790d7a71f833d7ae5118ae8"
+      "sha256": "be0bf223cb6b09100f2b22b8df297409adb245d3096a74b0c54f70ecaad3d519"
     },
     {
       "path": "pages/shooter/rank/rank.json",
@@ -710,11 +710,11 @@
     },
     {
       "path": "pages/shooter/rank/rank.wxml",
-      "sha256": "31e243016cc76c3913b429e3d2e5b31e0cc29589d11c520a76ffbce60c30b6ee"
+      "sha256": "6f878d45a84c7033b9c012db7b4a36d5e2a1029b2ad3c083c78b65479b9fdcac"
     },
     {
       "path": "pages/shooter/rank/rank.wxss",
-      "sha256": "b796500bdc832a87082ff175a59a6b818318fecd5cab4e001216afbc6f2fbbb5"
+      "sha256": "4f4b848180ba1144ea1fcf3df59e9cbb5afeeb9f7b9c6fb465c9966e7d9fc244"
     },
     {
       "path": "pages/snake/game/game.js",
@@ -1022,11 +1022,11 @@
     },
     {
       "path": "utils/scoreRank.js",
-      "sha256": "bc24eb3b7509e4de90bf6614c14c33df94657d419eb5f3f86393975fe6aaf836"
+      "sha256": "136efd0735523e2fcb609351db96f051014948b1b8b8cf9a785317dfdff05565"
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "34e742f802d751dd78ed70a0aba6aa7ec0437cf9efcf458162e01a5544c96c97"
+      "sha256": "cc790f05789ca40d4920aef35b0962e0c287567c1d459b44a2a67d3d1127ccef"
     },
     {
       "path": "utils/snake.js",

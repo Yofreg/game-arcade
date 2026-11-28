@@ -270,9 +270,31 @@
   font-size: 13px;
 }
 
+/* 连击：平时灰白，100 / 200 / 300 三档依次青、紫、金，扫一眼就知道加成开着 */
+.m-combo {
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-combo-1 {
+  color: #67e8f9;
+  text-shadow: 0 0 6px rgba(34, 211, 238, 0.45);
+}
+
+.m-combo-2 {
+  color: #c4b5fd;
+  text-shadow: 0 0 7px rgba(167, 139, 250, 0.5);
+}
+
+.m-combo-3 {
+  color: #fcd34d;
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+}
+
 /* 竖屏顶栏右边要留给胶囊，数字和间距都收一档，5 位分数也不会顶到胶囊上 */
+/* 第十三版多了「连击」这一栏：4 个数字 + 环境标签在 375 宽下很挤，间距再收 3px */
 .sc .metric {
-  margin-left: 9px;
+  margin-left: 6px;
 }
 
 .sc .m-v {
@@ -285,9 +307,23 @@
   overflow: hidden;
 }
 
+/* 环境标签可以被压缩：挤的时候宁可少显示几个字，也别把数字顶到胶囊上 */
+.sc .tags {
+  flex: 1 1 auto;
+}
+
 .sc .tag {
-  margin-right: 5px;
-  padding: 3px 8px;
+  margin-right: 4px;
+  padding: 3px 7px;
+  flex: 0 0 auto;
+}
+
+.sc .tag-env {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 底部仪表盘：只剩一行 —— 护甲 / 火力 / 僚机（按钮都搬到上面去了） */

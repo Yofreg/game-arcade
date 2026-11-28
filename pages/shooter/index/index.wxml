@@ -71,7 +71,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">4</text>
-      <text class="rule-t">P 升主机、T 升僚机；S 清屏、H 7.5 秒盾、X 回血</text>
+      <text class="rule-t">P 升主机、T 升僚机；S 清屏、H 6 秒盾、X 回血</text>
     </view>
     <view class="rule">
       <text class="rule-k">5</text>
@@ -79,7 +79,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">6</text>
-      <text class="rule-t">击落敌机攒大招；BOSS 后强化三选一，每 3 架选 2 张</text>
+      <text class="rule-t">击落攒大招与连击（100/200/300 加成）；BOSS 后强化三选一，每 3 场 2 张</text>
     </view>
     <view class="rule">
       <text class="rule-k">7</text>
@@ -87,11 +87,11 @@
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
-      <text class="rule-t">每 3 分半 BOSS：血鬼/双生/陨神/爆裂随机不连出，12000 血起、每架 +3000；一架最多 1 火力 + 1 技能</text>
+      <text class="rule-t">每 3 分钟 BOSS：雪帝/双生/陨神/爆裂，12000 血起、每场 +3000</text>
     </view>
     <view class="rule">
       <text class="rule-k">9</text>
-      <text class="rule-t">每杀 BOSS 换环境：陨石雨/大草原/冰与雪/干沙漠，同种叠加</text>
+      <text class="rule-t">第 3 场双 BOSS；每场后换环境：陨石雨/大草原/冰与雪/干沙漠同种叠加</text>
     </view>
   </view>
 

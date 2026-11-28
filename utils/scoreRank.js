@@ -99,12 +99,15 @@ function collectionOf(game) {
   return g ? g.collection : '';
 }
 
+// combo / fighter 是星际射击第十三版加的扩展字段；老记录没有就按 0 / 空处理
 function normalizeDoc(doc) {
   return {
     id: doc._id || doc.id || '',
     mode: doc.mode || '',
     score: Math.max(0, Math.round(Number(doc.score) || 0)),
     sub: Math.max(0, Math.round(Number(doc.sub) || 0)),
+    combo: Math.max(0, Math.round(Number(doc.combo) || 0)),
+    fighter: doc.fighter ? String(doc.fighter).slice(0, 1) : '',
     at: Number(doc.at) || 0,
   };
 }
@@ -124,6 +127,15 @@ function orderBy(game) {
   ];
 }
 
+// 按连击排：连击高者在前，同连击看分数
+function orderByCombo() {
+  return [
+    { field: 'combo', dir: 'desc' },
+    { field: 'score', dir: 'desc' },
+    { field: 'at', dir: 'asc' },
+  ];
+}
+
 function compareBy(game) {
   const sign = subSign(game);
   return function (a, b) {
@@ -133,13 +145,25 @@ function compareBy(game) {
   };
 }
 
+function compareByCombo() {
+  return function (a, b) {
+    if ((b.combo || 0) !== (a.combo || 0)) return (b.combo || 0) - (a.combo || 0);
+    if (b.score !== a.score) return b.score - a.score;
+    return a.at - b.at;
+  };
+}
+
+function compareSort(game, sort) {
+  return sort === 'combo' ? compareByCombo() : compareBy(game);
+}
+
 // ---------- 云端 ----------
 
 function whereOf(mode) {
   return { mode: mode, score: Cloud.gt(0), ver: SCHEMA_VER };
 }
 
-function fetchCloud(game, mode, limit) {
+function fetchCloud(game, mode, limit, sort) {
   const col = collectionOf(game);
   if (!col) {
     noteFail('unknown-game');
@@ -147,7 +171,7 @@ function fetchCloud(game, mode, limit) {
   }
   return Cloud.fetch(col, {
     where: whereOf(mode),
-    orderBy: orderBy(game),
+    orderBy: sort === 'combo' ? orderByCombo() : orderBy(game),
     limit: limit || CLOUD_LIMIT,
   }).then(function (res) {
     if (!res.ok) {
@@ -165,13 +189,17 @@ function addCloud(game, mode, entry) {
     noteFail('unknown-game');
     return Promise.resolve(null);
   }
-  return Cloud.add(col, {
+  const doc = {
     mode: mode,
     score: entry.score,
     sub: entry.sub,
     at: entry.at,
     ver: SCHEMA_VER,
-  }).then(function (res) {
+  };
+  // 扩展字段只在有值时写入，别的游戏的表结构不受影响
+  if (entry.combo) doc.combo = entry.combo;
+  if (entry.fighter) doc.fighter = entry.fighter;
+  return Cloud.add(col, doc).then(function (res) {
     if (!res.ok) {
       noteFail(res.error);
       return null;
@@ -258,6 +286,8 @@ function addRecord(game, mode, record) {
     mode: mode,
     score: Math.max(0, Math.round(Number(record.score) || 0)),
     sub: Math.max(0, Math.round(Number(record.sub) || 0)),
+    combo: Math.max(0, Math.round(Number(record.combo) || 0)),
+    fighter: record.fighter ? String(record.fighter).slice(0, 1) : '',
     at: Number(record.at) || Date.now(),
   };
 
@@ -285,14 +315,16 @@ function addRecord(game, mode, record) {
   });
 }
 
-function fetchRows(game, mode) {
+// opts.sort: 'score'（默认，按分数）| 'combo'（按最高连击）
+function fetchRows(game, mode, opts) {
   const meta = metaOf(game);
-  return fetchCloud(game, mode).then(function (list) {
+  const sort = opts && opts.sort === 'combo' ? 'combo' : 'score';
+  return fetchCloud(game, mode, CLOUD_LIMIT, sort).then(function (list) {
     if (!list) {
-      const local = readLocal(game, mode).sort(compareBy(game));
-      return { rows: toRows(meta, local, 'local'), source: 'local', errorText: lastErrorText() };
+      const local = readLocal(game, mode).sort(compareSort(game, sort));
+      return { rows: toRows(meta, local, 'local'), source: 'local', errorText: lastErrorText(), sort: sort };
     }
-    return { rows: toRows(meta, list, 'cloud'), source: 'cloud' };
+    return { rows: toRows(meta, list, 'cloud'), source: 'cloud', sort: sort };
   });
 }
 
@@ -315,6 +347,9 @@ function toRows(meta, list, source) {
       scoreText: String(item.score),
       sub: item.sub,
       subText: subText(item.sub),
+      combo: item.combo || 0,
+      comboText: item.combo ? '×' + item.combo : '—',
+      fighter: item.fighter || '',
       dateText: formatDate(item.at),
     };
   });
@@ -345,6 +380,8 @@ module.exports = {
   collectionOf: collectionOf,
   orderBy: orderBy,
   compareBy: compareBy,
+  compareByCombo: compareByCombo,
+  compareSort: compareSort,
   addRecord: addRecord,
   fetchRows: fetchRows,
   fetchDone: fetchDone,
