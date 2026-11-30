@@ -69,6 +69,10 @@ Page(
       firing: false,
       ultOn: false,
       ultReady: true,
+      // 属性看板：hud 是右上角常驻的小表，board 是点开后的大表
+      hud: { name: '', rows: [] },
+      boardOpen: false,
+      board: null,
     },
 
     onLoad(query) {
@@ -95,6 +99,7 @@ Page(
       this.uiMs = 0;
       this.targetCount = 1;
       this.taken = {};
+      this.ultWasOn = false;
       this.flashText = '';
       this.flashUntil = 0;
       this.shakeUntil = 0;
@@ -199,6 +204,7 @@ Page(
       this.taken[id] = card.n + 1;
       st.up.taken[id] = this.taken[id];
       this.refreshCards();
+      this.refreshHud();
     },
 
     clearCards() {
@@ -212,6 +218,7 @@ Page(
         });
       }
       this.refreshCards();
+      this.refreshHud();
     },
 
     // ---------- 战机 / 靶子 ----------
@@ -228,6 +235,7 @@ Page(
         cards: this.cardList(),
       });
       if (this.canvas) this.buildScene();
+      this.refreshHud();
     },
 
     pickTargets(event) {
@@ -273,9 +281,11 @@ Page(
       this.state = st;
       this.ms = 0;
       this.holding = false;
+      this.ultWasOn = false;
       this.lastTs = 0;
       this.spawnTargets();
       this.setData({ firing: false, ultOn: false });
+      this.refreshHud();
       this.syncStats(true);
     },
 
@@ -304,6 +314,106 @@ Page(
         rock.maxHp = TARGET_HP;
         rock.hitAt = 0;
       }
+    },
+
+    // ---------- 属性看板 ----------
+
+    // 右上角那张小表：只放「换卡会变」的四行，压得很紧
+    refreshHud() {
+      const st = this.state;
+      if (!st) return;
+      const d = Shooter.statsOf(st);
+      if (!d) return;
+      const rate = (d.mainRate / 1000).toFixed(2) + 's';
+      const wing = (d.wingMs / 1000).toFixed(2) + 's';
+      const cards = this.takenCardCount();
+      const rows = [
+        { k: '主机', v: rate + ' · ' + d.mainDmg },
+        { k: '弹道', v: d.lanes + ' 道' + (d.pierce ? ' · 穿透' : '') },
+        { k: '僚机', v: wing + ' · ' + d.wingDmg + '×' + d.wingCount },
+        { k: '大招', v: d.ultMs / 1000 + 's · ' + d.ultMax },
+      ];
+      this.setData({
+        hud: {
+          name: d.fighter + ' · ' + d.fighterName,
+          rows: rows,
+          cards: cards ? cards + ' 张' : '未选',
+        },
+      });
+      if (this.data.boardOpen) this.setData({ board: this.boardOf() });
+    },
+
+    takenCardCount() {
+      const taken = this.taken || {};
+      let n = 0;
+      Object.keys(taken).forEach(function (id) {
+        n += taken[id] || 0;
+      });
+      return n;
+    },
+
+    // 点开后的全表：主机 / 僚机 / 大招 三块 + 已选强化
+    boardOf() {
+      const st = this.state;
+      if (!st) return null;
+      const d = Shooter.statsOf(st);
+      if (!d) return null;
+      const sec = function (ms) {
+        return (Math.round(ms) / 1000).toFixed(2);
+      };
+      const blocks = [
+        {
+          title: '主机火力',
+          rows: [
+            { k: '等级', v: 'Lv ' + d.mainLv + ' / 7' },
+            { k: '射速', v: sec(d.mainRate) + 's / 发' },
+            { k: '单发伤害', v: String(d.mainDmg) },
+            { k: '弹道', v: d.lanes + ' 条' + (d.gap ? ' · 间隔 ' + d.gap + 'px' : ' · 角度铺开') },
+            { k: '特性', v: d.pierce ? '穿透（每多一架 -2）' : d.eat ? '吃小型敌弹' : '常规' },
+          ],
+        },
+        {
+          title: '僚机 · ' + d.wingName,
+          rows: (function () {
+            const rows = [
+              { k: '等级', v: 'Lv ' + d.wingLv + ' / 4' },
+              { k: '间隔', v: sec(d.wingMs) + 's / 轮' },
+              { k: '单发伤害', v: String(d.wingDmg) },
+              { k: '一轮', v: d.wingCount + ' 发' },
+            ];
+            if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 18px' });
+            if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +10 伤' });
+            if (d.wing === 'homing') rows.push({ k: '特技', v: '跟踪弹，超载期间溅射 30px' });
+            return rows;
+          })(),
+        },
+        {
+          title: '大招 · ' + d.ultName,
+          rows: [
+            { k: '持续', v: d.ultMs / 1000 + ' 秒' },
+            { k: '上限', v: String(d.ultMax) },
+            { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
+            { k: '说明', v: Shooter.ULT_TABLE[d.fighter].desc },
+          ],
+        },
+      ];
+      return {
+        fighter: d.fighter + ' · ' + d.fighterName,
+        role: d.role,
+        blocks: blocks,
+        bonus: d.bonus,
+        cards: this.takenCardCount(),
+      };
+    },
+
+    openBoard() {
+      if (!this.state) return;
+      this.setData({ boardOpen: true, board: this.boardOf() });
+    },
+
+    closeBoard() {
+      if (!this.data.boardOpen) return;
+      this.setData({ boardOpen: false });
     },
 
     // ---------- 主循环 ----------
@@ -335,6 +445,12 @@ Page(
         if (e.rock) e.maxHp = e.hp;
       }
       if (st.firing || Shooter.ultActive(st)) this.ms += dt;
+      // 大招开 / 关会改「穿透」和射速，看板跟着变一次（不是每帧刷）
+      const ultOn = Shooter.ultActive(st);
+      if (ultOn !== this.ultWasOn) {
+        this.ultWasOn = ultOn;
+        this.refreshHud();
+      }
 
       this.draw();
       // 开火 / 停火的那一帧一定要刷一次：「射击中」不能等计时攒够 90ms 才变

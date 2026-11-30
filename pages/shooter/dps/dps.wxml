@@ -25,6 +25,19 @@
 
   <view class="stage">
     <canvas type="2d" id="space" class="space" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
+    <!-- 右上角属性看板：点一下看全表 -->
+    <view class="hud" hover-class="hud-hover" bindtap="openBoard">
+      <view class="hud-h">
+        <text class="hud-t">属性</text>
+        <text class="hud-n">{{hud.name}}</text>
+        <text class="hud-c">{{hud.cards}}</text>
+        <text class="hud-x">›</text>
+      </view>
+      <view class="hud-r" wx:for="{{hud.rows}}" wx:key="k">
+        <text class="hud-k">{{item.k}}</text>
+        <text class="hud-v">{{item.v}}</text>
+      </view>
+    </view>
   </view>
 
   <view class="panel">
@@ -88,6 +101,34 @@
       </view>
       <view class="op op-mini" hover-class="op-hover" bindtap="clearDmg">清伤害</view>
       <view class="op op-mini" hover-class="op-hover" bindtap="clearCards">清卡片</view>
+    </view>
+  </view>
+
+  <!-- 属性全表 -->
+  <view class="bmask" wx:if="{{boardOpen}}" bindtap="closeBoard">
+    <view class="bdlg" catchtap="noop">
+      <view class="bdlg-h">
+        <text class="bdlg-t">属性看板</text>
+        <text class="bdlg-x" catchtap="closeBoard">✕</text>
+      </view>
+      <text class="bdlg-s">{{board.fighter}} · {{board.role}} · 满级 7/4 · 强化 {{board.cards}} 张</text>
+      <scroll-view class="bdlg-body" scroll-y>
+        <view class="bsec" wx:for="{{board.blocks}}" wx:key="title">
+          <text class="bsec-t">{{item.title}}</text>
+          <view class="brow" wx:for="{{item.rows}}" wx:for-item="row" wx:key="k">
+            <text class="bk">{{row.k}}</text>
+            <text class="bv">{{row.v}}</text>
+          </view>
+        </view>
+        <view class="bsec">
+          <text class="bsec-t">已选强化</text>
+          <view class="bchips" wx:if="{{board.bonus.length}}">
+            <text class="bchip" wx:for="{{board.bonus}}" wx:key="id">{{item.name}} ×{{item.count}}</text>
+          </view>
+          <text class="bempty" wx:else>还没选卡片，下面那排强化点一下就能叠</text>
+        </view>
+      </scroll-view>
+      <view class="bdlg-btn" hover-class="op-hover" bindtap="closeBoard">关闭</view>
     </view>
   </view>
 </view>
