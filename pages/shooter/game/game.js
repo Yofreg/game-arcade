@@ -2762,7 +2762,7 @@ Page({
       const rows = [{ k: '进度', v: d.cleared ? '已通关' : '第 ' + d.stage + ' / ' + d.stageMax + ' 关' }];
       if (d.finalStage) {
         const left = (st.stageQueue || []).length;
-        rows.push({ k: '决战', v: '5 个 BOSS 连战 · 每个 ' + Shooter.BOSS_FINAL_HP + ' 血' });
+        rows.push({ k: '决战', v: '5 个 BOSS 连战 · 每个 ' + Shooter.finalBossHp() + ' 血（同第 15 关）' });
         rows.push({ k: '剩余', v: left ? left + ' 个' : '已清空' });
         rows.push({ k: '环境', v: '里地狱 · 四环境同时生效' });
       } else {
@@ -2776,7 +2776,19 @@ Page({
     // 当前环境（第一架 BOSS 之前没有）
     if (d.env) {
       const rows = [{ k: '效果', v: d.env.desc }];
-      if (d.envStack > 0) rows.push({ k: '叠加', v: '第 ' + (d.envStack + 1) + ' 次（×' + (d.envStack + 1) + '）' });
+      if (d.hellStacks) {
+        // 里地狱 = 四种环境同时生效，数值取各自在本局累计到的等级
+        rows.push({
+          k: '等级',
+          v: d.hellStacks
+            .map(function (s) {
+              return s.name + ' ×' + s.times;
+            })
+            .join(' · '),
+        });
+      } else if (d.envStack > 0) {
+        rows.push({ k: '叠加', v: '第 ' + (d.envStack + 1) + ' 次（×' + (d.envStack + 1) + '）' });
+      }
       blocks.push({
         title: '环境 · ' + d.env.name,
         rows: rows,

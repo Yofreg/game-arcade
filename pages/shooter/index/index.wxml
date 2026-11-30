@@ -95,7 +95,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">10</text>
-      <text class="rule-t">共 16 关，第 16 关最终决战：里地狱（四环境同时）+ 5 个 6 万血 BOSS，通关 +10000</text>
+      <text class="rule-t">共 16 关，第 16 关最终决战：里地狱（四环境类型与等级全叠） + 5 个 BOSS（血量同第 15 关），通关 +10000</text>
     </view>
   </view>
 

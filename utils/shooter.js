@@ -20,7 +20,7 @@
 // 第十一版：穿透主机子弹伤害逐次 -2（B 常态 / C 大招期间都是），打空即停；D 散弹溅射 15px；
 //   A 超载跟踪弹溅射 24px；B 歼星重画（带判定宽度的硬边轮廓）；C 充能 30 → 35 架；
 //   BOSS 间隔 4 分钟 → 3 分半（210 秒）；同一种环境再次出现时数值按次数叠加。
-// 第十四版：BOSS 间隔 2 分半（150 秒）、共 16 关；第 16 关是 5 个 6 万血 BOSS 的最终决战；
+// 第十四版：BOSS 间隔 2 分半（150 秒）、共 16 关；第 16 关是 5 只 BOSS 的最终决战（血量沿用第 15 关）；
 //   H 护盾 5 秒、S 清屏 200 伤；开局送 1 个大招、每击败一只 BOSS 回 1 个、打完双 BOSS 上限 +1。
 // 第十版修订（平衡性）：C 主机改为不吃弹、防爆弹吞弹 +10 伤；D 大散弹 9px 溅射；
 //   A 超载期间跟踪弹 15px 溅射；C 铁壁期间主机与僚机射速翻倍；C 专属强化「大招射速 +1 倍」
@@ -328,21 +328,22 @@ const ENV_TABLE = {
     needBonus: 10,
     needStep: 5,
   },
-  // 第十四版：第 16 关最终决战的固定环境——四种环境同时生效，数值取各自第 3~4 层的量之和
-  // （陨石 +300 血、敌机 +150 血、掉落 -4%、攒大招 +25 架），且不再随出现次数叠加
+  // 第十四版：第 16 关最终决战的固定环境——四种环境同时生效。
+  // 平衡调整：具体数值不再写死，由 hellDefOf() 按本局四种环境**各自累计到的等级**现算，
+  // 也就是「之前所有环境的类型 + 等级之和」；这里只留名字与说明。
   hell: {
     key: 'hell',
     name: '里地狱',
     short: '狱',
-    desc: '陨石裂块 + 敌机 +150 血 + 掉落 -4% + 攒大招多 25 架（四环境同时生效、不叠加）',
+    desc: '四种环境同时生效（陨石裂块 + 敌机加血 + 掉落下降 + 攒大招更慢），数值取各自累计的等级',
     rockSplit: true,
-    rockHp: 300,
+    rockHp: 0,
     rockHpStep: 0,
-    hpBonus: 150,
+    hpBonus: 0,
     hpStep: 0,
-    dropCut: 0.04,
+    dropCut: 0,
     dropStep: 0,
-    needBonus: 25,
+    needBonus: 0,
     needStep: 0,
   },
 };
@@ -365,7 +366,8 @@ const BOSS_DOUBLE_EVERY = 3;
 const BOSS_DOUBLE_DELAY = 3000;
 // 第十四版：一共 16 关，第 16 关是最终决战
 const BOSS_STAGES = 16;
-const BOSS_FINAL_HP = 60000; // 最终决战每个 BOSS 固定 6 万血（双生两架平分）
+// 第十四版·平衡调整：第 16 关的 5 只 BOSS 血量不再固定 6 万，直接用「第 15 关」那一档
+// （第 15 关出场时 bossRound = 14，所以是 bossHpFor(BOSS_STAGES - 2) = 54000，双生两架平分）
 const BOSS_FINAL_COUNT = 5; // 最终决战要打 5 个：雪帝/双生/爆裂/陨神 随机序 + 血鬼收尾
 const BOSS_FINAL_DELAY = 3000; // 上一个倒下 3 秒后下一个降临
 const CLEAR_SCORE = 10000; // 通关额外奖励
@@ -741,6 +743,12 @@ function bossHpFor(bossKills) {
   return BOSS_BASE_HP + BOSS_HP_STEP * Math.max(0, bossKills || 0);
 }
 
+// 第 16 关（最终决战）每只 BOSS 的血量：与第 15 关同一档
+// （第 15 关出场时 bossRound 已经是 14，见 damageEnemy 里的 nextBossHp = bossHpFor(bossRound)）
+function finalBossHp() {
+  return bossHpFor(BOSS_STAGES - 2);
+}
+
 function bossFireMs(bossKills) {
   return Math.max(BOSS_FIRE_MIN, BOSS_FIRE_MS - BOSS_FIRE_STEP * Math.max(0, bossKills || 0));
 }
@@ -825,7 +833,49 @@ function snowWeakHit(e, atX) {
 
 function envOf(state) {
   if (!state || !state.env) return null;
+  // 里地狱是现算出来的（四种环境之和），算过就存进 envDef，每帧不必重算
+  if (state.env === 'hell') {
+    if (!state.envDef || state.envDef.key !== 'hell') state.envDef = hellDefOf(state);
+    return state.envDef;
+  }
   return ENV_TABLE[state.env] || null;
+}
+
+// 里地狱 = 之前所有环境的「类型 + 等级」总和：
+// 陨石雨 / 大草原 / 冰与雪 / 干沙漠 四种效果同时生效，每种按它在本局累计到的层数取量
+// （同一种第 n 次出现 = 基础 + (n - 1) 步，和平时换环境时的叠加口径完全一致）。
+// 注意：环境是随机换的（第 1~14 场打完各抽一次，第 15 场打完直接切里地狱），
+// 所以到第 16 关时四种各出现过几次并不固定：单种 3~5 次约占 77%、2 次 15%、1 次 4%、6 次 3.5%、
+// 7 次 0.2%，取值区间因此是 陨石 0~+600 血 / 敌机 +60~+240 血 / 掉落 -2%~-8% / 攒大招 +10~+40 架。
+// 例：4/4/4/4 → 陨石 +300、敌机 +150、掉落 -5%、大招 +25；3/4/3/4（常见的一档）→ 陨石 +200、敌机 +150、掉落 -4%、大招 +25。
+function hellDefOf(state) {
+  const stackOf = function (key) {
+    return Math.max(0, envTimesOf(state, key) - 1);
+  };
+  const m = ENV_TABLE.meteor;
+  const p = ENV_TABLE.prairie;
+  const i = ENV_TABLE.ice;
+  const d = ENV_TABLE.desert;
+  const mStack = stackOf('meteor');
+  const pStack = stackOf('prairie');
+  const iStack = stackOf('ice');
+  const dStack = stackOf('desert');
+  const base = ENV_TABLE.hell;
+  return {
+    key: 'hell',
+    name: base.name,
+    short: base.short,
+    rockSplit: !!(m.rockSplit || p.rockSplit || i.rockSplit || d.rockSplit),
+    rockHp: (m.rockHp || 0) + (m.rockHpStep || 0) * mStack,
+    rockHpStep: 0, // 已经把层数算进总量，不再二次叠加
+    hpBonus: (p.hpBonus || 0) + (p.hpStep || 0) * pStack,
+    hpStep: 0,
+    dropCut: (i.dropCut || 0) + (i.dropStep || 0) * iStack,
+    dropStep: 0,
+    needBonus: (d.needBonus || 0) + (d.needStep || 0) * dStack,
+    needStep: 0,
+    stacks: { meteor: mStack, prairie: pStack, ice: iStack, desert: dStack },
+  };
 }
 
 // 同一种环境第几次出现（1 = 首次）
@@ -884,8 +934,13 @@ function envDescOf(state) {
     return '普通敌机道具概率 -' + Math.round(envDropCut(state) * 100) + '%';
   }
   if (env.key === 'hell') {
-    // 四种环境同时生效：陨石裂块 / 敌机加血 / 掉落下降 / 攒大招更慢
-    return '陨石裂块 · 敌机 +' + envHpBonus(state) + ' 血 · 掉落 -' + Math.round(envDropCut(state) * 100) + '% · 攒大招多 ' + envNeedBonus(state) + ' 架';
+    // 四种环境同时生效：陨石裂块 + 陨石加血 / 敌机加血 / 掉落下降 / 攒大招更慢
+    const rock = envRockHpBonus(state);
+    return (
+      '陨石裂块' +
+      (rock > 0 ? ' +' + rock + ' 血' : '') +
+      ' · 敌机 +' + envHpBonus(state) + ' 血 · 掉落 -' + Math.round(envDropCut(state) * 100) + '% · 攒大招多 ' + envNeedBonus(state) + ' 架'
+    );
   }
   return '攒大招多击落 ' + envNeedBonus(state) + ' 架';
 }
@@ -905,12 +960,14 @@ function pickEnv(state, random) {
 // 切到某种环境。大草原会顺手把已经在场的普通 / 特殊敌机也加厚，
 // 陨石雨第二次起把已经在场的陨石也一起加血
 function setEnv(state, key, events) {
-  const def = ENV_TABLE[key] || null;
+  const base = ENV_TABLE[key] || null;
   const prev = state.env || '';
-  state.env = def ? def.key : '';
+  state.env = base ? base.key : '';
+  state.envDef = null; // 里地狱的数值要按最新的 envTimes 重算
   state.envCount = (state.envCount || 0) + 1;
   if (!state.envTimes) state.envTimes = {};
-  if (def) state.envTimes[def.key] = (state.envTimes[def.key] || 0) + 1;
+  if (base) state.envTimes[base.key] = (state.envTimes[base.key] || 0) + 1;
+  const def = envOf(state);
   if (def && def.hpBonus) {
     // 按「这次应该有的总量 - 这架已经拿到的量」补差，第二次草原只补 90 - 60 = 30
     const add = envHpBonus(state);
@@ -1028,6 +1085,7 @@ function newGame(mode, width, rng, height, fighter) {
     env: '',
     envCount: 0,
     envTimes: {}, // 每种环境出现过几次（第十一版：第二次起数值叠加）
+    envDef: null, // 里地狱的现算数值（第十四版·平衡调整：四环境之和）
     ship: {
       x: W / 2,
       // 屏幕越高，飞船就贴在离底 50 的位置
@@ -1783,6 +1841,13 @@ function statsOf(state) {
     envName: env ? env.name : '',
     envDesc: env ? envDescOf(state) : '',
     envStack: env ? envStackOf(state) : 0,
+    // 里地狱：四种环境各自在本局出现过几次（面板用它说明「等级之和」怎么来的）
+    hellStacks:
+      env && env.key === 'hell'
+        ? ENV_ORDER.map(function (k) {
+            return { key: k, name: ENV_TABLE[k].name, times: envTimesOf(state, k), stack: Math.max(0, envTimesOf(state, k) - 1) };
+          })
+        : null,
     bonus: bonus,
   };
 }
@@ -1976,7 +2041,7 @@ function makeBoss(state, typeKey, hp, cx) {
 }
 
 // opts.second = true：这是双 BOSS 的第二只（血鬼），不参与「随机类型 / 轮数」的推进
-// 第十四版：第 16 关（最终决战）不走随机池 —— 按 stageQueue 的顺序，每个固定 6 万血
+// 第十四版：第 16 关（最终决战）不走随机池 —— 按 stageQueue 的顺序，每只都用第 15 关的血量
 function spawnBoss(state, events, typeKey, opts) {
   const second = !!(opts && opts.second);
   const final = isFinalStage(state);
@@ -1988,7 +2053,7 @@ function spawnBoss(state, events, typeKey, opts) {
       events.push({ type: 'finalBegin', queue: state.stageQueue.slice(), count: BOSS_FINAL_COUNT });
     }
     key = state.stageQueue[0];
-    hp = BOSS_FINAL_HP;
+    hp = finalBossHp();
     state.bossDouble = false;
     state.bossType = key;
     state.lastBossType = key;
@@ -2637,7 +2702,7 @@ function step(state, dtMs) {
         events.push({
           type: 'bossWarn',
           inMs: BOSS_WARN_MS,
-          hp: BOSS_FINAL_HP,
+          hp: finalBossHp(),
           bossKey: '',
           name: '最终决战',
           double: false,
@@ -3144,6 +3209,7 @@ module.exports = {
   envDescOf: envDescOf,
   envStackOf: envStackOf,
   envTimesOf: envTimesOf,
+  hellDefOf: hellDefOf,
   pickEnv: pickEnv,
   setEnv: setEnv,
   mainPattern: mainPattern,
@@ -3201,7 +3267,7 @@ module.exports = {
   BOSS_DOUBLE_EVERY: BOSS_DOUBLE_EVERY,
   BOSS_DOUBLE_DELAY: BOSS_DOUBLE_DELAY,
   BOSS_STAGES: BOSS_STAGES,
-  BOSS_FINAL_HP: BOSS_FINAL_HP,
+  finalBossHp: finalBossHp,
   BOSS_FINAL_COUNT: BOSS_FINAL_COUNT,
   BOSS_FINAL_DELAY: BOSS_FINAL_DELAY,
   CLEAR_SCORE: CLEAR_SCORE,
