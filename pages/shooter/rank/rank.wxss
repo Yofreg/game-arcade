@@ -46,7 +46,7 @@
   margin-left: auto;
 }
 
-/* 列：名次 / 分数 / 连击 / 战机 / 波次 / 日期（六列，字号压到 9.5px 才放得下） */
+/* 列：名次 / 分数 / 连击 / 战机 / 关卡 / 日期（六列，字号压到 9.5px 才放得下） */
 .c-score {
   flex: 1.1 1 0;
   color: #dfe6ff;
@@ -69,6 +69,11 @@
 .c-level {
   flex: 0.9 1 0;
   text-align: center;
+}
+
+/* 第十四版：打穿 16 关的那条，关卡列直接写「通关」并转金 */
+.c-clear {
+  color: #fcd34d;
 }
 
 .c-date {

@@ -21,7 +21,8 @@ function readBest(mode) {
   const one = readAll()[mode];
   return {
     score: Math.max(0, Math.round(Number(one && one.score) || 0)),
-    wave: Math.max(0, Math.round(Number(one && one.wave) || 0)),
+    stage: Math.max(0, Math.round(Number(one && one.stage) || 0)),
+    cleared: !!(one && one.cleared),
   };
 }
 
@@ -31,7 +32,7 @@ Page({
     mode: 'assault',
     modeLabel: '突击',
     bestScore: '—',
-    bestWave: '—',
+    bestStage: '—',
     capRight: 100,
     narrow: false,
   },
@@ -49,11 +50,14 @@ Page({
 
   refresh(mode) {
     const best = readBest(mode);
+    let stage = '—';
+    if (best.cleared) stage = '通关';
+    else if (best.stage > 0) stage = '第 ' + Math.min(Shooter.BOSS_STAGES, best.stage) + ' 关';
     this.setData({
       mode: mode,
       modeLabel: Shooter.modeOf(mode).name,
       bestScore: best.score > 0 ? best.score : '—',
-      bestWave: best.wave > 0 ? '第 ' + best.wave + ' 波' : '—',
+      bestStage: stage,
     });
   },
 

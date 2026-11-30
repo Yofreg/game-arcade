@@ -226,6 +226,16 @@
   gap: 5px;
 }
 
+/* 第十四版：用时挪到顶栏左侧，把 subbar 的位置让给「关卡」 */
+.sc .top-time {
+  margin-left: 2px;
+  color: rgba(148, 163, 184, 0.9);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
 .top-btn {
   display: flex;
   box-sizing: border-box;
@@ -248,7 +258,7 @@
 
 /* 道具改成自动拾取自动放了，右上角不再占按钮位，提示挪进「属性」弹窗 */
 
-/* 顶栏第二行：模式标签 + 分数 / 波次 / 用时 */
+/* 顶栏第二行：模式标签 + 分数 / 连击 / 关卡 / 用时 */
 .subbar {
   display: flex;
   flex: 0 0 auto;
@@ -289,6 +299,26 @@
 .m-combo-3 {
   color: #fcd34d;
   text-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+}
+
+/* 第十四版：关卡（12/16），最终决战时转金 */
+.m-stage {
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-stage-final {
+  color: #fca5a5;
+  text-shadow: 0 0 8px rgba(248, 113, 113, 0.6);
+}
+
+.sc .dlg-badge-clear {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fcd34d;
+}
+
+.sc .dlg-v-clear {
+  color: #fcd34d;
 }
 
 /* 竖屏顶栏右边要留给胶囊，数字和间距都收一档，5 位分数也不会顶到胶囊上 */
@@ -361,13 +391,7 @@
   min-width: 0;
 }
 
-/* 顶栏第二行的战机徽标 */
-.sc .tag-fighter {
-  background: rgba(167, 139, 250, 0.16);
-  color: #ddd6fe;
-}
-
-/* 当前环境：暖金色，和难度 / 战机两个徽标分开 */
+/* 当前环境：暖金色，和难度徽标分开 */
 .sc .tag-env {
   background: rgba(251, 191, 36, 0.16);
   color: #fde68a;

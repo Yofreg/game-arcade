@@ -64,10 +64,12 @@ const GAMES = {
   shooter: {
     collection: 'shooter_rank',
     name: '星际射击',
-    subName: '波次',
+    subName: '关卡',
     subDir: 'desc',
-    subText: function (n) {
-      return n > 0 ? '第 ' + n + ' 波' : '—';
+    // 第十四版：sub 记关卡（1~16），打通第 16 关额外记 cleared，榜上直接写「通关」
+    subText: function (n, row) {
+      if (row && row.cleared) return '通关';
+      return n > 0 ? '第 ' + n + ' 关' : '—';
     },
     scoreName: '分数',
   },
@@ -99,7 +101,8 @@ function collectionOf(game) {
   return g ? g.collection : '';
 }
 
-// combo / fighter 是星际射击第十三版加的扩展字段；老记录没有就按 0 / 空处理
+// combo / fighter 是星际射击第十三版加的扩展字段；cleared 是第十四版（通关标记）。
+// 老记录没有就按 0 / 空 / false 处理
 function normalizeDoc(doc) {
   return {
     id: doc._id || doc.id || '',
@@ -108,6 +111,7 @@ function normalizeDoc(doc) {
     sub: Math.max(0, Math.round(Number(doc.sub) || 0)),
     combo: Math.max(0, Math.round(Number(doc.combo) || 0)),
     fighter: doc.fighter ? String(doc.fighter).slice(0, 1) : '',
+    cleared: !!doc.cleared,
     at: Number(doc.at) || 0,
   };
 }
@@ -199,6 +203,7 @@ function addCloud(game, mode, entry) {
   // 扩展字段只在有值时写入，别的游戏的表结构不受影响
   if (entry.combo) doc.combo = entry.combo;
   if (entry.fighter) doc.fighter = entry.fighter;
+  if (entry.cleared) doc.cleared = true;
   return Cloud.add(col, doc).then(function (res) {
     if (!res.ok) {
       noteFail(res.error);
@@ -288,6 +293,7 @@ function addRecord(game, mode, record) {
     sub: Math.max(0, Math.round(Number(record.sub) || 0)),
     combo: Math.max(0, Math.round(Number(record.combo) || 0)),
     fighter: record.fighter ? String(record.fighter).slice(0, 1) : '',
+    cleared: !!record.cleared,
     at: Number(record.at) || Date.now(),
   };
 
@@ -346,7 +352,8 @@ function toRows(meta, list, source) {
       score: item.score,
       scoreText: String(item.score),
       sub: item.sub,
-      subText: subText(item.sub),
+      subText: subText(item.sub, { cleared: !!item.cleared }),
+      cleared: !!item.cleared,
       combo: item.combo || 0,
       comboText: item.combo ? '×' + item.combo : '—',
       fighter: item.fighter || '',

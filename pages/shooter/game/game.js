@@ -42,6 +42,14 @@ const ENV_SKY = {
     fade: 'rgba(20, 12, 5, 0)',
     bottom: 'rgba(234, 88, 12, 0.14)',
   },
+  // 第十四版：里地狱 = 四种环境叠在一起 —— 顶上火星、底下寒光、中间紫红
+  hell: {
+    base: '#12060b',
+    top: 'rgba(248, 113, 113, 0.24)',
+    mid: 'rgba(126, 34, 206, 0.14)',
+    fade: 'rgba(18, 6, 11, 0)',
+    bottom: 'rgba(56, 189, 248, 0.14)',
+  },
 };
 
 // 手指比飞船低一点，别把机体挡住
@@ -58,16 +66,33 @@ function readAll() {
 
 function saveBest(mode, record) {
   const all = readAll();
-  const old = all[mode] || { score: 0, wave: 0 };
+  const old = all[mode] || { score: 0, stage: 0, cleared: false };
+  const stage = Math.max(old.stage || 0, record.stage || 0);
   all[mode] = {
     score: Math.max(old.score || 0, record.score),
-    wave: Math.max(old.wave || 0, record.wave),
+    stage: stage,
+    // 通关是一次性事件，记到就一直在
+    cleared: !!(old.cleared || record.cleared),
   };
   try {
     wx.setStorageSync(STORAGE_BEST, all);
   } catch (err) {
     /* 存不下也不影响本局 */
   }
+}
+
+// 关卡文案：第 16 关打完叫「通关」
+function stageTextOf(stage, cleared) {
+  if (cleared) return '通关';
+  const n = Math.max(1, Math.min(Shooter.BOSS_STAGES, Math.round(Number(stage) || 1)));
+  return '第 ' + n + ' 关';
+}
+
+// 顶栏那格窄，用「12/16」省宽度
+function stageShortOf(stage, cleared) {
+  if (cleared) return '通关';
+  const n = Math.max(1, Math.min(Shooter.BOSS_STAGES, Math.round(Number(stage) || 1)));
+  return n + '/' + Shooter.BOSS_STAGES;
 }
 
 function hudCells(hp, max) {
@@ -143,7 +168,7 @@ Page({
     shieldText: '',
     ultName: '超载',
     ultMax: 4,
-    ultCharges: 0,
+    ultCharges: 1,
     ultLeft: '',
     ultOn: false,
     ultPct: 0,
@@ -160,6 +185,9 @@ Page({
     infoOpen: false,
     info: null,
     wave: 1,
+    stage: 1,
+    stageText: '第 1 关',
+    finalStage: false,
     timeText: '00:00',
     combo: 0,
     comboTier: 0,
@@ -173,6 +201,8 @@ Page({
     dlgScore: 0,
     dlgCombo: 0,
     dlgWave: 0,
+    dlgStage: '第 1 关',
+    dlgClear: false,
     dlgKills: 0,
     dlgBoss: 0,
     dlgRank: '',
@@ -396,13 +426,16 @@ Page({
       wingText: wing.name + ' Lv1',
       shieldText: '',
       wave: 1,
+      stage: 1,
+      stageText: '第 1 关',
+      finalStage: false,
       timeText: '00:00',
       combo: 0,
       comboTier: 0,
       flash: '',
       ultName: ult.name,
       ultMax: ult.max,
-      ultCharges: 0,
+      ultCharges: 1,
       ultLeft: '',
       ultOn: false,
       ultPct: 0,
@@ -484,17 +517,39 @@ Page({
       } else if (ev.type === 'wave') {
         this.setData({ wave: ev.wave });
       } else if (ev.type === 'bossWarn') {
-        const who = ev.name || 'BOSS';
-        const extra = ev.double ? '（双 BOSS）' : '';
-        this.flash('前方 ' + who + ' 出现' + extra + ' · ' + Math.round(ev.inMs / 1000) + ' 秒后抵达', 2400);
+        if (ev.final) {
+          this.flash('最终决战 · ' + Math.round(ev.inMs / 1000) + ' 秒后开始 · 5 个 BOSS 连战', 3200);
+        } else {
+          const who = ev.name || 'BOSS';
+          const extra = ev.double ? '（双 BOSS）' : '';
+          this.flash('前方 ' + who + ' 出现' + extra + ' · ' + Math.round(ev.inMs / 1000) + ' 秒后抵达', 2400);
+        }
+      } else if (ev.type === 'finalBegin') {
+        // 最终决战开场：把关卡和 5 个 BOSS 的顺序记下来
+        this.bossQueue = ev.queue || [];
+        this.setData({ finalStage: true, stageText: stageShortOf(Shooter.BOSS_STAGES, false) });
+        this.flash('最终决战 · 5 个 BOSS · 逐个击破', 3000);
       } else if (ev.type === 'boss') {
         const who = ev.name || '母舰';
         let tip = who + ' 来了 · ' + ev.hp + ' 血';
         if (ev.twin) tip += '（双生 · 两架）';
         if (ev.second) tip = '血鬼降临 · ' + ev.hp + ' 血';
+        if (ev.final) tip = '最终决战 · ' + who + ' · ' + ev.hp + ' 血';
         this.flash(tip, 2200);
       } else if (ev.type === 'bossIncoming') {
-        this.flash('血鬼降临 · ' + Math.round(ev.ms / 1000) + ' 秒 · 双 BOSS', 2600);
+        if (ev.final) {
+          this.flash('下一个 · ' + (ev.name || 'BOSS') + ' · ' + Math.round(ev.ms / 1000) + ' 秒后降临', 2800);
+        } else {
+          this.flash('血鬼降临 · ' + Math.round(ev.ms / 1000) + ' 秒 · 双 BOSS', 2600);
+        }
+      } else if (ev.type === 'ultMaxUp') {
+        this.setData({ ultMax: ev.max });
+        this.flash('双 BOSS 击破 · 大招上限 +1 · 现在 ' + ev.max + ' 个', 2400);
+      } else if (ev.type === 'doubleClear') {
+        this.flash('双 BOSS 全清 · 大招上限 ' + ev.max + ' · 掉了 X', 2600);
+      } else if (ev.type === 'stageClear') {
+        this.setData({ dlgClear: true, stageText: '通关' });
+        this.flash('通关！第 16 关 5 个 BOSS 全清 · +' + ev.score, 3600);
       } else if (ev.type === 'bossMorph') {
         if (ev.bossKey === 'snow') this.flash('雪帝变形 · 1 秒免伤 · 弱点即将转移', 1500);
         else this.flash('双生变形 · 1 秒免伤 · 停火', 1500);
@@ -527,9 +582,13 @@ Page({
         } catch (err) {
           /* 不支持震动就算了 */
         }
-        this.bossMsg = ev.double
-          ? (ev.name || '母舰') + '击落 +' + ev.score + ' · 血鬼 3 秒后降临'
-          : (ev.name || '母舰') + '击落 +' + ev.score + ' · 下一场 ' + ev.nextHp + ' 血';
+        this.bossMsg = ev.final
+          ? ev.last
+            ? (ev.name || '母舰') + '击落 · 最终决战完成'
+            : (ev.name || '母舰') + '击落 +' + ev.score + ' · 还剩 ' + ev.left + ' 个'
+          : ev.double
+            ? (ev.name || '母舰') + '击落 +' + ev.score + ' · 血鬼 3 秒后降临'
+            : (ev.name || '母舰') + '击落 +' + ev.score + ' · 下一场 ' + ev.nextHp + ' 血';
         this.flash((ev.name || '母舰') + '击落！', 2200);
       } else if (ev.type === 'bossBlast') {
         // 击落 BOSS 白送的全屏清扫
@@ -556,7 +615,8 @@ Page({
         this.flash('大招 · ' + ev.name + ' · ' + ev.ms / 1000 + ' 秒', 1600);
       } else if (ev.type === 'ultCharge') {
         this.setData({ ultCharges: ev.charges, ultMax: ev.max });
-        if (ev.charges >= ev.max) this.flash('大招已满 · 右下角释放', 1400);
+        if (ev.boss) this.flash('击落 BOSS · 大招 +1 · ' + ev.charges + '/' + ev.max, 1600);
+        else if (ev.charges >= ev.max) this.flash('大招已满 · 右下角释放', 1400);
       } else if (ev.type === 'reward') {
         const list = (ev.options || []).map(function (o) {
           return { id: o.id, name: o.name, desc: o.desc, tag: o.tag };
@@ -641,6 +701,15 @@ Page({
       this.lastHud.wave = s.wave;
       patch.wave = s.wave;
     }
+    // 第十四版：顶栏显示关卡（1~16，打完第 16 关变「通关」）
+    const stg = Shooter.stageOf(s);
+    if (this.lastHud.stage !== stg || this.lastHud.cleared !== !!s.cleared) {
+      this.lastHud.stage = stg;
+      this.lastHud.cleared = !!s.cleared;
+      patch.stage = stg;
+      patch.stageText = stageShortOf(stg, s.cleared);
+      patch.finalStage = Shooter.isFinalStage(s) && !s.cleared;
+    }
     if (this.lastHud.combo !== s.combo) {
       this.lastHud.combo = s.combo;
       patch.combo = s.combo;
@@ -681,8 +750,12 @@ Page({
     if (!Shooter.bossOf(s)) {
       const left = Math.ceil(s.nextBossAt - s.time);
       if (left > 0 && left <= Shooter.BOSS_WARN_MS / 1000) {
-        const who = s.nextBossType ? Shooter.bossTypeOf(s.nextBossType).name : 'BOSS';
-        warn = '前方 ' + who + ' · ' + left + 's';
+        if (Shooter.isFinalStage(s)) {
+          warn = '最终决战 · ' + left + 's';
+        } else {
+          const who = s.nextBossType ? Shooter.bossTypeOf(s.nextBossType).name : 'BOSS';
+          warn = '前方 ' + who + ' · ' + left + 's';
+        }
       }
     }
     if (this.lastHud.bossWarn !== warn) {
@@ -936,7 +1009,13 @@ Page({
     if (env === 'prairie') this.drawSpores(ctx, W, H, t);
     else if (env === 'ice') this.drawSnow(ctx, W, H, t);
     else if (env === 'desert') this.drawSand(ctx, W, H, t);
-    else if (env === 'meteor') {
+    else if (env === 'hell') {
+      // 里地狱：四种环境同时生效，飘落物也是三套一起上
+      this.drawStars(ctx, W, H, t, 0.16, 14, 0.16);
+      this.drawEmbers(ctx, W, H, t);
+      this.drawSnow(ctx, W, H, t);
+      this.drawSand(ctx, W, H, t);
+    } else if (env === 'meteor') {
       // 陨石雨：星星稀一点、偏红，再往上飘火星
       this.drawStars(ctx, W, H, t, 0.16, 16, 0.18);
       this.drawEmbers(ctx, W, H, t);
@@ -1633,7 +1712,7 @@ Page({
       ctx.restore();
     }
 
-    // 护盾泡：青色是 H 的 7.5 秒盾，暖色是挨打后自动的 2.5 秒盾
+    // 护盾泡：青色是 H 的 5 秒盾，暖色是挨打后自动的 2.5 秒盾
     if (shielded) {
       const itemShield = s.ship.shieldUntil > s.time;
       ctx.strokeStyle = itemShield ? 'rgba(103, 232, 249, 0.85)' : 'rgba(253, 186, 116, 0.9)';
@@ -2678,6 +2757,22 @@ Page({
     if (!d) return null;
     const sec = this.secText;
     const blocks = [];
+    // 第十四版：关卡进度（1~16，第 16 关是 5 个 BOSS 连战）
+    {
+      const rows = [{ k: '进度', v: d.cleared ? '已通关' : '第 ' + d.stage + ' / ' + d.stageMax + ' 关' }];
+      if (d.finalStage) {
+        const left = (st.stageQueue || []).length;
+        rows.push({ k: '决战', v: '5 个 BOSS 连战 · 每个 ' + Shooter.BOSS_FINAL_HP + ' 血' });
+        rows.push({ k: '剩余', v: left ? left + ' 个' : '已清空' });
+        rows.push({ k: '环境', v: '里地狱 · 四环境同时生效' });
+      } else {
+        const dbl = (st.bossRound + 1) % Shooter.BOSS_DOUBLE_EVERY === 0;
+        rows.push({ k: '下一场', v: st.nextBossHp + ' 血' + (dbl ? ' · 双 BOSS' : '') });
+      }
+      rows.push({ k: '击破', v: '每击败 1 个 BOSS 立刻回 1 个大招' });
+      if (st.ultMaxBonus > 0) rows.push({ k: '上限', v: '双 BOSS ×' + st.ultMaxBonus + ' · 大招上限 +' + st.ultMaxBonus });
+      blocks.push({ title: '关卡 · ' + (d.cleared ? '通关' : '第 ' + d.stage + ' 关'), rows: rows });
+    }
     // 当前环境（第一架 BOSS 之前没有）
     if (d.env) {
       const rows = [{ k: '效果', v: d.env.desc }];
@@ -2787,7 +2882,9 @@ Page({
     if (this.over) return;
     this.over = true;
     const s = this.state;
-    saveBest(this.mode, { score: s.score, wave: s.wave });
+    const stage = Shooter.stageOf(s);
+    const cleared = !!s.cleared;
+    saveBest(this.mode, { score: s.score, stage: stage, cleared: cleared });
 
     this.setData({
       dlgOpen: true,
@@ -2800,6 +2897,8 @@ Page({
       dlgScore: s.score,
       dlgCombo: s.maxCombo || 0,
       dlgWave: s.wave,
+      dlgStage: stageTextOf(stage, cleared),
+      dlgClear: cleared,
       dlgKills: s.kills,
       dlgBoss: s.bossKills,
       dlgRank: '',
@@ -2808,7 +2907,8 @@ Page({
 
     ScoreRank.addRecord(GAME, this.mode, {
       score: s.score,
-      sub: s.wave,
+      sub: stage,
+      cleared: cleared,
       combo: s.maxCombo || 0,
       fighter: this.fighter,
     })

@@ -58,7 +58,7 @@
       <text class="c-score">分数</text>
       <text class="c-combo">连击</text>
       <text class="c-fighter">战机</text>
-      <text class="c-level">波次</text>
+      <text class="c-level">关卡</text>
       <text class="c-date">日期</text>
     </view>
 
@@ -68,7 +68,7 @@
         <text class="c-score">{{row.scoreText}}</text>
         <text class="c-combo">{{row.comboText}}</text>
         <text class="c-fighter">{{row.fighterName}}</text>
-        <text class="c-level">{{row.subText}}</text>
+        <text class="c-level {{row.cleared ? 'c-clear' : ''}}">{{row.subText}}</text>
         <text class="c-date">{{row.dayText}}</text>
       </view>
 

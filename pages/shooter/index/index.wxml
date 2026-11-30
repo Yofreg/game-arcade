@@ -31,8 +31,8 @@
     </view>
     <view class="best-split"></view>
     <view class="best-item">
-      <text class="best-label">最远波次</text>
-      <text class="best-value best-small">{{bestWave}}</text>
+      <text class="best-label">最远关卡</text>
+      <text class="best-value best-small">{{bestStage}}</text>
     </view>
     <text class="best-tag">{{modeLabel}}</text>
   </view>
@@ -71,7 +71,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">4</text>
-      <text class="rule-t">P 升主机、T 升僚机；S 清屏、H 6 秒盾、X 回血</text>
+      <text class="rule-t">P 升主机、T 升僚机；S 清屏 200、H 5 秒盾、X 回血</text>
     </view>
     <view class="rule">
       <text class="rule-k">5</text>
@@ -87,11 +87,15 @@
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
-      <text class="rule-t">每 3 分钟 BOSS：雪帝/双生/陨神/爆裂，12000 血起、每场 +3000</text>
+      <text class="rule-t">每 2 分半 BOSS：雪帝/双生/陨神/爆裂，12000 血起、每场 +3000</text>
     </view>
     <view class="rule">
       <text class="rule-k">9</text>
-      <text class="rule-t">第 3 场双 BOSS；每场后换环境：陨石雨/大草原/冰与雪/干沙漠同种叠加</text>
+      <text class="rule-t">第 3 场双 BOSS；每关后换环境：陨石雨/大草原/冰与雪/干沙漠同种叠加</text>
+    </view>
+    <view class="rule">
+      <text class="rule-k">10</text>
+      <text class="rule-t">共 16 关，第 16 关最终决战：里地狱（四环境同时）+ 5 个 6 万血 BOSS，通关 +10000</text>
     </view>
   </view>
 

@@ -20,6 +20,8 @@
 // 第十一版：穿透主机子弹伤害逐次 -2（B 常态 / C 大招期间都是），打空即停；D 散弹溅射 15px；
 //   A 超载跟踪弹溅射 24px；B 歼星重画（带判定宽度的硬边轮廓）；C 充能 30 → 35 架；
 //   BOSS 间隔 4 分钟 → 3 分半（210 秒）；同一种环境再次出现时数值按次数叠加。
+// 第十四版：BOSS 间隔 2 分半（150 秒）、共 16 关；第 16 关是 5 个 6 万血 BOSS 的最终决战；
+//   H 护盾 5 秒、S 清屏 200 伤；开局送 1 个大招、每击败一只 BOSS 回 1 个、打完双 BOSS 上限 +1。
 // 第十版修订（平衡性）：C 主机改为不吃弹、防爆弹吞弹 +10 伤；D 大散弹 9px 溅射；
 //   A 超载期间跟踪弹 15px 溅射；C 铁壁期间主机与僚机射速翻倍；C 专属强化「大招射速 +1 倍」
 //   换成「防爆弹 +1 枚」。
@@ -48,7 +50,7 @@
 //
 // 道具分两类，吃到即生效（不用点按钮）：
 //   火力类 P 主机 +1 级（满级折 100 分）、T 僚机 +1 级（满级折 100 分）
-//   技能类 S 全屏清弹 + 对所有敌机 100 伤害、H 护盾刷满 7.5 秒（满了折分）、X 回一格血（满血折分）
+//   技能类 S 全屏清弹 + 对所有敌机 200 伤害、H 护盾刷满 5 秒（满了折分）、X 回一格血（满血折分）
 // 一架敌机最多掉 1 个火力道具 + 1 个技能道具，同类按 P→T / S→H→X 的顺序判定。
 // 整局击落的第一架敌机必掉 P（首杀保底）。
 //
@@ -61,7 +63,7 @@
 //   血机 在场时所有普通敌机每秒回 20 血，自己每秒回 40 血（不叠加、不超过各自上限）。
 // 没打掉就飞出屏幕的敌机会扣掉它对应的击落分（分数最低到 0）。
 // 陨石（ROCK_TYPES）只会缓慢下落、不横移，撞到掉血，能打碎换分。
-// BOSS 每 3 分半来一架（提前 15 秒预警），首架 12000 血、每击败一架 +3000，
+// BOSS 每 2 分半来一场（提前 15 秒预警），首架 12000 血、每打完一关 +3000，共 16 关，
 // 攻击间隔 3 秒起、每击败一架 -0.2 秒（最快 2 秒），三种弹幕随机。
 //
 // 所有函数都不碰 wx / DOM，随机来源由调用方传入，方便 node 里复现测试。
@@ -79,7 +81,7 @@ const BULLET_DMG = 10;
 const MAX_MAIN_LV = 7;
 const MAX_WING_LV = 4;
 
-const SHIELD_MS = 6000; // 第十三版：H 拾取后护盾 6 秒（原 7.5 秒），上限也是 6 秒
+const SHIELD_MS = 5000; // 第十四版：H 拾取后护盾 5 秒（原 6 秒），上限也是 5 秒
 const SHIELD_FULL_TOL = 0.5; // 剩余时间离满值不到半秒，就当「没得补了」，折分
 const AUTO_SHIELD_MS = 2500; // 挨一下之后自动套 2.5 秒护盾
 const STAGGER_Y = 1.8; // 一轮里相邻弹道前后错开的像素（中间领先、两边往后）
@@ -89,7 +91,7 @@ const ULT_TICK = 0.1; // 大招持续伤害每 0.1 秒结算一次
 const PIERCE_FALLOFF = 2; // 第十一版：穿透主机子弹每多穿一架，伤害 -2（打空为止）
 const ULT_BEAM_DMG = 80; // B 歼星巨炮每 0.1 秒 80 伤
 const ULT_RAIN_DMG = 20; // D 弹雨每 0.1 秒 20 伤
-const BOMB_DMG = 100;
+const BOMB_DMG = 200; // 第十四版：S 清屏初始 200 伤（原 100）
 const FULL_SCORE = 100; // 火力道具满了还吃到，折 100 分
 
 // ---------- 僚机（跟着战机走，局内不换类型）----------
@@ -166,7 +168,7 @@ const FIGHTERS = {
     mainSoft: 'rgba(103, 232, 249, 0.42)',
     mainLabel: '0.25s/发 · 8 条 6px · 12 伤',
     wingLabel: '跟踪弹 2/4/6/8 · 40/枚',
-    ultLabel: '超载 ×6 · 30 杀',
+    ultLabel: '超载 ×5 · 30 杀',
     wing: 'homing',
   },
   B: {
@@ -251,9 +253,9 @@ const SPREAD_PATTERN = {
 // kills：攒一个要击落几架敌机；max：最多存几个；ms：持续时间
 // 第四版：存量与充能全部上调（A 4/40、B 3/40、C 6/30、D 5/30）
 const ULT_TABLE = {
-  A: { key: 'A', name: '超载', short: '载', max: 6, kills: 30, ms: 3000, desc: '3 秒射速 ×3，开启时全屏清弹' }, // 第十版：4/40 → 6/30
+  A: { key: 'A', name: '超载', short: '载', max: 5, kills: 30, ms: 3000, desc: '3 秒射速 ×3，开启时全屏清弹' }, // 第十四版：上限 6 → 5
   B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 3000, desc: '3 秒合并巨炮，1/3 屏宽 0.1s/80 伤' }, // 第九版：2.5 → 3 秒
-  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 35, ms: 5000, desc: '5 秒护盾 + 主机僚机全穿透' }, // 第十一版：30 → 35 架
+  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 35, ms: 4000, desc: '4 秒护盾 + 主机僚机全穿透' }, // 第十四版：持续 5 → 4 秒
   D: { key: 'D', name: '弹雨', short: '雨', max: 4, kills: 35, ms: 4000, desc: '4 秒全屏落雨，0.1s/20 伤' }, // 第十版：5/30 → 4/35
 };
 
@@ -263,8 +265,8 @@ const REWARDS = {
   universal: [
     { id: 'u_dmg', name: '主机伤害 +2', desc: '每发子弹伤害 +2，可叠加', tag: '通用' },
     { id: 'u_rate', name: '主机射速 -0.05', desc: '主机每发间隔 -0.05 秒', tag: '通用', max: 2 },
-    { id: 'u_shield', name: '护盾 +1 秒', desc: 'H 护盾与受伤护盾都 +1 秒', tag: '通用' },
-    { id: 'u_bomb', name: '清屏 +100', desc: 'S 与击落 BOSS 的清屏伤害 +100', tag: '通用' },
+    { id: 'u_shield', name: '护盾 +1 秒', desc: 'H 护盾与受伤护盾都 +1 秒，最多 5 次', tag: '通用', max: 5 }, // 第十四版：加上限 5 次
+    { id: 'u_bomb', name: '清屏 +200', desc: 'S 与击落 BOSS 的清屏伤害 +200，最多 4 次', tag: '通用', max: 4 }, // 第十四版：+100 → +200，上限 4 次
   ],
   A: [
     { id: 'a_dur', name: '大招 +1 秒', desc: '超载持续 3 秒起，每选一次 +1 秒，最多 3 次', tag: '疾风', max: 3 }, // 第十二版：加上限 3 次
@@ -277,7 +279,7 @@ const REWARDS = {
     { id: 'b_ultDur', name: '歼星 +0.5 秒', desc: '大招持续 +0.5 秒，3 秒起最长可到 4.5 秒', tag: '冷锋', max: 3 }, // 第十版修订：加的是大招时长，不是激光光柱
   ],
   C: [
-    { id: 'c_dur', name: '大招 +1 秒', desc: '铁壁持续 5 秒起，每选一次 +1 秒，最多 3 次', tag: '磐石', max: 3 }, // 第十二版：加上限 3 次
+    { id: 'c_dur', name: '大招 +1 秒', desc: '铁壁持续 4 秒起，每选一次 +1 秒，最多 2 次', tag: '磐石', max: 2 }, // 第十四版：上限 3 → 2
     { id: 'c_guardN', name: '防爆弹 +1 枚', desc: '僚机每轮多放 1 枚防爆弹，最多 2 次', tag: '磐石', max: 2 }, // 第十版修订：替掉「大招射速 +1 倍」
     { id: 'c_guard', name: '防爆弹 -0.25 秒', desc: '僚机防爆弹间隔 -0.25 秒', tag: '磐石', max: 3 },
   ],
@@ -326,6 +328,23 @@ const ENV_TABLE = {
     needBonus: 10,
     needStep: 5,
   },
+  // 第十四版：第 16 关最终决战的固定环境——四种环境同时生效，数值取各自第 3~4 层的量之和
+  // （陨石 +300 血、敌机 +150 血、掉落 -4%、攒大招 +25 架），且不再随出现次数叠加
+  hell: {
+    key: 'hell',
+    name: '里地狱',
+    short: '狱',
+    desc: '陨石裂块 + 敌机 +150 血 + 掉落 -4% + 攒大招多 25 架（四环境同时生效、不叠加）',
+    rockSplit: true,
+    rockHp: 300,
+    rockHpStep: 0,
+    hpBonus: 150,
+    hpStep: 0,
+    dropCut: 0.04,
+    dropStep: 0,
+    needBonus: 25,
+    needStep: 0,
+  },
 };
 const ENV_ORDER = ['meteor', 'prairie', 'ice', 'desert'];
 
@@ -333,7 +352,7 @@ const ENV_ORDER = ['meteor', 'prairie', 'ice', 'desert'];
 const ROCK_DOWN = { cluster: 'big', big: 'small' };
 
 const WAVE_MS = 30000; // 第十二版：每 30 秒抬一档难度（原 25 秒）
-const BOSS_EVERY_MS = 180000; // 第十三版：每 3 分钟来一场 BOSS 战（原 3 分半）
+const BOSS_EVERY_MS = 150000; // 第十四版：每 2 分半来一场 BOSS 战（原 3 分钟）
 const BOSS_WARN_MS = 15000; // 提前 15 秒预告「前方 BOSS 出现」
 const BOSS_BASE_HP = 12000; // 第八版：15000 → 12000
 const BOSS_HP_STEP = 3000; // 每打完一轮 +3000（原 5000）
@@ -344,6 +363,12 @@ const BOSS_SCORE = 1000;
 // 第十三版：每第 3 场 BOSS 战是双 BOSS —— 先打随机的那个，3 秒后血鬼降临
 const BOSS_DOUBLE_EVERY = 3;
 const BOSS_DOUBLE_DELAY = 3000;
+// 第十四版：一共 16 关，第 16 关是最终决战
+const BOSS_STAGES = 16;
+const BOSS_FINAL_HP = 60000; // 最终决战每个 BOSS 固定 6 万血（双生两架平分）
+const BOSS_FINAL_COUNT = 5; // 最终决战要打 5 个：雪帝/双生/爆裂/陨神 随机序 + 血鬼收尾
+const BOSS_FINAL_DELAY = 3000; // 上一个倒下 3 秒后下一个降临
+const CLEAR_SCORE = 10000; // 通关额外奖励
 
 // 第十三版：连击三档（逃逸清零，BOSS 击杀不计数也不清零）
 const COMBO_TIERS = [100, 200, 300];
@@ -837,9 +862,10 @@ function envNeedBonus(state) {
 }
 
 // 陨石雨：第二次起所有陨石 +100 血，每层再加 100
+// （里地狱是一次性给 300 血、step 为 0，所以两个都要判真）
 function envRockHpBonus(state) {
   const env = envOf(state);
-  if (!env || !env.rockHpStep) return 0;
+  if (!env || (!env.rockHp && !env.rockHpStep)) return 0;
   return (env.rockHp || 0) + env.rockHpStep * envStackOf(state);
 }
 
@@ -856,6 +882,10 @@ function envDescOf(state) {
   }
   if (env.key === 'ice') {
     return '普通敌机道具概率 -' + Math.round(envDropCut(state) * 100) + '%';
+  }
+  if (env.key === 'hell') {
+    // 四种环境同时生效：陨石裂块 / 敌机加血 / 掉落下降 / 攒大招更慢
+    return '陨石裂块 · 敌机 +' + envHpBonus(state) + ' 血 · 掉落 -' + Math.round(envDropCut(state) * 100) + '% · 攒大招多 ' + envNeedBonus(state) + ' 架';
   }
   return '攒大招多击落 ' + envNeedBonus(state) + ' 架';
 }
@@ -894,7 +924,7 @@ function setEnv(state, key, events) {
       e.envHp = add;
     }
   }
-  if (def && def.rockHpStep) {
+  if (def && (def.rockHp || def.rockHpStep)) {
     const add = envRockHpBonus(state);
     if (add > 0) {
       for (let i = 0; i < state.enemies.length; i++) {
@@ -985,8 +1015,12 @@ function newGame(mode, width, rng, height, fighter) {
     combo: 0,
     maxCombo: 0,
     comboTier: 0,
-    bossKills: 0, // 打掉的 BOSS 总数（双 BOSS 算两只）
+    bossKills: 0, // 打掉的 BOSS 总数（双 BOSS 算两只，最终决战 5 个也算 5 只）
     bossRound: 0, // 打完的 BOSS 战轮数：血量 / 射速按这个走，双 BOSS 同一轮不额外加
+    // 第十四版：关卡（1~16）。第 16 关是最终决战，stageQueue 是这一关还没打的 BOSS 顺序
+    stage: 1,
+    stageQueue: [],
+    cleared: false,
     time: 0,
     wave: 1,
     nextWaveAt: WAVE_MS / 1000,
@@ -1025,11 +1059,13 @@ function newGame(mode, width, rng, height, fighter) {
     nextId: 1,
     firstP: true, // 整局第一架敌机保底掉 P
     // 大招：charges 存了几个，ultKills 是本轮充能进度，ultUntil 是当前这次的结束时间
-    ultCharges: 0,
+    // 第十四版：开局白送 1 个就绪；ultMaxBonus 是「每击败一次双 BOSS +1」攒出来的上限
+    ultCharges: 1,
     ultKills: 0,
     ultUntil: 0,
     ultTick: 0,
     ultUsed: 0,
+    ultMaxBonus: 0,
     // BOSS 强化：taken 记同一项选过几次
     up: {
       mainDmg: 0,
@@ -1095,7 +1131,51 @@ function ultOf(state) {
 }
 
 function ultMax(state) {
-  return ultOf(state).max;
+  const bonus = (state && state.ultMaxBonus) || 0;
+  return ultOf(state).max + bonus;
+}
+
+// 第十四版：立刻补一个大招（击败 BOSS 的奖励；已经满了就不叠，也不折分）
+function grantUlt(state, events) {
+  if (!state) return false;
+  const max = ultMax(state);
+  if ((state.ultCharges || 0) >= max) return false;
+  state.ultCharges = (state.ultCharges || 0) + 1;
+  (events || []).push({ type: 'ultCharge', charges: state.ultCharges, max: max, boss: true });
+  return true;
+}
+
+// 第十四版：打完一场双 BOSS（血鬼倒下），大招上限永久 +1
+function growUltMax(state, events) {
+  state.ultMaxBonus = (state.ultMaxBonus || 0) + 1;
+  const max = ultMax(state);
+  (events || []).push({ type: 'ultMaxUp', max: max, bonus: state.ultMaxBonus });
+  return max;
+}
+
+// 第十四版：当前是不是第 16 关（最终决战）
+function isFinalStage(state) {
+  return !!state && (state.bossRound || 0) >= BOSS_STAGES - 1;
+}
+
+// 关卡号：打完 N 场就是第 N+1 关（封顶 16）
+function stageOf(state) {
+  if (!state) return 1;
+  return clamp((state.bossRound || 0) + 1, 1, BOSS_STAGES);
+}
+
+// 最终决战的出场顺序：雪帝/双生/陨神/爆裂 随机排，血鬼收尾
+function finalQueue(state) {
+  const random = (state && state.rng) || Math.random;
+  const list = ['snow', 'twin', 'rock', 'burst'];
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    const tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+  }
+  list.push('blood');
+  return list;
 }
 
 // 攒一个要打掉几架（B/A 的强化会把它压低，最低 5 架）
@@ -1183,8 +1263,7 @@ function useUlt(state) {
 // 击落一架敌机累加充能（陨石不算）
 // 干沙漠环境下每次只加半格，等于攒大招要击落双倍的敌机
 function addUltKill(state, events) {
-  const t = ultOf(state);
-  const max = t.max;
+  const max = ultMax(state);
   if (state.ultCharges >= max) return;
   const need = ultNeed(state);
   state.ultKills += 1;
@@ -1307,7 +1386,7 @@ function addWingPower(state, events) {
   events.push({ type: 'drop', kind: 'T', full: false, lv: s.wingLv, lvMax: MAX_WING_LV });
 }
 
-// H 护盾：拾取即生效，直接把护盾刷新成满 7.5 秒（已经满了就折分）
+// H 护盾：拾取即生效，直接把护盾刷新成满 5 秒（已经满了就折分）
 function shieldNow(state, events) {
   const list = events || [];
   const s = state.ship;
@@ -1321,7 +1400,7 @@ function shieldNow(state, events) {
   return { full: false, ms: shieldMs };
 }
 
-// S 清屏：拾取即放，敌弹全清，敌机（含 Boss、陨石）各吃 100 伤害
+// S 清屏：拾取即放，敌弹全清，敌机（含 Boss、陨石）各吃 200 伤害
 function bombNow(state, events) {
   const list = events || [];
   const dmg = BOMB_DMG + (state.up.bombDmg || 0);
@@ -1679,6 +1758,10 @@ function statsOf(state) {
     combo: state.combo || 0,
     maxCombo: state.maxCombo || 0,
     comboTier: comboTierOf(state.combo),
+    stage: stageOf(state), // 第十四版：当前关卡（1~16）
+    stageMax: BOSS_STAGES,
+    cleared: !!state.cleared,
+    finalStage: isFinalStage(state),
     lanes: pat.length,
     gap: f.main.spread ? 0 : f.main.gap,
     pierce: !!f.main.pierce || ultPierce(state),
@@ -1691,7 +1774,7 @@ function statsOf(state) {
     wingCount: wingCount(w.key, wlv) + (w.key === 'homing' ? up.wingExtra || 0 : w.key === 'guard' ? up.guardN || 0 : 0),
     ultName: ult.name,
     ultCharges: state.ultCharges || 0,
-    ultMax: ult.max,
+    ultMax: ultMax(state),
     ultNeed: ultNeed(state),
     // 面板显示的真实需求（已经把干沙漠的 +10 算进去，和 ultNeed 一致）
     ultNeedShown: ultNeed(state),
@@ -1893,19 +1976,35 @@ function makeBoss(state, typeKey, hp, cx) {
 }
 
 // opts.second = true：这是双 BOSS 的第二只（血鬼），不参与「随机类型 / 轮数」的推进
+// 第十四版：第 16 关（最终决战）不走随机池 —— 按 stageQueue 的顺序，每个固定 6 万血
 function spawnBoss(state, events, typeKey, opts) {
   const second = !!(opts && opts.second);
-  const key = BOSS_TYPES[typeKey] ? typeKey : state.nextBossType && BOSS_TYPES[state.nextBossType] ? state.nextBossType : pickBossType(state);
-  if (!second) {
-    state.bossDouble = (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
-    state.nextBossType = '';
+  const final = isFinalStage(state);
+  let key = '';
+  let hp = 0;
+  if (final) {
+    if (!state.stageQueue || !state.stageQueue.length) {
+      state.stageQueue = finalQueue(state);
+      events.push({ type: 'finalBegin', queue: state.stageQueue.slice(), count: BOSS_FINAL_COUNT });
+    }
+    key = state.stageQueue[0];
+    hp = BOSS_FINAL_HP;
+    state.bossDouble = false;
     state.bossType = key;
     state.lastBossType = key;
   } else {
-    state.bossType = key;
+    key = BOSS_TYPES[typeKey] ? typeKey : state.nextBossType && BOSS_TYPES[state.nextBossType] ? state.nextBossType : pickBossType(state);
+    hp = state.nextBossHp;
+    if (!second) {
+      state.bossDouble = (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
+      state.nextBossType = '';
+      state.bossType = key;
+      state.lastBossType = key;
+    } else {
+      state.bossType = key;
+    }
   }
   const def = bossTypeOf(key);
-  const hp = state.nextBossHp;
   let main;
   if (key === 'twin') {
     // 两架平分血量：红拿奇数多出来的 1 点
@@ -1921,7 +2020,7 @@ function spawnBoss(state, events, typeKey, opts) {
     blue.partnerId = red.id;
     main = red;
     state.bossId = red.id;
-    events.push({ type: 'boss', hp: hp, kills: state.bossKills, bossKey: key, name: def.name, twin: true, double: state.bossDouble });
+    events.push({ type: 'boss', hp: hp, kills: state.bossKills, bossKey: key, name: def.name, twin: true, double: state.bossDouble, final: final });
   } else {
     main = makeBoss(state, key, hp, state.W / 2);
     state.bossId = main.id;
@@ -1933,6 +2032,7 @@ function spawnBoss(state, events, typeKey, opts) {
       name: def.name,
       double: state.bossDouble,
       second: second,
+      final: final,
     });
   }
   return main;
@@ -2159,7 +2259,7 @@ function applyReward(state, id) {
   if (id === 'u_dmg') up.mainDmg += 2;
   else if (id === 'u_rate') up.mainRate += 50;
   else if (id === 'u_shield') up.shieldMs += 1000;
-  else if (id === 'u_bomb') up.bombDmg += 100;
+  else if (id === 'u_bomb') up.bombDmg += 200;
   else if (id === 'a_dur' || id === 'c_dur' || id === 'd_dur') up.ultDur += 1;
   else if (id === 'b_ultDur') up.ultDur += 0.5;
   else if (id === 'a_kills' || id === 'b_kills') up.ultKills += 5;
@@ -2302,6 +2402,40 @@ function damageEnemy(state, e, amount, events, atX) {
       events.push({ type: 'bossHalf', left: partner.hp, max: partner.maxHp, key: e.twinKey });
       events.push({ type: 'bossMorph', bossKey: 'twin', ms: MORPH_MS, buff: partner.pendingBuff });
       explode(state, e.x, e.y, 'rgba(251,191,36,', 26);
+    } else if (isFinalStage(state)) {
+      // 第十四版·最终决战：每打倒一个补一个大招，队列没空就 3 秒后下一个，全清即通关
+      state.bossKills += 1;
+      state.bossId = 0;
+      state.bossType = '';
+      grantUlt(state, events);
+      state.stageQueue.shift();
+      const nextKey = state.stageQueue.length ? state.stageQueue[0] : '';
+      explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
+      if (nextKey) {
+        state.pendingBossKey = nextKey;
+        state.pendingBossAt = state.time + BOSS_FINAL_DELAY / 1000;
+        events.push({ type: 'bossKill', score: gained, name: e.bossName || '母舰', final: true, left: state.stageQueue.length });
+        events.push({
+          type: 'bossIncoming',
+          key: nextKey,
+          name: bossTypeOf(nextKey).name,
+          ms: BOSS_FINAL_DELAY,
+          final: true,
+          left: state.stageQueue.length,
+        });
+        state.bossBlastPending = true; // 击落即反馈：这一帧末尾补一次「S 级」清屏
+      } else {
+        // 五个全部倒下：通关，额外加 10000 分后直接结算
+        state.cleared = true;
+        state.score += CLEAR_SCORE;
+        state.bossDouble = false;
+        events.push({ type: 'bossKill', score: gained, name: e.bossName || '母舰', final: true, last: true });
+        events.push({ type: 'stageClear', stage: BOSS_STAGES, score: CLEAR_SCORE });
+        explode(state, e.x, e.y, 'rgba(251,191,36,', 48);
+        state.over = true;
+        state.reason = 'clear';
+        events.push({ type: 'over' });
+      }
     } else if (state.bossDouble && e.bossKey !== 'blood' && !state.pendingBossKey) {
       // 双 BOSS 的第一只：正常计分 / 掉落 / S 清屏，血鬼 3 秒后降临；
       // 这一轮还没结束（不弹强化、不换环境，血量和射速也不进阶）
@@ -2310,6 +2444,7 @@ function damageEnemy(state, e, amount, events, atX) {
       state.bossType = '';
       state.pendingBossKey = 'blood';
       state.pendingBossAt = state.time + BOSS_DOUBLE_DELAY / 1000;
+      grantUlt(state, events); // 第十四版：双 BOSS 的第一只也给一个大招
       events.push({ type: 'bossKill', score: gained, nextHp: state.nextBossHp, name: e.bossName || '母舰', double: true });
       events.push({ type: 'bossIncoming', key: 'blood', name: bossTypeOf('blood').name, ms: BOSS_DOUBLE_DELAY });
       explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
@@ -2324,17 +2459,38 @@ function damageEnemy(state, e, amount, events, atX) {
       state.nextBossHp = bossHpFor(state.bossRound);
       state.nextBossAt = state.time + BOSS_EVERY_MS / 1000;
       state.bossWarned = false; // 下一场的 15 秒预警重新计时
+      // 第十四版：血鬼倒下 = 一场双 BOSS 打完 —— 上限 +1，再补一个大招，并必掉一个 X
+      if (e.bossKey === 'blood') {
+        growUltMax(state, events);
+        grantUlt(state, events);
+        dropAt(state, e.x, e.y, 'X');
+        events.push({ type: 'doubleClear', max: ultMax(state) });
+      } else {
+        grantUlt(state, events);
+      }
       events.push({ type: 'bossKill', score: gained, nextHp: state.nextBossHp, name: e.bossName || '母舰' });
       explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
-      // 第七版：下一阶段换一种环境（不会和这一轮重复）
-      setEnv(state, pickEnv(state, state.rng), events);
+      // 第七版：下一阶段换一种环境（不会和这一轮重复）；第十四版：第 16 关锁死里地狱
+      if (isFinalStage(state)) {
+        if (state.env !== 'hell') setEnv(state, 'hell', events);
+      } else {
+        setEnv(state, pickEnv(state, state.rng), events);
+      }
       // 击落即反馈：这一帧末尾补一次「S 级」清屏（清敌弹 + 全场伤害）
       state.bossBlastPending = true;
       // 打完一场弹一次强化三选一，主循环会停住等选择
       // 第十版：每第 3 场（第 3、6、9… 场）可以连选 2 张
-      state.rewardPending = rollRewards(state);
-      state.rewardPicks = state.bossRound % 3 === 0 ? 2 : 1;
-      events.push({ type: 'reward', options: state.rewardPending, picks: state.rewardPicks });
+      if (isFinalStage(state)) {
+        // 第十四版：最终决战不给强化，直接进决战（5 个 BOSS 连战）
+        state.rewardPending = null;
+        state.rewardPicks = 0;
+        state.pendingBossKey = '';
+        state.pendingBossAt = 0;
+      } else {
+        state.rewardPending = rollRewards(state);
+        state.rewardPicks = state.bossRound % 3 === 0 ? 2 : 1;
+        events.push({ type: 'reward', options: state.rewardPending, picks: state.rewardPicks });
+      }
     }
     syncSilence(state);
   } else if (e.special) {
@@ -2476,11 +2632,24 @@ function step(state, dtMs) {
   if (!state.bossId && !state.pendingBossKey) {
     if (!state.bossWarned && state.time >= state.nextBossAt - BOSS_WARN_MS / 1000) {
       state.bossWarned = true;
-      // 提前 15 秒就把这一场的类型抽好，横幅能直接报出名字
-      if (!state.nextBossType) state.nextBossType = pickBossType(state);
-      const wdef = bossTypeOf(state.nextBossType);
-      const dbl = (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
-      events.push({ type: 'bossWarn', inMs: BOSS_WARN_MS, hp: state.nextBossHp, bossKey: wdef.key, name: wdef.name, double: dbl });
+      if (isFinalStage(state)) {
+        // 第十四版：第 16 关不再是「随机一只」，报最终决战
+        events.push({
+          type: 'bossWarn',
+          inMs: BOSS_WARN_MS,
+          hp: BOSS_FINAL_HP,
+          bossKey: '',
+          name: '最终决战',
+          double: false,
+          final: true,
+        });
+      } else {
+        // 提前 15 秒就把这一场的类型抽好，横幅能直接报出名字
+        if (!state.nextBossType) state.nextBossType = pickBossType(state);
+        const wdef = bossTypeOf(state.nextBossType);
+        const dbl = (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
+        events.push({ type: 'bossWarn', inMs: BOSS_WARN_MS, hp: state.nextBossHp, bossKey: wdef.key, name: wdef.name, double: dbl });
+      }
     }
     if (state.time >= state.nextBossAt) spawnBoss(state, events);
   }
@@ -3031,6 +3200,16 @@ module.exports = {
   BOSS_ORDER: BOSS_ORDER,
   BOSS_DOUBLE_EVERY: BOSS_DOUBLE_EVERY,
   BOSS_DOUBLE_DELAY: BOSS_DOUBLE_DELAY,
+  BOSS_STAGES: BOSS_STAGES,
+  BOSS_FINAL_HP: BOSS_FINAL_HP,
+  BOSS_FINAL_COUNT: BOSS_FINAL_COUNT,
+  BOSS_FINAL_DELAY: BOSS_FINAL_DELAY,
+  CLEAR_SCORE: CLEAR_SCORE,
+  isFinalStage: isFinalStage,
+  stageOf: stageOf,
+  finalQueue: finalQueue,
+  grantUlt: grantUlt,
+  growUltMax: growUltMax,
   COMBO_TIERS: COMBO_TIERS,
   COMBO_MAIN_DMG: COMBO_MAIN_DMG,
   COMBO_BOSS_MUL: COMBO_BOSS_MUL,

@@ -4,6 +4,7 @@
     <view class="top-left">
       <view class="ico" hover-class="ico-hover" bindtap="askBack">←</view>
       <view class="top-btn" hover-class="top-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+      <text class="top-time">{{timeText}}</text>
     </view>
     <view class="top-right">
       <view class="top-btn" hover-class="top-btn-hover" bindtap="openInfo">属性</view>
@@ -13,8 +14,7 @@
 
   <view class="subbar">
     <view class="tags">
-      <text class="tag tag-sc">{{modeName}}</text>
-      <text class="tag tag-fighter">{{fighter}} · {{fighterName}}</text>
+      <text class="tag tag-sc">{{modeName}}{{fighter ? ' · ' + fighter : ''}}</text>
       <!-- 窄屏（<350）省掉「环境 · 」四个字，把位置留给环境名，否则标签会被压成省略号 -->
       <text class="tag tag-env" wx:if="{{envName}}">{{narrow ? '' : '环境 · '}}{{envName}}{{envStackText}}</text>
       <text class="tag" wx:if="{{paused}}">已暂停</text>
@@ -29,14 +29,11 @@
         <text class="m-k">连击</text>
         <text class="m-v m-combo m-combo-{{comboTier}}">{{combo}}</text>
       </view>
-      <view class="metric">
-        <text class="m-k">波次</text>
-        <text class="m-v">{{wave}}</text>
+      <view class="metric metric-stage">
+        <text class="m-k">关卡</text>
+        <text class="m-v m-stage {{finalStage ? 'm-stage-final' : ''}}">{{stageText}}</text>
       </view>
-      <view class="metric">
-        <text class="m-k">用时</text>
-        <text class="m-v m-small">{{timeText}}</text>
-      </view>
+
     </view>
   </view>
 
@@ -178,8 +175,8 @@
   <view class="mask" wx:if="{{dlgOpen}}">
     <view class="dialog">
       <view class="dlg-head">
-        <text class="dlg-title">飞船坠毁</text>
-        <text class="dlg-badge dlg-badge-sc">{{fighter}} · {{fighterName}}</text>
+        <text class="dlg-title">{{dlgClear ? '通关' : '飞船坠毁'}}</text>
+        <text class="dlg-badge {{dlgClear ? 'dlg-badge-clear' : 'dlg-badge-sc'}}">{{dlgClear ? '16 关全清' : fighter + ' · ' + fighterName}}</text>
       </view>
       <view class="dlg-stats">
         <view class="dlg-stat">
@@ -191,8 +188,8 @@
           <text class="dlg-v">{{dlgCombo}}</text>
         </view>
         <view class="dlg-stat">
-          <text class="dlg-k">击落</text>
-          <text class="dlg-v">{{dlgKills}} 架</text>
+          <text class="dlg-k">关卡</text>
+          <text class="dlg-v {{dlgClear ? 'dlg-v-clear' : ''}}">{{dlgStage}}</text>
         </view>
         <view class="dlg-stat">
           <text class="dlg-k">母舰</text>

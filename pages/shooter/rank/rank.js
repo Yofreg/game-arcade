@@ -25,7 +25,7 @@ function sourceLabel(source, errorText) {
 Page({
   data: {
     gameName: '星际射击',
-    subName: '波次',
+    subName: '关卡',
     scoreName: '分数',
     collection: ScoreRank.collectionOf(GAME),
     tabs: [],
@@ -128,6 +128,7 @@ Page({
         scoreText: r.scoreText,
         comboText: r.comboText,
         subText: r.subText,
+        cleared: !!r.cleared,
         fighterName: FIGHTER_NAMES[r.fighter] || '—',
         dayText: (r.dateText || '').split(' ')[0],
       };
@@ -190,7 +191,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '星际射击排行榜：全服最高分撑到第几波',
+      title: '星际射击排行榜：全服最高分打到第几关',
       path: '/pages/shooter/rank/rank',
     };
   },
