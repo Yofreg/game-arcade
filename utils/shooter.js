@@ -355,6 +355,14 @@ const ENV_MAX_TIMES = 4;
 const ROCK_DOWN = { cluster: 'big', big: 'small' };
 
 const WAVE_MS = 30000; // 第十二版：每 30 秒抬一档难度（原 25 秒）
+// 第十五版：刷怪间隔的「到顶波次」按难度分开（巡航 40 / 突击 30 / 炼狱 20，见 MODES.capWave），
+// BOSS 在场时出怪速度再降 20%（间隔 ×1.25）；特殊机概率也是第 20 波封顶。
+const SPAWN_MIN = 0.62; // 刷怪间隔下限（秒）
+const SPAWN_MAX = 2.8; // 刷怪间隔上限（秒）
+const BOSS_SPAWN_SLOW = 1.25; // BOSS 战期间间隔 ×1.25 —— 出怪速度降低 20%
+const SPECIAL_CAP_WAVE = 20; // 特殊敌机概率到第 20 波封顶 30%
+const SPECIAL_BASE = 0.06;
+const SPECIAL_CAP = 0.3;
 const BOSS_EVERY_MS = 150000; // 第十四版：每 2 分半来一场 BOSS 战（原 3 分钟）
 const BOSS_WARN_MS = 15000; // 提前 15 秒预告「前方 BOSS 出现」
 const BOSS_BASE_HP = 12000; // 第八版：15000 → 12000
@@ -463,6 +471,7 @@ const MODES = {
     hp: 4,
     mul: 1,
     spawn: 1.95,
+    capWave: 40, // 第十五版：出怪间隔到第 40 波才压到最低
   },
   assault: {
     key: 'assault',
@@ -474,6 +483,7 @@ const MODES = {
     hp: 3,
     mul: 1.15,
     spawn: 1.55,
+    capWave: 30, // 第十五版：第 30 波才压到最低
   },
   hell: {
     key: 'hell',
@@ -485,6 +495,7 @@ const MODES = {
     hp: 2,
     mul: 1.35,
     spawn: 1.25,
+    capWave: 20, // 第十五版：第 20 波才压到最低
   },
 };
 
@@ -711,17 +722,44 @@ const ROCK_ORDER = ['small', 'big', 'cluster'];
 
 const DROP_KINDS = ['P', 'T', 'S', 'H', 'X'];
 
-// 每一档的敌机等级权重（下标 0 对应 1 级）
-const WAVE_TABLE = [
-  [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-  [0.8, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0],
-  [0.62, 0.25, 0.13, 0.0, 0.0, 0.0, 0.0],
-  [0.5, 0.24, 0.16, 0.1, 0.0, 0.0, 0.0],
-  [0.4, 0.22, 0.18, 0.12, 0.08, 0.0, 0.0],
-  [0.32, 0.2, 0.18, 0.14, 0.1, 0.06, 0.0],
-  [0.26, 0.18, 0.17, 0.15, 0.12, 0.08, 0.04],
-  [0.2, 0.16, 0.16, 0.16, 0.14, 0.1, 0.08],
+// 敌机等级权重的「关键点」：wave → 七个等级的权重（下标 0 对应 1 级，每行合计 1）。
+// 第十五版：原先只有 8 行硬表（第 8 波就到顶），现在按关键点线性插值铺成 20 档，
+// 让 1~20 波之间每次抬档的跨度变小、曲线更平滑；2/3/4/5/6/7 级分别在第 3/5/7/10/13/16 波登场。
+const LEVEL_CAP_WAVE = 20; // 等级权重到第 20 波封顶（原第 8 波）
+const WAVE_KEYS = [
+  [1, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
+  [3, [0.8, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0]],
+  [5, [0.62, 0.25, 0.13, 0.0, 0.0, 0.0, 0.0]],
+  [7, [0.5, 0.24, 0.16, 0.1, 0.0, 0.0, 0.0]],
+  [10, [0.4, 0.22, 0.18, 0.12, 0.08, 0.0, 0.0]],
+  [13, [0.32, 0.2, 0.18, 0.14, 0.1, 0.06, 0.0]],
+  [16, [0.26, 0.18, 0.17, 0.15, 0.12, 0.08, 0.04]],
+  [20, [0.16, 0.15, 0.16, 0.16, 0.14, 0.12, 0.11]],
 ];
+
+function buildWaveTable() {
+  const out = [];
+  for (let w = 1; w <= LEVEL_CAP_WAVE; w++) {
+    let lo = WAVE_KEYS[0];
+    let hi = WAVE_KEYS[WAVE_KEYS.length - 1];
+    for (let i = 0; i < WAVE_KEYS.length - 1; i++) {
+      if (w >= WAVE_KEYS[i][0] && w <= WAVE_KEYS[i + 1][0]) {
+        lo = WAVE_KEYS[i];
+        hi = WAVE_KEYS[i + 1];
+        break;
+      }
+    }
+    const span = hi[0] - lo[0] || 1;
+    const t = (w - lo[0]) / span;
+    const row = [];
+    for (let k = 0; k < 7; k++) row.push(lo[1][k] + (hi[1][k] - lo[1][k]) * t);
+    out.push(row);
+  }
+  return out;
+}
+
+// 每一档的敌机等级权重（下标 0 对应 1 级）
+const WAVE_TABLE = buildWaveTable();
 
 function clamp(v, lo, hi) {
   if (v < lo) return lo;
@@ -1033,17 +1071,23 @@ function mainPattern(fighterKey, lv) {
   return list;
 }
 
-// 当前这一档的等级权重；每打掉一架 Boss，权重就往 6、7 级挪一档
+// 当前这一档的等级权重。
+// 第十五版：等级表到第 20 波封顶，之后再按「多打一波 / 多打一只 BOSS」把 1 级的份额
+// 一点点挪给 6、7 级 —— 也就是到最高波后高级敌机更多、低级敌机更少（1 级保底 2%）。
+const BOSS_SHIFT = 0.025; // 每击败一只 BOSS，从 1 级挪走 2.5%（最多 4 只）
+const OVER_SHIFT = 0.005; // 每超过封顶波次一波，再挪 0.5%（最多 8 波）
+const LOW_FLOOR = 0.02; // 1 级权重的地板
+
 function levelWeights(state) {
-  const idx = Math.min(WAVE_TABLE.length, Math.max(1, Math.round(state.wave || 1))) - 1;
+  const wave = Math.max(1, Math.round((state && state.wave) || 1));
+  const idx = Math.min(WAVE_TABLE.length, wave) - 1;
   const row = WAVE_TABLE[idx].slice();
-  const boost = Math.min(4, state.bossKills || 0);
-  for (let i = 0; i < boost; i++) {
-    const cut = Math.min(0.05, Math.max(0, row[0] - 0.1));
-    row[0] -= cut;
-    row[5] += cut * 0.5;
-    row[6] += cut * 0.5;
-  }
+  const bossShift = Math.min(4, (state && state.bossKills) || 0) * BOSS_SHIFT;
+  const overShift = Math.max(0, Math.min(8, wave - LEVEL_CAP_WAVE)) * OVER_SHIFT;
+  const cut = Math.min(bossShift + overShift, Math.max(0, row[0] - LOW_FLOOR));
+  row[0] -= cut;
+  row[5] += cut * 0.5;
+  row[6] += cut * 0.5;
   let sum = 0;
   for (let i = 0; i < row.length; i++) sum += row[i];
   if (!sum) sum = 1;
@@ -1076,6 +1120,7 @@ function newGame(mode, width, rng, height, fighter) {
     H: H,
     mul: m.mul,
     spawnBase: m.spawn,
+    spawnCapWave: m.capWave, // 第十五版：这一难度到第几波把出怪间隔压到最低
     rng: random,
     fighter: f.key,
     score: 0,
@@ -1961,7 +2006,10 @@ function spawnRock(state, kind, atX, atY) {
 // 第七版整体压了一档：起步 6%、每波 +3.2%，封顶 30%
 function specialChance(state) {
   if (!state || state.wave < 2) return 0;
-  return Math.min(0.3, 0.06 + state.wave * 0.032);
+  // 第十五版：第 2 波 6% 起步，线性走到第 20 波封顶 30%（原第 8 波就到顶）
+  const w = Math.min(SPECIAL_CAP_WAVE, state.wave);
+  const t = (w - 1) / (SPECIAL_CAP_WAVE - 1);
+  return Math.min(SPECIAL_CAP, SPECIAL_BASE + (SPECIAL_CAP - SPECIAL_BASE) * t);
 }
 
 // 场上还有没有某一类特殊敌机（命机 / 血机的光环只认「有没有」，多架不叠加）
@@ -1988,6 +2036,16 @@ function pickSpecial(state, random) {
   return SPECIAL_ORDER[clamp(i, 0, SPECIAL_ORDER.length - 1)];
 }
 
+// 当前这一波的基础刷怪间隔（不含 BOSS 减速、不含抖动）：
+// 在第 capWave 波正好压到 SPAWN_MIN，之前是缓降的双曲线
+function spawnGapFor(state, wave) {
+  const cap = Math.max(2, (state && state.spawnCapWave) || LEVEL_CAP_WAVE);
+  const w = Math.max(1, wave || 1);
+  const base = (state && state.spawnBase) || MODES.assault.spawn;
+  const k = (base / SPAWN_MIN - 1) / (cap - 1);
+  return clamp(base / (1 + (w - 1) * k), SPAWN_MIN, SPAWN_MAX);
+}
+
 function spawnWave(state) {
   const random = state.rng;
   const count = state.wave >= 4 && random() < 0.45 ? 2 : 1;
@@ -1998,8 +2056,10 @@ function spawnWave(state) {
     if (special) spawnEnemy(state, special, x);
     else spawnEnemy(state, pickLevel(state, random), x);
   }
-  const base = state.spawnBase / (1 + (state.wave - 1) * 0.085);
-  state.spawnCd = clamp(base * (0.85 + random() * 0.3), 0.62, 2.8);
+  // 第十五版：BOSS 战期间（含双 BOSS 的 3 秒空档）出怪速度降 20%
+  const slow = state.bossId || state.pendingBossKey ? BOSS_SPAWN_SLOW : 1;
+  const base = spawnGapFor(state, state.wave);
+  state.spawnCd = clamp(base * (0.85 + random() * 0.3) * slow, SPAWN_MIN, SPAWN_MAX * BOSS_SPAWN_SLOW);
 }
 
 // 陨石刷新：越到后面越密，偶尔一次两块
@@ -3193,6 +3253,13 @@ module.exports = {
   WINGS: WINGS,
   WING_ORDER: WING_ORDER,
   WAVE_MS: WAVE_MS,
+  SPAWN_MIN: SPAWN_MIN,
+  SPAWN_MAX: SPAWN_MAX,
+  BOSS_SPAWN_SLOW: BOSS_SPAWN_SLOW,
+  SPECIAL_CAP_WAVE: SPECIAL_CAP_WAVE,
+  LEVEL_CAP_WAVE: LEVEL_CAP_WAVE,
+  WAVE_TABLE: WAVE_TABLE,
+  spawnGapFor: spawnGapFor,
   BOSS_EVERY_MS: BOSS_EVERY_MS,
   BOSS_WARN_MS: BOSS_WARN_MS,
   BOSS_BASE_HP: BOSS_BASE_HP,
