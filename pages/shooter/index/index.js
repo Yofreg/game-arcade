@@ -72,6 +72,11 @@ Page({
     wx.navigateTo({ url: '/pages/shooter/pick/pick?mode=' + this.data.mode });
   },
 
+  // 第十五版：火力测试页（选机型进去，场景里还能改）
+  goDps() {
+    wx.navigateTo({ url: '/pages/shooter/dps/dps' });
+  },
+
   goRank() {
     wx.navigateTo({ url: '/pages/shooter/rank/rank?mode=' + this.data.mode });
   },

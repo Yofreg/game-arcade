@@ -1,0 +1,357 @@
+@import "../../arcade/arcade.wxss";
+
+/* 第十五版 · 火力测试页：上面一条读数、中间战场、下面一排操作，整页不滚动 */
+.dps {
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  padding-left: calc(10px + env(safe-area-inset-left));
+  padding-right: calc(10px + env(safe-area-inset-right));
+  overflow: hidden;
+}
+
+.dps .topline {
+  height: 26px;
+  gap: 8px;
+}
+
+.dps-tag {
+  margin-left: auto;
+  color: #5f6b8c;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}
+
+/* ---------- 读数条 ---------- */
+
+.meters {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  margin: 6px 0 6px;
+}
+
+.meter {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid rgba(120, 170, 220, 0.16);
+  border-radius: 10px;
+  background: rgba(10, 16, 28, 0.72);
+}
+
+.meter-hero {
+  flex: 1.35;
+  border-color: rgba(125, 211, 252, 0.34);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(8, 47, 73, 0.5));
+}
+
+.m-k {
+  margin-top: 1px;
+  color: #6b7899;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}
+
+.m-v {
+  color: #eaf3ff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.m-hero {
+  color: #a5f3fc;
+  font-size: 22px;
+  letter-spacing: 0.5px;
+}
+
+.m-ult {
+  color: #fcd34d;
+}
+
+.m-unit {
+  margin-left: 1px;
+  color: #6b7899;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ---------- 战场 ---------- */
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #05070e;
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 170, 220, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.space {
+  display: block;
+}
+
+/* ---------- 控制区 ---------- */
+
+.panel {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+}
+
+.row-cards {
+  position: relative;
+  height: 42px;
+}
+
+/* 卡片滑出去的地方压一层渐隐，看得出「还能往右翻」 */
+.row-cards::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 0;
+  width: 22px;
+  height: 38px;
+  background: linear-gradient(90deg, rgba(11, 13, 24, 0), rgba(11, 13, 24, 0.92));
+  pointer-events: none;
+}
+
+.row-k {
+  flex: 0 0 28px;
+  color: #6b7899;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+.row-hint {
+  flex: 0 0 auto;
+  color: #4d5878;
+  font-size: 9px;
+}
+
+.chips {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 28px;
+  border: 1px solid rgba(120, 140, 200, 0.22);
+  border-radius: 9px;
+  background: rgba(12, 18, 34, 0.62);
+  color: #a9b4d6;
+  font-size: 11px;
+}
+
+.chip-k {
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.chip-n {
+  font-size: 11px;
+}
+
+.chip-num {
+  flex: 0 0 38px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chip-on {
+  border-color: rgba(125, 211, 252, 0.7);
+  background: rgba(56, 189, 248, 0.2);
+  box-shadow: inset 0 0 10px rgba(56, 189, 248, 0.18);
+  color: #e0f2fe;
+}
+
+/* 卡片：横向滑动，一张一个强化项 */
+.cards {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.card {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  box-sizing: border-box;
+  width: 82px;
+  height: 38px;
+  margin-right: 6px;
+  padding: 0 7px;
+  border: 1px solid rgba(120, 140, 200, 0.22);
+  border-radius: 9px;
+  background: rgba(12, 18, 34, 0.62);
+  vertical-align: top;
+}
+
+.c-n {
+  overflow: hidden;
+  color: #a9b4d6;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.c-c {
+  color: #7dd3fc;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.card-on {
+  border-color: rgba(125, 211, 252, 0.6);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.card-on .c-n {
+  color: #e0f2fe;
+}
+
+.card-full {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.card-full .c-c {
+  color: #fcd34d;
+}
+
+.card-dim {
+  opacity: 0.5;
+}
+
+/* ---------- 三个按钮 ---------- */
+
+.ops {
+  display: flex;
+  gap: 6px;
+  height: 42px;
+  margin-top: 2px;
+}
+
+.op {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.op-fire {
+  flex: 1.5;
+  background: linear-gradient(135deg, #22d3ee, #0ea5e9);
+  color: #04141c;
+}
+
+.op-ult {
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid rgba(167, 139, 250, 0.5);
+  background: rgba(167, 139, 250, 0.16);
+  color: #ddd6fe;
+}
+
+.op-t {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.op-s {
+  color: #a78bfa;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.op-ready {
+  border-color: rgba(196, 181, 253, 0.75);
+  box-shadow: 0 0 10px rgba(167, 139, 250, 0.3);
+}
+
+.op-ult.op-on .op-s {
+  color: #fde68a;
+}
+
+
+.op-mini {
+  flex: 0 0 56px;
+  border: 1px solid rgba(120, 140, 200, 0.25);
+  color: #a9b4d6;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.op-hover {
+  background: rgba(120, 140, 200, 0.16);
+}
+
+.op-fire.op-on {
+  background: linear-gradient(135deg, #a5f3fc, #38bdf8);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+}
+
+.op-ult.op-on {
+  border-color: rgba(252, 211, 77, 0.7);
+  background: rgba(251, 191, 36, 0.2);
+  color: #fde68a;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+}
+
+/* 320 窄屏：读数与卡面各收一档 */
+.dps-narrow .m-hero {
+  font-size: 19px;
+}
+
+.dps-narrow .m-v {
+  font-size: 13px;
+}
+
+.dps-narrow .card {
+  width: 74px;
+}
+
+.dps-narrow .op-mini {
+  flex: 0 0 50px;
+  font-size: 10px;
+}
+
+.dps-narrow .row-hint {
+  display: none;
+}

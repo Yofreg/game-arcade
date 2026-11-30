@@ -218,3 +218,21 @@
 .page-narrow .rule-t {
   font-size: 9px;
 }
+
+/* 第十五版：火力测试入口——和「排行榜」并排的一个虚线小钮，不抢主操作 */
+.lab-tab {
+  display: flex;
+  flex: 0 0 58px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed rgba(125, 211, 252, 0.42);
+  border-radius: 12px;
+  color: #7dd3fc;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.lab-hover {
+  background: rgba(56, 189, 248, 0.12);
+}

@@ -1,0 +1,397 @@
+// 第十五版 · 火力测试页（DPS 实验室）
+// 复用对局页的整套渲染（def.js），逻辑层直接用 shooter.js 的真实引擎：
+// 一块打不碎的陨石靶 + 满级 7/4 的火力 + 按住才开火 + 大招随时补满，
+// 用来量「各战机每秒打多少伤害、总共打了多少、其中大招占多少」。
+const Shooter = require('../../../utils/shooter.js');
+const Safe = require('../../../utils/safe.js');
+const def = require('../game/def.js');
+
+const TARGET_HP = 1e9; // 靶子血量：打到手软也打不碎
+const TARGET_PAD = 44; // 靶区上沿（世界坐标）
+const TARGET_GAP_BELOW = 54; // 最下面一块靶与飞船之间留多少
+const TARGET_OPTIONS = [1, 2, 3, 4];
+// 卡面短名：卡片只有 80px 宽，写全名会截断，这里统一压到 7 个字以内
+const SHORT_NAME = {
+  u_rate: '射速 -0.05',
+  u_shield: '护盾 +1s',
+  u_bomb: '清屏 +200',
+  a_dur: '大招 +1s',
+  a_wing: '跟踪弹 +2',
+  a_homing: '跟踪 +10',
+  b_beam: '歼星 +20',
+  b_laser: '激光 -0.5',
+  b_ultDur: '歼星 +0.5s',
+  c_dur: '大招 +1s',
+  c_guardN: '防爆 +1',
+  c_guard: '防爆 -0.25',
+  d_dur: '大招 +1s',
+  d_rain: '弹雨 +10',
+  d_shot: '散弹 -0.1',
+};
+
+// 这两张卡只影响护盾 / 清屏，对 DPS 没有意义，卡面上淡一档提醒
+const DIM_CARDS = {
+  u_shield: 1,
+  u_bomb: 1,
+};
+
+function fmtNum(n) {
+  const v = Math.round(Number(n) || 0);
+  if (v < 10000) return String(v);
+  return (v / 10000).toFixed(2) + ' 万';
+}
+
+Page(
+  Object.assign({}, def, {
+    data: {
+      capRight: 100,
+      narrow: false,
+      boardW: 0,
+      boardH: 0,
+      canvasReady: false,
+      fighter: 'A',
+      fighterName: '疾风',
+      fighters: [],
+      ultName: '超载',
+      targetCount: 1,
+      targetOpts: TARGET_OPTIONS,
+      cards: [],
+      dpsText: '0.0',
+      totalText: '0',
+      ultText: '0',
+      timeText: '0.0',
+      firing: false,
+      ultOn: false,
+      ultReady: true,
+    },
+
+    onLoad(query) {
+      const fighter = Shooter.FIGHTERS[query && query.fighter] ? query.fighter : 'A';
+      const fdef = Shooter.FIGHTERS[fighter];
+      const cap = Safe.capsule();
+
+      this.mode = 'assault';
+      this.fighter = fighter;
+      this.state = null;
+      this.canvas = null;
+      this.ctx = null;
+      this.scale = 1;
+      this.dpr = 2;
+      this.boardW = 0;
+      this.boardH = 0;
+      this.stageLeft = 0;
+      this.stageTop = 0;
+      this.stagePadTop = 0;
+      this.rafId = 0;
+      this.lastTs = 0;
+      this.holding = false;
+      this.ms = 0; // 有效输出时长（按住开火 / 大招进行中才走）
+      this.uiMs = 0;
+      this.targetCount = 1;
+      this.taken = {};
+      this.flashText = '';
+      this.flashUntil = 0;
+      this.shakeUntil = 0;
+      this.hurtUntil = 0;
+      this.shockUntil = 0;
+      this.shockX = 0;
+      this.shockY = 0;
+
+      const fighters = Shooter.FIGHTER_ORDER.map(function (key) {
+        return { key: key, name: Shooter.FIGHTERS[key].name };
+      });
+
+      this.setData({
+        capRight: cap.padRight,
+        narrow: cap.width < 350,
+        fighter: fighter,
+        fighterName: fdef.name,
+        fighters: fighters,
+        ultName: Shooter.ULT_TABLE[fighter].name,
+        cards: this.cardList(),
+      });
+    },
+
+    onReady() {
+      this.measure();
+    },
+
+    // 世界高度就按容器实际高度换算（不套对局页 280~440 的夹取），
+    // 这样画布正好铺满战场，不会被上下裁掉一截
+    layout(stageW, stageH) {
+      const scale = stageW / Shooter.WORLD_W;
+      const worldH = Math.max(200, Math.round(stageH / scale));
+      this.scale = scale;
+      this.worldH = worldH;
+      this.boardW = Math.round(stageW);
+      this.boardH = Math.round(worldH * scale);
+      this.stagePadTop = 0;
+      this.setData({ boardW: this.boardW, boardH: this.boardH }, () => {
+        this.initCanvas();
+      });
+    },
+
+    onHide() {
+      /* 测试页不暂停，切后台时 rAF 自己会停 */
+    },
+
+    goBack() {
+      wx.navigateBack({
+        fail() {
+          wx.redirectTo({ url: '/pages/shooter/index/index' });
+        },
+      });
+    },
+
+    noop() {},
+
+    // ---------- 卡面 ----------
+
+    cardList() {
+      const uni = (Shooter.REWARDS.universal || []).filter(function (r) {
+        return r.id !== 'u_dmg'; // 主机伤害 +2 没有上限，按要求不给选
+      });
+      const own = Shooter.REWARDS[this.fighter] || [];
+      const taken = this.taken || {};
+      return uni.concat(own).map(function (r) {
+        const n = taken[r.id] || 0;
+        const max = r.max || 0;
+        return {
+          id: r.id,
+          name: SHORT_NAME[r.id] || r.name,
+          n: n,
+          max: max,
+          on: n > 0,
+          full: max > 0 && n >= max,
+          dim: !!DIM_CARDS[r.id],
+        };
+      });
+    },
+
+    refreshCards() {
+      this.setData({ cards: this.cardList() });
+    },
+
+    pickCard(event) {
+      const id = event.currentTarget.dataset.id;
+      const st = this.state;
+      if (!id || !st) return;
+      const list = this.data.cards;
+      let card = null;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          card = list[i];
+          break;
+        }
+      }
+      if (!card) return;
+      if (card.max > 0 && card.n >= card.max) {
+        wx.showToast({ title: '已经到上限', icon: 'none', duration: 600 });
+        return;
+      }
+      Shooter.applyReward(st, id);
+      this.taken[id] = card.n + 1;
+      st.up.taken[id] = this.taken[id];
+      this.refreshCards();
+    },
+
+    clearCards() {
+      const st = this.state;
+      this.taken = {};
+      if (st) {
+        const up = st.up;
+        Object.keys(up).forEach(function (k) {
+          if (k === 'taken') up[k] = {};
+          else up[k] = 0;
+        });
+      }
+      this.refreshCards();
+    },
+
+    // ---------- 战机 / 靶子 ----------
+
+    pickFighter(event) {
+      const key = event.currentTarget.dataset.key;
+      if (!key || key === this.fighter || !Shooter.FIGHTERS[key]) return;
+      this.fighter = key;
+      this.taken = {};
+      this.setData({
+        fighter: key,
+        fighterName: Shooter.FIGHTERS[key].name,
+        ultName: Shooter.ULT_TABLE[key].name,
+        cards: this.cardList(),
+      });
+      if (this.canvas) this.buildScene();
+    },
+
+    pickTargets(event) {
+      const n = Number(event.currentTarget.dataset.n);
+      if (!n || n === this.targetCount) return;
+      this.targetCount = n;
+      this.setData({ targetCount: n });
+      if (!this.state) return;
+      this.spawnTargets();
+      this.clearDmg();
+    },
+
+    // ---------- 场景 ----------
+
+    resetGame() {
+      this.buildScene();
+    },
+
+    // 一个只有靶子的空场：不刷怪、不换环境、不出 BOSS、飞船不受伤
+    buildScene() {
+      const w = Shooter.WORLD_W;
+      const h = Math.max(200, this.worldH || Shooter.WORLD_H);
+      // newGame 会把世界高夹到 280 以上（对局页的最小值），测试页的战场更矮，
+      // 建完再按容器实际高度改回来，保证画布正好铺满、飞船不被切
+      const st = Shooter.newGame(this.mode, w, Math.random, Shooter.MIN_WORLD_H, this.fighter);
+      st.H = h;
+      st.holdFire = true; // 要按住「开火」才射击
+      st.firing = false;
+      st.nextWaveAt = 1e9;
+      st.nextBossAt = 1e9;
+      st.bossWarned = true;
+      st.spawnCd = 1e9;
+      st.rockCd = 1e9;
+      st.ship.mainLv = Shooter.MAX_MAIN_LV;
+      st.ship.wingLv = Shooter.MAX_WING_LV;
+      st.ship.hp = 99;
+      st.ship.maxHp = 99;
+      st.ship.invulnUntil = 1e9;
+      st.ship.x = st.W / 2;
+      st.ship.y = st.H - 46;
+      st.ultCharges = Shooter.ultMax(st);
+      st.dmgLog = { total: 0, ult: 0, gun: 0, bomb: 0 };
+      this.state = st;
+      this.ms = 0;
+      this.holding = false;
+      this.lastTs = 0;
+      this.spawnTargets();
+      this.setData({ firing: false, ultOn: false });
+      this.syncStats(true);
+    },
+
+    spawnTargets() {
+      const st = this.state;
+      if (!st) return;
+      st.enemies = st.enemies.filter(function (e) {
+        return !e.rock;
+      });
+      const n = Math.max(1, this.targetCount || 1);
+      const top = TARGET_PAD;
+      const bottom = Math.max(top + 26, st.ship.y - TARGET_GAP_BELOW);
+      const span = bottom - top;
+      const step = n > 1 ? span / (n - 1) : 0;
+      // 靶子按可用高度自适应：4 块时不至于贴在一起
+      const size = Math.max(20, Math.min(34, n > 1 ? step - 6 : 34));
+      for (let i = 0; i < n; i++) {
+        const y = n > 1 ? top + step * i : (top + bottom) / 2;
+        const rock = Shooter.spawnRock(st, 'big', st.W / 2, y);
+        rock.w = size;
+        rock.h = size;
+        rock.vy = 0;
+        rock.sway = 0;
+        rock.hp = TARGET_HP;
+        rock.maxHp = TARGET_HP;
+        rock.hitAt = 0;
+      }
+    },
+
+    // ---------- 主循环 ----------
+
+    frame(ts) {
+      if (!this.canvas) return;
+      this.rafId = this.canvas.requestAnimationFrame(this.frameBound);
+      if (!this.lastTs) this.lastTs = ts;
+      let dt = ts - this.lastTs;
+      this.lastTs = ts;
+      if (dt < 0) dt = 0;
+      if (dt > 80) dt = 80;
+
+      const st = this.state;
+      if (!st) {
+        this.draw();
+        return;
+      }
+      // 无限大招：不在冷却就补满，按钮一点就有
+      if (!Shooter.ultActive(st)) {
+        st.ultCharges = Shooter.ultMax(st);
+        st.ultKills = 0;
+      }
+      st.firing = this.holding;
+      Shooter.step(st, dt);
+      // 靶子不画血条：把上限跟着当前血量走（陨石血条只在「真被打掉」时才出现）
+      for (let i = 0; i < st.enemies.length; i++) {
+        const e = st.enemies[i];
+        if (e.rock) e.maxHp = e.hp;
+      }
+      if (this.holding || Shooter.ultActive(st)) this.ms += dt;
+
+      this.draw();
+      this.syncStats(false);
+    },
+
+    // 读数节流到约 10Hz：按「已输出的毫秒」算，不走 Date.now（真机上掉帧也不会跳字）
+    syncStats(force) {
+      if (!force && this.ms - (this.uiMs || 0) < 90) return;
+      this.uiMs = this.ms;
+      const st = this.state;
+      const log = (st && st.dmgLog) || { total: 0, ult: 0 };
+      const sec = this.ms / 1000;
+      const dps = sec > 0.3 ? log.total / sec : 0;
+      this.setData({
+        dpsText: dps >= 10000 ? (dps / 1000).toFixed(1) + 'k' : String(Math.round(dps)),
+        totalText: fmtNum(log.total),
+        ultText: fmtNum(log.ult),
+        timeText: sec.toFixed(1),
+        ultOn: !!(st && Shooter.ultActive(st)),
+        ultReady: !!(st && !Shooter.ultActive(st) && st.ultCharges > 0),
+      });
+    },
+
+    // ---------- 操作 ----------
+
+    onFireStart() {
+      this.holding = true;
+      if (this.state) this.state.firing = true;
+      this.setData({ firing: true });
+    },
+
+    onFireEnd() {
+      this.holding = false;
+      if (this.state) this.state.firing = false;
+      this.setData({ firing: false });
+    },
+
+    onUlt() {
+      const st = this.state;
+      if (!st) return;
+      if (Shooter.ultActive(st)) return;
+      st.ultCharges = 1;
+      Shooter.useUlt(st);
+      this.setData({ ultOn: true });
+    },
+
+    clearDmg() {
+      const st = this.state;
+      this.ms = 0;
+      if (st) {
+        st.dmgLog = { total: 0, ult: 0, gun: 0, bomb: 0 };
+        st.bullets.length = 0;
+        st.missiles.length = 0;
+        st.beams.length = 0;
+        st.particles.length = 0;
+      }
+      this.syncStats(true);
+    },
+
+    onShareAppMessage() {
+      return {
+        title: '星际射击 · 火力测试：看看哪架战机 DPS 最高',
+        path: '/pages/shooter/dps/dps',
+      };
+    },
+  })
+);

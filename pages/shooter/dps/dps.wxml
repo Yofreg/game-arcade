@@ -1,0 +1,93 @@
+<view class="page sc dps {{narrow ? 'dps-narrow' : ''}}">
+  <view class="topline" style="padding-right:{{capRight}}px;">
+    <view class="back" hover-class="back-hover" bindtap="goBack">← 返回</view>
+    <text class="dps-tag">满级 7/4 · 大招无限</text>
+  </view>
+
+  <view class="meters">
+    <view class="meter meter-hero">
+      <text class="m-v m-hero">{{dpsText}}</text>
+      <text class="m-k">DPS</text>
+    </view>
+    <view class="meter">
+      <text class="m-v">{{totalText}}</text>
+      <text class="m-k">总伤害</text>
+    </view>
+    <view class="meter">
+      <text class="m-v m-ult">{{ultText}}</text>
+      <text class="m-k">大招伤害</text>
+    </view>
+    <view class="meter">
+      <text class="m-v">{{timeText}}<text class="m-unit">s</text></text>
+      <text class="m-k">计时</text>
+    </view>
+  </view>
+
+  <view class="stage">
+    <canvas type="2d" id="space" class="space" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
+  </view>
+
+  <view class="panel">
+    <view class="row">
+      <text class="row-k">战机</text>
+      <view class="chips">
+        <view
+          class="chip {{fighter === item.key ? 'chip-on' : ''}}"
+          wx:for="{{fighters}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="pickFighter"
+        >
+          <text class="chip-k">{{item.key}}</text>
+          <text class="chip-n">{{item.name}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="row">
+      <text class="row-k">靶数</text>
+      <view class="chips">
+        <view
+          class="chip chip-num {{targetCount === item ? 'chip-on' : ''}}"
+          wx:for="{{targetOpts}}"
+          wx:key="*this"
+          data-n="{{item}}"
+          bindtap="pickTargets"
+        >{{item}}</view>
+      </view>
+      <text class="row-hint">多块排一列测穿透</text>
+    </view>
+
+    <view class="row row-cards">
+      <text class="row-k">强化</text>
+      <scroll-view class="cards" scroll-x enable-flex show-scrollbar="{{false}}">
+        <view
+          class="card {{item.on ? 'card-on' : ''}} {{item.full ? 'card-full' : ''}} {{item.dim ? 'card-dim' : ''}}"
+          wx:for="{{cards}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="pickCard"
+        >
+          <text class="c-n">{{item.name}}</text>
+          <text class="c-c">{{item.n}}/{{item.max}}</text>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view class="ops">
+      <view
+        class="op op-fire {{firing ? 'op-on' : ''}}"
+        bindtouchstart="onFireStart"
+        bindtouchend="onFireEnd"
+        bindtouchcancel="onFireEnd"
+        catchtouchmove="noop"
+      >{{firing ? '射击中' : '按住开火'}}</view>
+      <view class="op op-ult {{ultOn ? 'op-on' : ''}} {{ultReady && !ultOn ? 'op-ready' : ''}}" bindtap="onUlt">
+        <text class="op-t">{{ultName}}</text>
+        <text class="op-s">{{ultOn ? '释放中' : '就绪'}}</text>
+      </view>
+      <view class="op op-mini" hover-class="op-hover" bindtap="clearDmg">清伤害</view>
+      <view class="op op-mini" hover-class="op-hover" bindtap="clearCards">清卡片</view>
+    </view>
+  </view>
+</view>

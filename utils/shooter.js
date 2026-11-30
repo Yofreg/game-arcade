@@ -1397,7 +1397,7 @@ function ultBeamHit(state, events) {
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
     if (Math.abs(e.x - state.ship.x) > half + e.w / 2) continue;
-    if (damageEnemy(state, e, dmg, events, state.ship.x)) state.enemies.splice(i, 1);
+    if (damageEnemy(state, e, dmg, events, state.ship.x, 'ult')) state.enemies.splice(i, 1);
   }
 }
 
@@ -1406,7 +1406,7 @@ function ultRainHit(state, events) {
   const dmg = ULT_RAIN_DMG + (state.up.rainDmg || 0);
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
-    if (damageEnemy(state, e, dmg, events)) state.enemies.splice(i, 1);
+    if (damageEnemy(state, e, dmg, events, undefined, 'ult')) state.enemies.splice(i, 1);
   }
 }
 
@@ -1464,6 +1464,7 @@ function shoot(state) {
       guard: false,
       big: false,
       ult: ult,
+      src: ult && state.fighter === 'A' ? 'ult' : 'gun', // A 超载期间的主机弹算大招伤害
       orb: !!f.main.spread, // D 走扇弹，弹丸画成短圆弹（长条会糊成一条）
       style: f.mainStyle || 'needle', // A 光针 / B 长枪刃 / C 钝头厚弹 / D 圆弹
       color: f.mainColor,
@@ -1524,7 +1525,7 @@ function bombNow(state, events) {
   state.ebullets.length = 0;
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
-    if (damageEnemy(state, e, dmg, list)) state.enemies.splice(i, 1);
+    if (damageEnemy(state, e, dmg, list, undefined, 'bomb')) state.enemies.splice(i, 1);
   }
   list.push({ type: 'drop', kind: 'S', auto: true });
   return list;
@@ -1547,7 +1548,7 @@ function bossBlast(state, events) {
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
     if (e.boss) continue; // 刚被打掉的 BOSS 已经结算过，别再算一次
-    if (damageEnemy(state, e, dmg, list)) state.enemies.splice(i, 1);
+    if (damageEnemy(state, e, dmg, list, undefined, 'bomb')) state.enemies.splice(i, 1);
   }
   return cleared;
 }
@@ -1812,7 +1813,7 @@ function tickMissiles(state, dt, events) {
       const dead = damageEnemy(state, e, m.dmg, events, m.x);
       if (dead) state.enemies.splice(k, 1);
       // 第十版修订：超载期间的跟踪弹命中后炸开 15px
-      if (m.splash) splashHit(state, m.x, m.y, m.splash, m.dmg, e.id, 'rgba(251, 113, 133,', events);
+      if (m.splash) splashHit(state, m.x, m.y, m.splash, m.dmg, e.id, 'rgba(251, 113, 133,', events, 'gun');
       hit = true;
       break;
     }
@@ -2253,7 +2254,7 @@ function explode(state, x, y, color, count) {
 
 // 第十二版修订：圆形范围伤害（D 的大散弹 18px、A 大招期间的跟踪弹 30px）
 // 以命中点为圆心，敌机按体积给一点宽容（用短边的 40% 当机体半径）
-function splashHit(state, x, y, radius, dmg, skipId, color, events) {
+function splashHit(state, x, y, radius, dmg, skipId, color, events, src) {
   let hits = 0;
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
@@ -2263,7 +2264,7 @@ function splashHit(state, x, y, radius, dmg, skipId, color, events) {
     const dy = e.y - y;
     if (dx * dx + dy * dy > reach * reach) continue;
     hits += 1;
-    if (damageEnemy(state, e, dmg, events, x)) state.enemies.splice(i, 1);
+    if (damageEnemy(state, e, dmg, events, x, src)) state.enemies.splice(i, 1);
   }
   burst(state, x, y, radius, color);
   return hits;
@@ -2476,7 +2477,9 @@ function splitOnDeath(state, e, events) {
 // 返回 true 表示这个目标被打掉了
 // atX：这一下的落点（子弹 / 溅射 / 光柱的 x）。雪帝只有落点在弱点里才吃伤害；
 //      不传（炸弹、清屏这类全屏效果）视为覆盖到弱点。
-function damageEnemy(state, e, amount, events, atX) {
+// src：'gun' 主机/僚机普通火力、'ult' 大招、'bomb' 清屏道具；只有挂了 state.dmgLog 才记账
+// （火力测试页用；正常对局没有这个字段，等于零开销）
+function damageEnemy(state, e, amount, events, atX, src) {
   // 已经结算过的目标（同一帧里被溅射 / 清屏 / 另一发子弹打掉）不再重复算一次
   if (!e || e.hp <= 0) return false;
   // 盾机开盾期间完全免伤，只留一下火花
@@ -2501,6 +2504,12 @@ function damageEnemy(state, e, amount, events, atX) {
   let dmg = amount;
   if (e.boss && comboTierOf(state.combo) >= 3) dmg = amount * (1 + COMBO_BOSS_MUL);
   e.hp -= dmg;
+  if (state.dmgLog) {
+    state.dmgLog.total += dmg;
+    if (src === 'ult') state.dmgLog.ult += dmg;
+    else if (src === 'bomb') state.dmgLog.bomb += dmg;
+    else state.dmgLog.gun += dmg;
+  }
   e.hitAt = state.time;
   if (e.hp > 0) return false;
   if (e.rock) {
@@ -2795,7 +2804,9 @@ function step(state, dtMs) {
 
   // B 的大招期间主机与僚机合并成巨炮，普通子弹全部停掉
   const beamUlt = ultActive(state) && state.fighter === 'B';
-  if (!beamUlt) {
+  // 火力测试页：holdFire 打开后要按住「开火」才射击（正常对局没有这个字段）
+  const holding = !state.holdFire || state.firing;
+  if (!beamUlt && holding) {
     // 主机自动开火：射速看战机（A/C/D 0.25 秒，B 0.3 秒），A 的大招再 ×3
     state.fireCd -= dt;
     // 留一点容差：0.25 减若干次浮点 dt 不一定正好落到 0
@@ -3084,10 +3095,10 @@ function step(state, dtMs) {
         b.hits = nth + 1;
       }
       if (b.pierce) b.hit.push(e.id);
-      const dead = damageEnemy(state, e, dealt, events, b.x);
+      const dead = damageEnemy(state, e, dealt, events, b.x, b.src);
       if (dead) state.enemies.splice(k, 1);
       // 第十版修订：大散弹落点炸开，范围里其他敌机也吃这一发
-      if (b.splash) splashHit(state, b.x, b.y, b.splash, dealt, e.id, 'rgba(45, 212, 191,', events);
+      if (b.splash) splashHit(state, b.x, b.y, b.splash, dealt, e.id, 'rgba(45, 212, 191,', events, b.src);
       if (gone) break;
     }
     if (gone) state.bullets.splice(i, 1);

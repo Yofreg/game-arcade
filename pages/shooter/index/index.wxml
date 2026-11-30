@@ -102,6 +102,7 @@
   <view class="actions">
     <view class="start-btn" hover-class="start-hover" bindtap="startGame">开始战斗</view>
     <view class="rank-btn" hover-class="rank-hover" bindtap="goRank">排行榜</view>
+    <view class="lab-tab" hover-class="lab-hover" bindtap="goDps">火力测试</view>
   </view>
   <view class="foot">判定比机体小 1/3 · 撞机 / 中弹 / 陨石各掉 1 格血</view>
 </view>
