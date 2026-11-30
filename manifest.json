@@ -654,7 +654,7 @@
     },
     {
       "path": "pages/shooter/dps/dps.js",
-      "sha256": "401078b8948969e638e6c2a3fba385a2ccabbfa895ea70583de32abb1c26c48a"
+      "sha256": "862359f82d2d823b5edd39bfb5abf295f5de2ab35501bc2e94bff5eb3225af2b"
     },
     {
       "path": "pages/shooter/dps/dps.json",
@@ -670,7 +670,7 @@
     },
     {
       "path": "pages/shooter/game/def.js",
-      "sha256": "9ef26c23a26aaa96e9c89f0733409eb75dc1b92a218467451b672c17043bcccb"
+      "sha256": "779e3d49725d6fcfb4235219e19e59245179c8cf8f3b96a90d1fd2c2df4f4970"
     },
     {
       "path": "pages/shooter/game/game.js",

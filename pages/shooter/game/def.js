@@ -2097,17 +2097,20 @@ const pageDef = {
   },
 
   // 陨石：不规则的多边形岩块，慢慢往下飘
+  // 半径分横向 rx / 纵向 ry 两套算：对局的陨石 w === h 还是圆的，
+  // 火力测试页把 w 拉到两倍，画出来就是一块压扁的宽岩
   drawRock(ctx, e, t) {
     const hit = e.hitAt && t - e.hitAt < 0.12;
-    const r = Math.min(e.w, e.h) / 2;
+    const rx = (e.w || 2) / 2;
+    const ry = (e.h || 2) / 2;
     ctx.save();
     ctx.translate(e.x, e.y);
     ctx.rotate(e.rot || 0);
     ctx.beginPath();
     for (let i = 0; i < e.shape.length; i++) {
       const p = e.shape[i];
-      const px = Math.cos(p.a) * r * p.r * 1.18;
-      const py = Math.sin(p.a) * r * p.r * 1.18;
+      const px = Math.cos(p.a) * rx * p.r * 1.18;
+      const py = Math.sin(p.a) * ry * p.r * 1.18;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
@@ -2122,7 +2125,7 @@ const pageDef = {
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.7;
       ctx.beginPath();
-      ctx.arc(Math.cos(a) * r * 0.4, Math.sin(a) * r * 0.4, r * 0.16, 0, Math.PI * 2);
+      ctx.arc(Math.cos(a) * rx * 0.4, Math.sin(a) * ry * 0.4, Math.min(rx, ry) * 0.16, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

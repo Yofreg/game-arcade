@@ -1,6 +1,6 @@
 // 第十五版 · 火力测试页（DPS 实验室）
 // 复用对局页的整套渲染（def.js），逻辑层直接用 shooter.js 的真实引擎：
-// 一块打不碎的陨石靶 + 满级 7/4 的火力 + 按住才开火 + 大招随时补满，
+// 一块打不碎的宽陨石靶（横向两倍宽）+ 满级 7/4 的火力 + 按住才开火 + 大招随时补满，
 // 用来量「各战机每秒打多少伤害、总共打了多少、其中大招占多少」。
 const Shooter = require('../../../utils/shooter.js');
 const Safe = require('../../../utils/safe.js');
@@ -10,6 +10,12 @@ const TARGET_HP = 1e9; // 靶子血量：打到手软也打不碎
 const TARGET_PAD = 44; // 靶区上沿（世界坐标）
 const TARGET_GAP_BELOW = 54; // 最下面一块靶与飞船之间留多少
 const TARGET_OPTIONS = [1, 2, 3, 4];
+// 靶子横向放大倍数：陨石原尺寸不到 34px，散弹 / 穿透一眼看不准，
+// 横向拉成两倍（高度不变，4 块靶照样不叠）
+const TARGET_WIDE = 2;
+// A 超载 / C 铁壁 本身不放弹幕，只把「正在开火」这件事加强，
+// 所以点了大招就替玩家一直按住扳机，否则看着像没反应
+const ULT_AUTO_FIRE = { A: 1, C: 1 };
 // 卡面短名：卡片只有 80px 宽，写全名会截断，这里统一压到 7 个字以内
 const SHORT_NAME = {
   u_rate: '射速 -0.05',
@@ -286,10 +292,11 @@ Page(
       const step = n > 1 ? span / (n - 1) : 0;
       // 靶子按可用高度自适应：4 块时不至于贴在一起
       const size = Math.max(20, Math.min(34, n > 1 ? step - 6 : 34));
+      const wide = Math.max(size, Math.min(st.W - 10, size * TARGET_WIDE));
       for (let i = 0; i < n; i++) {
         const y = n > 1 ? top + step * i : (top + bottom) / 2;
         const rock = Shooter.spawnRock(st, 'big', st.W / 2, y);
-        rock.w = size;
+        rock.w = wide;
         rock.h = size;
         rock.vy = 0;
         rock.sway = 0;
@@ -320,17 +327,23 @@ Page(
         st.ultCharges = Shooter.ultMax(st);
         st.ultKills = 0;
       }
-      st.firing = this.holding;
+      st.firing = this.holding || this.ultFiring(st);
       Shooter.step(st, dt);
       // 靶子不画血条：把上限跟着当前血量走（陨石血条只在「真被打掉」时才出现）
       for (let i = 0; i < st.enemies.length; i++) {
         const e = st.enemies[i];
         if (e.rock) e.maxHp = e.hp;
       }
-      if (this.holding || Shooter.ultActive(st)) this.ms += dt;
+      if (st.firing || Shooter.ultActive(st)) this.ms += dt;
 
       this.draw();
-      this.syncStats(false);
+      // 开火 / 停火的那一帧一定要刷一次：「射击中」不能等计时攒够 90ms 才变
+      this.syncStats(!!this.data.firing !== !!st.firing);
+    },
+
+    // A / C 的大招只改射速和弹道，不给弹幕；点一下就让这段时间一直开火
+    ultFiring(st) {
+      return !!ULT_AUTO_FIRE[st.fighter] && Shooter.ultActive(st);
     },
 
     // 读数节流到约 10Hz：按「已输出的毫秒」算，不走 Date.now（真机上掉帧也不会跳字）
@@ -346,6 +359,7 @@ Page(
         totalText: fmtNum(log.total),
         ultText: fmtNum(log.ult),
         timeText: sec.toFixed(1),
+        firing: !!(st && (this.holding || this.ultFiring(st))),
         ultOn: !!(st && Shooter.ultActive(st)),
         ultReady: !!(st && !Shooter.ultActive(st) && st.ultCharges > 0),
       });
