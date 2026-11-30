@@ -91,7 +91,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">9</text>
-      <text class="rule-t">第 3 场双 BOSS；每关后换环境：陨石雨/大草原/冰与雪/干沙漠同种叠加</text>
+      <text class="rule-t">第 3 场双 BOSS；每关后换环境：陨石雨/大草原/冰与雪/干沙漠同种叠加，每种最多 4 次</text>
     </view>
     <view class="rule">
       <text class="rule-k">10</text>

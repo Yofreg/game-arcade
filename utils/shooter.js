@@ -348,6 +348,8 @@ const ENV_TABLE = {
   },
 };
 const ENV_ORDER = ['meteor', 'prairie', 'ice', 'desert'];
+// 第十四版：同一种环境一局最多出现 4 次（第 1~14 场各抽一次，所以到第 16 关时每种必是 2~4 次）
+const ENV_MAX_TIMES = 4;
 
 // 陨石雨：碎的这块裂成小一级（cluster → big → small，最小块不再裂）
 const ROCK_DOWN = { cluster: 'big', big: 'small' };
@@ -844,10 +846,12 @@ function envOf(state) {
 // 里地狱 = 之前所有环境的「类型 + 等级」总和：
 // 陨石雨 / 大草原 / 冰与雪 / 干沙漠 四种效果同时生效，每种按它在本局累计到的层数取量
 // （同一种第 n 次出现 = 基础 + (n - 1) 步，和平时换环境时的叠加口径完全一致）。
-// 注意：环境是随机换的（第 1~14 场打完各抽一次，第 15 场打完直接切里地狱），
-// 所以到第 16 关时四种各出现过几次并不固定：单种 3~5 次约占 77%、2 次 15%、1 次 4%、6 次 3.5%、
-// 7 次 0.2%，取值区间因此是 陨石 0~+600 血 / 敌机 +60~+240 血 / 掉落 -2%~-8% / 攒大招 +10~+40 架。
-// 例：4/4/4/4 → 陨石 +300、敌机 +150、掉落 -5%、大招 +25；3/4/3/4（常见的一档）→ 陨石 +200、敌机 +150、掉落 -4%、大招 +25。
+// 注意：环境随机换（不会连着重复），第 1~14 场打完各抽一次，第 15 场打完直接切里地狱；
+// 且同一种最多出现 4 次（ENV_MAX_TIMES），所以到第 16 关时每种必然出现 2~4 次
+// （14 = 4+4+4+2 或 4+4+3+3），层数 1~3 层，取值区间是
+// 陨石 +100~+300 血 / 敌机 +90~+150 血 / 掉落 -3%~-5% / 攒大招 +15~+25 架。
+// 例：4/4/4/4 不可能（只有 14 次）；4/4/4/2 → 陨石 +300、敌机 +150、掉落 -5%、大招 +15；
+//     4/4/3/3 → 陨石 +300、敌机 +150、掉落 -4%、大招 +25。
 function hellDefOf(state) {
   const stackOf = function (key) {
     return Math.max(0, envTimesOf(state, key) - 1);
@@ -946,20 +950,29 @@ function envDescOf(state) {
 }
 
 // 随机抽下一种环境：不能和当前这种重复（只有一种可选时除外）
+// 随机抽下一种环境：不会连着重复；第十四版起同一种最多 4 次，
+// 名额用光的不再进池。返回 null = 四种全到上限（第 16 关前碰不到），调用方保持当前环境。
 function pickEnv(state, random) {
   const rnd = typeof random === 'function' ? random : (state && state.rng) || Math.random;
   const cur = state && state.env;
-  const pool = ENV_ORDER.filter(function (k) {
+  const times = (state && state.envTimes) || {};
+  const left = ENV_ORDER.filter(function (k) {
+    return (times[k] || 0) < ENV_MAX_TIMES;
+  });
+  let pool = left.filter(function (k) {
     return k !== cur;
   });
-  const list = pool.length ? pool : ENV_ORDER.slice();
-  const i = clamp(Math.floor(rnd() * list.length), 0, list.length - 1);
-  return list[i];
+  // 只剩当前这一种还有名额 → 允许它连着来（否则这一场就没环境可换）
+  if (!pool.length) pool = left;
+  if (!pool.length) return null;
+  const i = clamp(Math.floor(rnd() * pool.length), 0, pool.length - 1);
+  return pool[i];
 }
 
 // 切到某种环境。大草原会顺手把已经在场的普通 / 特殊敌机也加厚，
 // 陨石雨第二次起把已经在场的陨石也一起加血
 function setEnv(state, key, events) {
+  if (!key) return;
   const base = ENV_TABLE[key] || null;
   const prev = state.env || '';
   state.env = base ? base.key : '';
@@ -2539,7 +2552,8 @@ function damageEnemy(state, e, amount, events, atX) {
       if (isFinalStage(state)) {
         if (state.env !== 'hell') setEnv(state, 'hell', events);
       } else {
-        setEnv(state, pickEnv(state, state.rng), events);
+        const nextEnv = pickEnv(state, state.rng);
+        if (nextEnv) setEnv(state, nextEnv, events);
       }
       // 击落即反馈：这一帧末尾补一次「S 级」清屏（清敌弹 + 全场伤害）
       state.bossBlastPending = true;
@@ -3169,6 +3183,7 @@ module.exports = {
   REWARD_INDEX: REWARD_INDEX,
   ENV_TABLE: ENV_TABLE,
   ENV_ORDER: ENV_ORDER,
+  ENV_MAX_TIMES: ENV_MAX_TIMES,
   ROCK_DOWN: ROCK_DOWN,
   BOMB_DMG: BOMB_DMG,
   FULL_SCORE: FULL_SCORE,

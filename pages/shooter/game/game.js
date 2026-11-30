@@ -2786,6 +2786,7 @@ Page({
             })
             .join(' · '),
         });
+        rows.push({ k: '次数上限', v: '每种环境一局最多 4 次（14 场分下来必是 2~4 次）' });
       } else if (d.envStack > 0) {
         rows.push({ k: '叠加', v: '第 ' + (d.envStack + 1) + ' 次（×' + (d.envStack + 1) + '）' });
       }
