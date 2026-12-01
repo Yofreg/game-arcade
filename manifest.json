@@ -654,7 +654,7 @@
     },
     {
       "path": "pages/shooter/dps/dps.js",
-      "sha256": "cf7d7f4666f533991f2fc65b4da8e9fb4b0c441989fb2c0ccf8290b966bb7a4e"
+      "sha256": "013c7b12b972a0ddaee89e629ee109b4cc6c3e2ef7e1e93cc916bfb52e2b6fe5"
     },
     {
       "path": "pages/shooter/dps/dps.json",
@@ -670,7 +670,7 @@
     },
     {
       "path": "pages/shooter/game/def.js",
-      "sha256": "444372cd460135bc5d211a79c8306f2b93480eb7c53d4e9a774f85198cb59a87"
+      "sha256": "afc2e0316cc42da2ab2803abc8f89fbf956599cf4e0a635b6825731aa80c08a6"
     },
     {
       "path": "pages/shooter/game/game.js",
@@ -1046,7 +1046,7 @@
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "a4ebdd7d61a918613f2769b748edab56665f69a01b9fa513f8e3fe33eb184425"
+      "sha256": "42977b063eef64c5952c13065881bb4c924bc6c39902ae91f88d6a6033e80279"
     },
     {
       "path": "utils/snake.js",

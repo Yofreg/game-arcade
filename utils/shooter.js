@@ -8,11 +8,11 @@
 //   B 冷锋 · 激光穿透：主机 0.3s/发，间隔 7px，子弹穿透敌机，但每多穿一架伤害 -2（打空为止）；
 //                      僚机 激光（2s 一轮 2/3/4/5 条，每条 50/60/70/80，相隔 11px）
 //   C 磐石 · 保护：主机 0.25s/发，间隔 8px，不再吃弹（也不会被敌弹打掉）；
-//                  僚机 防爆弹（1.75s 一轮 4 枚横向排开，间隔 17px，20/40/60/80，
-//                  吞掉一颗小型敌弹这一枚 +10 伤，自己不消失）
+//                  僚机 防爆弹（1.75s 一轮 4 枚横向排开，间隔 16px，20/40/60/80，
+//                  吞掉一颗小型敌弹这一枚 +20 伤，自己不消失）
 //   D 裂空 · 范围：主机 0.25s/发，按 SPREAD_PATTERN 摆角度；
-//                  僚机 大散弹（1.2/1.0/0.8/0.6s 一轮，左右各两颗 -4°/+4°，15/20/25/30，
-//                  落点炸开半径 15px 的圆）
+//                  僚机 大散弹（0.9/0.8/0.7/0.6s 一轮，左右各两颗 -4°/+4°，10/20/30/40，
+//                  落点炸开半径 20px 的圆）
 //
 // 主机 1~7 级、僚机 1~4 级，开局都是 1 级。1 级就有 2 条弹道，每升一级 +1 条，7 级共 8 条
 // （D 按角度表走，1 级是水平并排 9px 的两条，3/5/7 级正中两条也水平并排 9px）。
@@ -22,6 +22,8 @@
 //   BOSS 间隔 4 分钟 → 3 分半（210 秒）；同一种环境再次出现时数值按次数叠加。
 // 第十四版：BOSS 间隔 2 分半（150 秒）、共 16 关；第 16 关是 5 只 BOSS 的最终决战（血量沿用第 15 关）；
 //   H 护盾 5 秒、S 清屏 200 伤；开局送 1 个大招、每击败一只 BOSS 回 1 个、打完双 BOSS 上限 +1。
+// 第十六版平衡调整：C 防爆弹间隔 17 → 16px、吞弹 +10 → +20 伤；D 大散弹 0.9/0.8/0.7/0.6 秒
+//   一轮、10/20/30/40 伤、溅射 18 → 20px；雪帝弱点 25%~40%、每 6 秒变形一次。
 // 第十版修订（平衡性）：C 主机改为不吃弹、防爆弹吞弹 +10 伤；D 大散弹 9px 溅射；
 //   A 超载期间跟踪弹 15px 溅射；C 铁壁期间主机与僚机射速翻倍；C 专属强化「大招射速 +1 倍」
 //   换成「防爆弹 +1 枚」。
@@ -131,7 +133,7 @@ const WINGS = {
     ms: 1750, // 1.75 秒一轮
     n: 4,
     dmg: { 1: 20, 2: 40, 3: 60, 4: 80 }, // 第十版：15/30/45/60 → 20/40/60/80
-    gap: 17, // 四枚横向排开，间隔 17px（第十版从 15 拉开）
+    gap: 16, // 四枚横向排开，间隔 16px（第十六版：17 → 16）
     speed: 330,
   },
   shot: {
@@ -140,9 +142,10 @@ const WINGS = {
     short: '散',
     color: '#2dd4bf',
     soft: 'rgba(45, 212, 191, 0.22)',
-    ms: { 1: 1200, 2: 1000, 3: 800, 4: 600 },
+    ms: { 1: 900, 2: 800, 3: 700, 4: 600 }, // 第十六版：1.2/1.0/0.8/0.6 → 0.9/0.8/0.7/0.6
     n: 4, // 左右各两颗
-    dmg: { 1: 15, 2: 20, 3: 25, 4: 30 },
+    dmg: { 1: 10, 2: 20, 3: 30, 4: 40 }, // 第十六版：15/20/25/30 → 10/20/30/40
+    splash: 20, // 第十六版：落点炸开半径 18 → 20px
     deg: [-4, 4], // 每个炮口一颗 -4、一颗 +4
     sides: [-1, 1],
     offs: 11, // 炮口离机身中线的横向距离
@@ -205,7 +208,7 @@ const FIGHTERS = {
     mainColor: '#6ee7b7',
     mainSoft: 'rgba(110, 231, 183, 0.42)',
     mainLabel: '0.25s/发 · 8 条 8px',
-    wingLabel: '防爆弹 ×4 · 20-80 · 吸弹+10',
+    wingLabel: '防爆弹 ×4 · 20-80 · 吸弹+20',
     ultLabel: '铁壁 ×5 · 35 杀',
     wing: 'guard',
   },
@@ -224,7 +227,7 @@ const FIGHTERS = {
     mainColor: '#fdba74',
     mainSoft: 'rgba(253, 186, 116, 0.42)',
     mainLabel: '0.25s/发 · 8 条 · 角度铺开',
-    wingLabel: '大散弹 ×4 · 15-30 · 18px',
+    wingLabel: '大散弹 ×4 · 10-40 · 20px',
     ultLabel: '弹雨 ×4 · 35 杀',
     wing: 'shot',
   },
@@ -412,12 +415,12 @@ const BOSS_TYPES = {
     amp: 0,
     fixed: true, // 不移动
     fullWidth: true,
-    weakEvery: 5, // 每 5 秒变形一次
+    weakEvery: 6, // 第十六版：每 6 秒变形一次（原 5 秒）
     weakMs: MORPH_MS, // 变形 1 秒（免伤 + 停火）
-    weakMin: 0.3, // 弱点占整体宽度的 30% ~ 40%
+    weakMin: 0.25, // 弱点占整体宽度的 25% ~ 40%
     weakMax: 0.4,
     dropCut: SNOW_DROP_CUT,
-    desc: '铺满全屏、不移动；只有打中弱点才有伤害（弱点占 30%~40%，每 5 秒变形 1 秒）；在场时全场掉落 -5%',
+    desc: '铺满全屏、不移动；只有打中弱点才有伤害（弱点占 25%~40%，每 6 秒变形 1 秒）；在场时全场掉落 -5%',
   },
   blood: {
     key: 'blood',
@@ -872,10 +875,13 @@ function snowOnField(state) {
   return false;
 }
 
-// 雪帝的弱点：占整体宽度的 30%~40%，位置随机
+// 雪帝的弱点：占整体宽度的 25%~40%（读 BOSS_TYPES.snow 的 weakMin / weakMax），位置随机
 function rollSnowWeak(state) {
   const random = (state && state.rng) || Math.random;
-  const w = state.W * (0.3 + random() * 0.1);
+  const def = BOSS_TYPES.snow;
+  const lo = def.weakMin || 0.25;
+  const hi = Math.max(lo, def.weakMax || 0.4);
+  const w = state.W * (lo + random() * (hi - lo));
   const x0 = random() * (state.W - w);
   return { x0: x0, x1: x0 + w, w: w };
 }
@@ -1699,7 +1705,7 @@ function fireHoming(state, lv) {
   return n;
 }
 
-// 防爆弹：4 枚横向并排（间隔 17px），碰到小型敌弹直接吃掉，自己继续飞
+// 防爆弹：4 枚横向并排（间隔 16px），碰到小型敌弹直接吃掉，自己继续飞（第十六版）
 function fireGuard(state, lv) {
   const s = state.ship;
   const w = WINGS.guard;
@@ -1718,7 +1724,7 @@ function fireGuard(state, lv) {
       vy: -w.speed,
       r: 3.4,
       dmg: dmg,
-      absorb: 0, // 第十版修订：吞一颗小弹，这一枚 +10 伤
+      absorb: 0, // 第十六版：吞一颗小弹，这一枚 +20 伤
       pierce: pierce, // C 的大招期间改成穿透，不再吃弹
       eat: !pierce,
       guard: true,
@@ -1749,7 +1755,7 @@ function fireShot(state, lv) {
         vy: -Math.cos(a) * BULLET_SPEED * 0.8,
         r: 4.4,
         dmg: dmg,
-        splash: 18, // 第十二版：落点炸开半径 15 → 18px 的圆
+        splash: WINGS.shot.splash, // 第十六版：落点炸开半径 18 → 20px 的圆
         pierce: false,
         eat: false,
         guard: false,
@@ -2134,7 +2140,7 @@ function makeBoss(state, typeKey, hp, cx) {
   boss.morphKind = '';
   boss.morphReady = false;
   boss.pendingBuff = '';
-  // 雪帝：弱点 + 每 5 秒一次变形
+  // 雪帝：弱点 + 每 6 秒一次变形
   boss.weak = def.key === 'snow' ? rollSnowWeak(state) : null;
   boss.weakCd = def.weakEvery || 0;
   return boss;
@@ -2777,9 +2783,9 @@ function eatEnemyBullets(state, b, events) {
       events.push({ type: 'eat', by: 'bullet' });
       return true;
     }
-    // 第十版修订：每吞一颗小型敌弹，这一枚防爆弹伤害 +10（可累加）
+    // 第十六版：每吞一颗小型敌弹，这一枚防爆弹伤害 +20（第十版是 +10）
     b.absorb = (b.absorb || 0) + 1;
-    b.dmg = (b.dmg || 0) + 10;
+    b.dmg = (b.dmg || 0) + 20;
     events.push({ type: 'absorb', n: b.absorb, dmg: b.dmg });
   }
   return false;
@@ -2936,7 +2942,7 @@ function step(state, dtMs) {
         }
       }
 
-      // 雪帝：每 5 秒变形 1 秒，变形后刷出新弱点（变形中不重新计时）
+      // 雪帝：每 6 秒变形 1 秒，变形后刷出新弱点（变形中不重新计时）
       if (e.bossKey === 'snow' && !frozen) {
         e.weakCd -= dt;
         if (e.weakCd <= 0) {
@@ -3240,7 +3246,7 @@ function applyBossMorph(state, e, events) {
   } else if (e.morphKind === 'snow') {
     const def = bossTypeOf('snow');
     e.weak = rollSnowWeak(state);
-    e.weakCd = Math.max(0.5, (def.weakEvery || 5) - (def.weakMs || MORPH_MS) / 1000);
+    e.weakCd = Math.max(0.5, (def.weakEvery || 6) - (def.weakMs || MORPH_MS) / 1000);
     events.push({ type: 'bossMorphEnd', bossKey: 'snow', x0: e.weak.x0, x1: e.weak.x1 });
   }
   e.morphKind = '';

@@ -381,8 +381,8 @@ Page(
               { k: '单发伤害', v: String(d.wingDmg) },
               { k: '一轮', v: d.wingCount + ' 发' },
             ];
-            if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 18px' });
-            if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +10 伤' });
+            if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 ' + Shooter.WINGS.shot.splash + 'px' });
+            if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +20 伤' });
             if (d.wing === 'homing') rows.push({ k: '特技', v: '跟踪弹，超载期间溅射 30px' });
             return rows;
           })(),

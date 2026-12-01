@@ -2188,7 +2188,7 @@ const pageDef = {
   },
 
   // 雪帝：一堵铺满全屏的冰墙，不移动。只有金色「弱点」那一段吃伤害，
-  // 每 5 秒整面墙变形 1 秒（抖动 + 白光），变形后弱点换位置。
+  // 每 6 秒整面墙变形 1 秒（抖动 + 白光），变形后弱点换位置。
   drawBossSnow(ctx, e, t, hit) {
     const x = e.x;
     const y = e.y;
@@ -2821,8 +2821,8 @@ const pageDef = {
             { k: '单发伤害', v: String(d.wingDmg) },
             { k: '一轮', v: d.wingCount + ' 发' },
           ];
-          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 18px' });
-          if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +10 伤' });
+          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 ' + Shooter.WINGS.shot.splash + 'px' });
+          if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +20 伤' });
           if (d.wing === 'homing' && Shooter.ultActive(st)) rows.push({ k: '超载', v: '溅射半径 30px' });
           return rows;
         })(),
