@@ -383,9 +383,16 @@ const BOSS_FINAL_DELAY = 3000; // 上一个倒下 3 秒后下一个降临
 const CLEAR_SCORE = 10000; // 通关额外奖励
 
 // 第十三版：连击三档（逃逸清零，BOSS 击杀不计数也不清零）
-const COMBO_TIERS = [100, 200, 300];
+// 第十六版：第二 / 三档门槛抬到 250 / 500（100 不动），第二档改成「受伤只掉一个等级」
+const COMBO_TIERS = [100, 250, 500];
 const COMBO_MAIN_DMG = 2; // 100 连击：主机子弹 +2 伤
-const COMBO_BOSS_MUL = 0.1; // 300 连击：对 BOSS 伤害 +10%
+const COMBO_BOSS_MUL = 0.1; // 500 连击：对 BOSS 伤害 +10%
+const COMBO_HALF_DOWN = 0.5; // 250 连击：受伤时「只降主机」的概率，剩下 50% 只降僚机
+
+// 第十六版：难度不再只靠「格血 + 移速」，敌机 / 陨石按难度加厚，BOSS 再按难度加固定血量
+// hpMul 是相对巡航的倍数（突击 1.2 / 炼狱 1.5），bossAdd 是每场 BOSS 的额外血量
+const MODE_HP_MUL = { cruise: 1, assault: 1.2, hell: 1.5 };
+const MODE_BOSS_ADD = { cruise: 0, assault: 5000, hell: 10000 };
 
 // 雪帝：在场时所有敌方战机的掉落概率整体 -5 个百分点（10% → 5%，15% → 10%）
 const SNOW_DROP_CUT = 0.05;
@@ -470,30 +477,36 @@ const MODES = {
     meta: '敌机慢 · 弹幕稀',
     hp: 4,
     mul: 1,
+    hpMul: 1, // 第十六版：巡航是基准血量（敌机 / 陨石 ×1，BOSS 不加血）
+    bossAdd: 0,
     spawn: 1.95,
     capWave: 40, // 第十五版：出怪间隔到第 40 波才压到最低
   },
   assault: {
     key: 'assault',
     name: '突击',
-    badge: '3 格血',
-    label: '3 格血',
+    badge: '4 格血',
+    label: '4 格血',
     desc: '标准节奏，二级开始会朝你开火。',
-    meta: '标准节奏 · 会开火',
-    hp: 3,
+    meta: '敌机 +20% 血',
+    hp: 4,
     mul: 1.15,
+    hpMul: 1.2, // 第十六版：敌机 / 陨石血量 ×1.2
+    bossAdd: 5000, // 每场 BOSS 多 5000 血
     spawn: 1.55,
     capWave: 30, // 第十五版：第 30 波才压到最低
   },
   hell: {
     key: 'hell',
     name: '炼狱',
-    badge: '2 格血',
-    label: '2 格血',
-    desc: '两格血，弹幕密到没地方站。',
-    meta: '弹幕密 · 硬碰硬',
-    hp: 2,
+    badge: '3 格血',
+    label: '3 格血',
+    desc: '三格血，弹幕密到没地方站。',
+    meta: '敌机 +50% 血',
+    hp: 3,
     mul: 1.35,
+    hpMul: 1.5, // 第十六版：敌机 / 陨石血量 ×1.5
+    bossAdd: 10000, // 每场 BOSS 多 10000 血
     spawn: 1.25,
     capWave: 20, // 第十五版：第 20 波才压到最低
   },
@@ -783,10 +796,15 @@ function bossHpFor(bossKills) {
   return BOSS_BASE_HP + BOSS_HP_STEP * Math.max(0, bossKills || 0);
 }
 
+// 第十六版：同一关的 BOSS 血量随难度加固定值（巡航 +0 / 突击 +5000 / 炼狱 +10000）
+function bossHpIn(state, bossKills) {
+  return bossHpFor(bossKills) + ((state && state.bossAdd) || 0);
+}
+
 // 第 16 关（最终决战）每只 BOSS 的血量：与第 15 关同一档
-// （第 15 关出场时 bossRound 已经是 14，见 damageEnemy 里的 nextBossHp = bossHpFor(bossRound)）
-function finalBossHp() {
-  return bossHpFor(BOSS_STAGES - 2);
+// （第 15 关出场时 bossRound 已经是 14，见 damageEnemy 里的 nextBossHp = bossHpIn(state, bossRound)）
+function finalBossHp(state) {
+  return bossHpIn(state, BOSS_STAGES - 2);
 }
 
 function bossFireMs(bossKills) {
@@ -1119,6 +1137,8 @@ function newGame(mode, width, rng, height, fighter) {
     W: W,
     H: H,
     mul: m.mul,
+    hpMul: m.hpMul || 1, // 第十六版：敌机 / 陨石血量倍率（相对巡航）
+    bossAdd: m.bossAdd || 0, // 第十六版：每场 BOSS 额外血量
     spawnBase: m.spawn,
     spawnCapWave: m.capWave, // 第十五版：这一难度到第几波把出怪间隔压到最低
     rng: random,
@@ -1212,7 +1232,7 @@ function newGame(mode, width, rng, height, fighter) {
     pendingBossAt: 0, // 血鬼降临的时间点
     silence: false, // 双生的蓝沉默：场上禁放大招
     nextBossAt: BOSS_EVERY_MS / 1000,
-    nextBossHp: BOSS_BASE_HP,
+    nextBossHp: BOSS_BASE_HP + (m.bossAdd || 0),
     bossWarned: false, // 这一轮的 15 秒预警已经发过了
     over: false,
     reason: '',
@@ -1918,6 +1938,9 @@ function spawnEnemy(state, type, x) {
   const random = state.rng;
   // 大草原：普通机与特殊机多 60 血（BOSS 不算）
   const bonus = def.boss ? 0 : envHpBonus(state);
+  // 第十六版：底血先按难度加成（突击 ×1.2 / 炼狱 ×1.5），环境加血仍是固定值
+  // BOSS 不吃这个倍率 —— 它的血量由 bossHpIn() 单独给（+5000 / +10000）
+  const baseHp = def.boss ? def.hp : Math.round(def.hp * (state.hpMul || 1));
   const e = {
     id: state.nextId++,
     type: def.key,
@@ -1930,8 +1953,8 @@ function spawnEnemy(state, type, x) {
     y: -def.h / 2 - 8,
     w: def.w,
     h: def.h,
-    hp: def.hp + bonus,
-    maxHp: def.hp + bonus,
+    hp: baseHp + bonus,
+    maxHp: baseHp + bonus,
     envHp: bonus, // 已经吃到的环境加血，换环境时按差额补
     score: def.score,
     vy: def.speed * state.mul,
@@ -1974,7 +1997,10 @@ function spawnRock(state, kind, atX, atY) {
     shape.push({ a: a, r: rr });
   }
   // 陨石雨第二次起：所有陨石 +100 血 / 层
-  const rockHp = def.hp + envRockHpBonus(state);
+  // 第十六版：底血先按难度加成（突击 ×1.2 / 炼狱 ×1.5），环境加血仍是固定值
+  const rockBase = Math.round(def.hp * (state.hpMul || 1));
+  const envRock = envRockHpBonus(state);
+  const rockHp = rockBase + envRock;
   const e = {
     id: state.nextId++,
     type: 'rock',
@@ -1989,7 +2015,7 @@ function spawnRock(state, kind, atX, atY) {
     h: def.h,
     hp: rockHp,
     maxHp: rockHp,
-    envRockHp: rockHp - def.hp, // 这块石头吃到的环境加血
+    envRockHp: rockHp - rockBase, // 这块石头吃到的环境加血
     score: def.score,
     vy: def.vy * Math.min(1.35, state.mul),
     sway: 0,
@@ -2127,7 +2153,7 @@ function spawnBoss(state, events, typeKey, opts) {
       events.push({ type: 'finalBegin', queue: state.stageQueue.slice(), count: BOSS_FINAL_COUNT });
     }
     key = state.stageQueue[0];
-    hp = finalBossHp();
+    hp = finalBossHp(state);
     state.bossDouble = false;
     state.bossType = key;
     state.lastBossType = key;
@@ -2603,7 +2629,7 @@ function damageEnemy(state, e, amount, events, atX, src) {
       state.bossDouble = false;
       state.bossId = 0;
       state.bossType = '';
-      state.nextBossHp = bossHpFor(state.bossRound);
+      state.nextBossHp = bossHpIn(state, state.bossRound);
       state.nextBossAt = state.time + BOSS_EVERY_MS / 1000;
       state.bossWarned = false; // 下一场的 15 秒预警重新计时
       // 第十四版：血鬼倒下 = 一场双 BOSS 打完 —— 上限 +1，再补一个大招，并必掉一个 X
@@ -2628,16 +2654,21 @@ function damageEnemy(state, e, amount, events, atX, src) {
       state.bossBlastPending = true;
       // 打完一场弹一次强化三选一，主循环会停住等选择
       // 第十版：每第 3 场（第 3、6、9… 场）可以连选 2 张
-      if (isFinalStage(state)) {
-        // 第十四版：最终决战不给强化，直接进决战（5 个 BOSS 连战）
-        state.rewardPending = null;
-        state.rewardPicks = 0;
-        state.pendingBossKey = '';
-        state.pendingBossAt = 0;
-      } else {
-        state.rewardPending = rollRewards(state);
-        state.rewardPicks = state.bossRound % 3 === 0 ? 2 : 1;
-        events.push({ type: 'reward', options: state.rewardPending, picks: state.rewardPicks });
+      // 第十六版修复：第 15 关打完也要给（以前为了「决战连战」整段跳过，进决战时一张牌都没有）；
+      // 决战里那 5 只仍然不给。牌池抽空（全选满上限）时不弹窗，免得卡住不往下走。
+      state.pendingBossKey = '';
+      state.pendingBossAt = 0;
+      {
+        const picks = rollRewards(state);
+        if (picks.length) {
+          state.rewardPending = picks;
+          state.rewardPicks = state.bossRound % 3 === 0 ? 2 : 1;
+          events.push({ type: 'reward', options: picks, picks: state.rewardPicks });
+        } else {
+          state.rewardPending = null;
+          state.rewardPicks = 0;
+          events.push({ type: 'rewardEmpty' });
+        }
       }
     }
     syncSilence(state);
@@ -2681,16 +2712,25 @@ function applyDrop(state, kind, events) {
 }
 
 // 受伤：掉一格血 + 主机、僚机各降一级 + 2.5 秒护盾
-// 200 连击的增益：这次受伤不降级（血照掉）
+// 250 连击的增益（第十六版）：这一下只降一个等级 —— 50% 只降主机、50% 只降僚机（血照掉）
 function hurt(state, events) {
   const s = state.ship;
   const shieldMs = AUTO_SHIELD_MS + (state.up.shieldMs || 0);
   s.hp -= 1;
   s.invulnUntil = state.time + shieldMs / 1000;
-  const keepLv = comboTierOf(state.combo) >= 2;
+  const armor = comboTierOf(state.combo) >= 2;
   const mainBefore = s.mainLv;
   const wingBefore = s.wingLv;
-  if (!keepLv) {
+  let onlyDown = ''; // 'main' / 'wing'：这一下只降了哪一个
+  if (armor) {
+    const random = state.rng || Math.random;
+    onlyDown = random() < COMBO_HALF_DOWN ? 'main' : 'wing';
+    if (onlyDown === 'main') {
+      if (s.mainLv > 1) s.mainLv -= 1;
+    } else if (s.wingLv > 1) {
+      s.wingLv -= 1;
+    }
+  } else {
     if (s.mainLv > 1) s.mainLv -= 1;
     if (s.wingLv > 1) s.wingLv -= 1;
   }
@@ -2701,7 +2741,8 @@ function hurt(state, events) {
     wingLv: s.wingLv,
     downMain: mainBefore > s.mainLv,
     downWing: wingBefore > s.wingLv,
-    keepLv: keepLv,
+    keepLv: armor, // 250 连击起：这一下只掉一个等级
+    onlyDown: onlyDown, // 'main' / 'wing' / ''（没护体时两个都降）
     shield: shieldMs,
   });
   explode(state, s.x, s.y, 'rgba(248,113,113,', 14);
@@ -2785,7 +2826,7 @@ function step(state, dtMs) {
         events.push({
           type: 'bossWarn',
           inMs: BOSS_WARN_MS,
-          hp: finalBossHp(),
+          hp: finalBossHp(state),
           bossKey: '',
           name: '最终决战',
           double: false,
@@ -3293,6 +3334,7 @@ module.exports = {
   fighterOf: fighterOf,
   wingDef: wingDef,
   bossHpFor: bossHpFor,
+  bossHpIn: bossHpIn,
   bossFireMs: bossFireMs,
   envOf: envOf,
   envHpBonus: envHpBonus,
@@ -3372,6 +3414,7 @@ module.exports = {
   COMBO_TIERS: COMBO_TIERS,
   COMBO_MAIN_DMG: COMBO_MAIN_DMG,
   COMBO_BOSS_MUL: COMBO_BOSS_MUL,
+  COMBO_HALF_DOWN: COMBO_HALF_DOWN,
   SNOW_DROP_CUT: SNOW_DROP_CUT,
   MORPH_MS: MORPH_MS,
   comboTierOf: comboTierOf,

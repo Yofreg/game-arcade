@@ -24,7 +24,7 @@
         <text class="m-k">分数</text>
         <text class="m-v">{{score}}</text>
       </view>
-      <!-- 连击：击落 +1，敌机逃逸清零；100 / 200 / 300 三档各带一个增益 -->
+      <!-- 连击：击落 +1，敌机逃逸清零；100 / 250 / 500 三档各带一个增益 -->
       <view class="metric metric-combo">
         <text class="m-k">连击</text>
         <text class="m-v m-combo m-combo-{{comboTier}}">{{combo}}</text>

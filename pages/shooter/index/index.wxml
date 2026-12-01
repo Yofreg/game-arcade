@@ -75,11 +75,11 @@
     </view>
     <view class="rule">
       <text class="rule-k">5</text>
-      <text class="rule-t">受伤掉 1 格血、主机僚机各降 1 级 + 2.5 秒盾</text>
+      <text class="rule-t">受伤掉 1 格血 + 2.5 秒盾；主机僚机各降 1 级，250 连击降 1 个</text>
     </view>
     <view class="rule">
       <text class="rule-k">6</text>
-      <text class="rule-t">击落攒大招与连击（100/200/300 加成）；BOSS 后强化三选一，每 3 场 2 张</text>
+      <text class="rule-t">攒大招与连击（100/250/500 加成）；BOSS 后强化三选一，每 3 场 2 张</text>
     </view>
     <view class="rule">
       <text class="rule-k">7</text>
@@ -87,7 +87,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
-      <text class="rule-t">每 2 分半 BOSS：雪帝/双生/陨神/爆裂，12000 血起、每场 +3000</text>
+      <text class="rule-t">每 2 分半 BOSS：雪帝/双生/陨神/爆裂，12000 血起、每场 +3000，突击 +5000、炼狱 +10000</text>
     </view>
     <view class="rule">
       <text class="rule-k">9</text>

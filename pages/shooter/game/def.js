@@ -146,7 +146,7 @@ const pageDef = {
     capRight: 100,
     narrow: false,
     modeName: '突击',
-    modeBadge: '3 格血',
+    modeBadge: '4 格血',
     boardW: 0,
     boardH: 0,
     canvasReady: false,
@@ -510,9 +510,10 @@ const pageDef = {
           const bits = [];
           if (ev.downMain) bits.push('主机 Lv' + ev.mainLv);
           if (ev.downWing) bits.push('僚机 Lv' + ev.wingLv);
-          this.flash('受伤 · ' + bits.join(' / ') + ' · ' + ev.shield / 1000 + ' 秒盾');
+          const guard = ev.keepLv ? '250 连击护体 · 只掉 1 级 · ' : '';
+          this.flash('受伤 · ' + guard + bits.join(' / ') + ' · ' + ev.shield / 1000 + ' 秒盾', 1800);
         } else if (ev.keepLv) {
-          this.flash('受伤 · 200 连击护体 · 主机/僚机不降级', 1800);
+          this.flash('受伤 · 250 连击护体 · 只掉 1 级（已在最低级）', 1800);
         }
       } else if (ev.type === 'wave') {
         this.setData({ wave: ev.wave });
@@ -559,7 +560,7 @@ const pageDef = {
       } else if (ev.type === 'comboTier') {
         let tip = '连击 ' + ev.n + ' · ';
         if (ev.tier === 1) tip += '主机伤害 +2';
-        else if (ev.tier === 2) tip += '受伤不降级';
+        else if (ev.tier === 2) tip += '受伤只掉 1 级（主机 / 僚机各半）';
         else tip += '对 BOSS 伤害 +10%';
         this.flash(tip, 2000);
       } else if (ev.type === 'comboReset') {
@@ -624,6 +625,8 @@ const pageDef = {
         const picks = ev.picks || 1;
         this.setData({ rewardOpen: true, rewards: list, rewardPicks: picks, rewardNeed: picks });
         if (picks > 1) this.flash('母舰击落 · 可连选 ' + picks + ' 张强化', 1800);
+      } else if (ev.type === 'rewardEmpty') {
+        this.flash('强化都选满了 · 不再弹出', 1800);
       } else if (ev.type === 'escape') {
         // 敌机逃走：扣掉对应的击落分（分数不会掉到 0 以下）
         escN += 1;
@@ -2765,7 +2768,7 @@ const pageDef = {
       const rows = [{ k: '进度', v: d.cleared ? '已通关' : '第 ' + d.stage + ' / ' + d.stageMax + ' 关' }];
       if (d.finalStage) {
         const left = (st.stageQueue || []).length;
-        rows.push({ k: '决战', v: '5 个 BOSS 连战 · 每个 ' + Shooter.finalBossHp() + ' 血（同第 15 关）' });
+        rows.push({ k: '决战', v: '5 个 BOSS 连战 · 每个 ' + Shooter.finalBossHp(st) + ' 血（同第 15 关）' });
         rows.push({ k: '剩余', v: left ? left + ' 个' : '已清空' });
         rows.push({ k: '环境', v: '里地狱 · 四环境同时生效' });
       } else {
@@ -2842,9 +2845,9 @@ const pageDef = {
         title: '连击 · 当前 ' + d.combo,
         rows: [
           { k: '最高', v: String(d.maxCombo) },
-          { k: '100', v: (on1 ? '已生效 · ' : '') + '主机子弹 +2 伤' },
-          { k: '200', v: (on2 ? '已生效 · ' : '') + '受伤不降级' },
-          { k: '300', v: (on3 ? '已生效 · ' : '') + '对 BOSS +10%' },
+          { k: String(Shooter.COMBO_TIERS[0]), v: (on1 ? '已生效 · ' : '') + '主机子弹 +2 伤' },
+          { k: String(Shooter.COMBO_TIERS[1]), v: (on2 ? '已生效 · ' : '') + '受伤只掉 1 级（主机 / 僚机各半）' },
+          { k: String(Shooter.COMBO_TIERS[2]), v: (on3 ? '已生效 · ' : '') + '对 BOSS +10%' },
           { k: '清零', v: '敌机逃逸时（BOSS 不算）' },
         ],
       });

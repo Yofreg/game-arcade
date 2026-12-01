@@ -31,7 +31,7 @@ Page({
     tabs: [],
     tab: 'assault',
     tabName: '突击',
-    tabLabel: '3 格血',
+    tabLabel: '4 格血',
     rows: [],
     count: 0,
     top: '',

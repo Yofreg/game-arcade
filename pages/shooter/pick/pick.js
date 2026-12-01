@@ -25,7 +25,7 @@ Page({
     pickRole: '快速爆发',
     mode: 'assault',
     modeName: '突击',
-    modeBadge: '3 格血',
+    modeBadge: '4 格血',
     capRight: 100,
     narrow: false,
   },
