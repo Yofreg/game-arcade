@@ -28,7 +28,7 @@
 //   B/C/D 开大瞬间全屏清弹；D 弹雨 0.1s/20 → 30 伤；B 强化「歼星 +30 伤 / +1 秒」，
 //   D 强化「散弹 -0.1s」上限 2、「弹雨 +10 伤」上限 3；突击 / 炼狱攒大招各多 5 / 10 架；
 //   新增 1000 连击（各机专属）：A 跟踪弹常驻 30px（开大 40px）溅射、B 巨炮 1/3 屏宽、
-//   C 每发间隔 -0.05 秒、D 大散弹 3 连爆炸。
+//   C 基础间隔 -0.05 秒（开大在这基础上翻倍）、D 大散弹 3 连爆炸。
 // 第十版修订（平衡性）：C 主机改为不吃弹、防爆弹吞弹 +10 伤；D 大散弹 9px 溅射；
 //   A 超载期间跟踪弹 15px 溅射；C 铁壁期间主机与僚机射速翻倍；C 专属强化「大招射速 +1 倍」
 //   换成「防爆弹 +1 枚」。
@@ -1378,18 +1378,19 @@ function ultProgress(state) {
 }
 
 // A 的大招：主机、僚机射速都翻 3 倍；C 的大招：射速翻 1 倍
-// 第十七版：C 在 1000 连击时每发间隔再 -0.05 秒（大招期间也一样，按「实际间隔」减）
+// 第十七版：C 在 1000 连击时「基础间隔」-0.05 秒，这个减法是算完强化后的底子；
+//   开大招时是在这个最终底子上翻倍（先减 50ms，再 ÷2），不是「翻倍后再减」
 function mainRateNow(state) {
   const up = (state && state.up) || { mainRate: 0 };
   let base = mainRateOf(state) - (up.mainRate || 0);
+  if (state && state.fighter === 'C' && comboTierOf(state.combo) >= 4) base -= COMBO_C_RATE_CUT;
   if (base < MAIN_RATE_MIN) base = MAIN_RATE_MIN;
-  const cut = state && state.fighter === 'C' && comboTierOf(state.combo) >= 4 ? COMBO_C_RATE_CUT : 0;
   if (ultActive(state)) {
     if (state.fighter === 'A') return base / 3;
-    // 第十版修订：铁壁期间射速直接翻倍，不再是靠强化卡叠
-    if (state.fighter === 'C') return Math.max(MAIN_RATE_MIN, base / 2 - cut);
+    // 第十版修订：铁壁期间射速直接翻倍（在含连击的最终基础上翻倍）
+    if (state.fighter === 'C') return base / 2;
   }
-  return Math.max(MAIN_RATE_MIN, base - cut);
+  return base;
 }
 
 // C 的大招期间：主机与僚机改成穿透，也不再吃弹
@@ -1809,7 +1810,7 @@ function fireShot(state, lv) {
   return n;
 }
 
-// 僚机这一轮的间隔：强化卡会缩短，A 的大招再除以 3
+// 僚机这一轮的间隔：强化卡只减「基础间隔」，压一次下限后，大招再拿最终基础间隔做乘法
 function wingMsNow(state) {
   const s = state.ship;
   let ms = wingInterval(s.wing, s.wingLv || 1);

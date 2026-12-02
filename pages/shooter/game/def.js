@@ -485,7 +485,7 @@ const pageDef = {
     const key = (this.state && this.state.fighter) || 'A';
     if (key === 'A') return '跟踪弹常驻 ' + Shooter.COMBO_A_SPLASH + 'px 溅射（开大 ' + Shooter.COMBO_A_SPLASH_ULT + 'px）';
     if (key === 'B') return '歼星巨炮扩到 1/3 屏宽';
-    if (key === 'C') return '主机每发间隔 -' + Shooter.COMBO_C_RATE_CUT / 1000 + ' 秒';
+    if (key === 'C') return '主机基础间隔 -' + Shooter.COMBO_C_RATE_CUT / 1000 + ' 秒（开大再翻倍）';
     return '大散弹变成 ' + Shooter.COMBO_D_CHAIN + ' 连爆炸';
   },
 
