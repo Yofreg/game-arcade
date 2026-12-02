@@ -28,7 +28,7 @@
 //   B/C/D 开大瞬间全屏清弹；D 弹雨 0.1s/20 → 30 伤；B 强化「歼星 +30 伤 / +1 秒」，
 //   D 强化「散弹 -0.1s」上限 2、「弹雨 +10 伤」上限 3；突击 / 炼狱攒大招各多 5 / 10 架；
 //   新增 1000 连击（各机专属）：A 跟踪弹常驻 30px（开大 40px）溅射、B 巨炮 1/3 屏宽、
-//   C 基础间隔 -0.05 秒（开大在这基础上翻倍）、D 大散弹 3 连爆炸。
+//   C 基础间隔 -0.05 秒（开大在这基础上翻倍）、D 大散弹 3 连爆炸（后两圈 50% 伤害）。
 // 第十版修订（平衡性）：C 主机改为不吃弹、防爆弹吞弹 +10 伤；D 大散弹 9px 溅射；
 //   A 超载期间跟踪弹 15px 溅射；C 铁壁期间主机与僚机射速翻倍；C 专属强化「大招射速 +1 倍」
 //   换成「防爆弹 +1 枚」。
@@ -405,7 +405,9 @@ const HOMING_ULT_SPLASH = 30; // A：超载期间跟踪弹炸 30px（第十二�
 const COMBO_A_SPLASH = 30; // A：跟踪弹不开大也炸 30px
 const COMBO_A_SPLASH_ULT = 40; // A：开大期间扩到 40px
 const COMBO_C_RATE_CUT = 50; // C：每发间隔 -0.05 秒
-const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（圆心落在上一圈边上，各算一次伤害）
+const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（后两圈圆心压在上一圈边上）
+const COMBO_D_GAP = 1; // 爆炸圈圆心距 = 半径 → 圆心压在上一圈边上（互相咬合）
+const COMBO_D_RING_MUL = 0.5; // 后续两圈只造成 50% 伤害（直击圈仍是满额）
 
 // 第十六版：难度不再只靠「格血 + 移速」，敌机 / 陨石按难度加厚，BOSS 再按难度加固定血量
 // hpMul 是相对巡航的倍数（突击 1.2 / 炼狱 1.5），bossAdd 是每场 BOSS 的额外血量
@@ -1776,7 +1778,7 @@ function fireGuard(state, lv) {
 }
 
 // 大散弹：左右两个炮口各两颗，每口 -4 度、+4 度
-// 第十七版：1000 连击时变成 3 连爆炸（落点之后再接两个圆，圆心压在上一圈边上，各算一次伤害）
+// 第十七版：1000 连击时变成 3 连爆炸（落点之后再接两个圆，圆心压在上一圈边上，后两圈 50% 伤害）
 function fireShot(state, lv) {
   const s = state.ship;
   const w = WINGS.shot;
@@ -1796,7 +1798,7 @@ function fireShot(state, lv) {
         r: 4.4,
         dmg: dmg,
         splash: WINGS.shot.splash, // 第十六版：落点炸开半径 18 → 20px 的圆
-        chain: chain, // 第十七版：3 连爆炸（1 = 只炸一下）
+        chain: chain, // 第十七版：连爆炸（1 = 只炸一下，3 = 三圈咬合，后两圈半伤）
         pierce: false,
         eat: false,
         guard: false,
@@ -2349,18 +2351,22 @@ function splashHit(state, x, y, radius, dmg, skipId, color, events, src) {
 }
 
 // 第十七版：D 大散弹的 3 连爆炸。沿弹道方向再补（chain-1）个圆，
-// 后一个圆的圆心落在前一个圆的边上（圆心距 = 半径，圈与圈互相咬合），
-// 每圈单独结算一次伤害 —— 重叠区里的敌机会被连着打，输出比「外切」更高。
+// 后一个圆的圆心落在前一个圆的边上（圆心距 = 半径，圈与圈互相咬合）。
+// 第一圈（落点圈）满额伤害、且跳过刚被直击的那一架；
+// 后续两圈只造成 50% 伤害，但不再跳过直击目标 ——
+// 于是「一整发全中」的目标最多吃 100% + 50% + 50% = 2 倍，正好是上限。
 function splashChain(state, b, dealt, skipId, events) {
   const r = b.splash;
+  const gap = r * COMBO_D_GAP;
   splashHit(state, b.x, b.y, r, dealt, skipId, 'rgba(45, 212, 191,', events, b.src);
   const n = Math.max(1, b.chain || 1);
   if (n < 2) return;
   const sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1;
   const ux = b.vx / sp;
   const uy = b.vy / sp;
+  const ringDealt = dealt * COMBO_D_RING_MUL;
   for (let c = 1; c < n; c++) {
-    splashHit(state, b.x + ux * r * c, b.y + uy * r * c, r, dealt, 0, 'rgba(45, 212, 191,', events, b.src);
+    splashHit(state, b.x + ux * gap * c, b.y + uy * gap * c, r, ringDealt, 0, 'rgba(45, 212, 191,', events, b.src);
   }
 }
 
@@ -3206,7 +3212,7 @@ function step(state, dtMs) {
       const dead = damageEnemy(state, e, dealt, events, b.x, b.src);
       if (dead) state.enemies.splice(k, 1);
       // 第十版修订：大散弹落点炸开，范围里其他敌机也吃这一发
-      // 第十七版：1000 连击时走 3 连爆炸（沿弹道再补两圈）
+      // 第十七版：1000 连击时走 3 连爆炸（沿弹道再补两圈，后两圈半伤）
       if (b.splash) splashChain(state, b, dealt, e.id, events);
       if (gone) break;
     }
@@ -3487,6 +3493,8 @@ module.exports = {
   COMBO_A_SPLASH_ULT: COMBO_A_SPLASH_ULT,
   COMBO_C_RATE_CUT: COMBO_C_RATE_CUT,
   COMBO_D_CHAIN: COMBO_D_CHAIN,
+  COMBO_D_GAP: COMBO_D_GAP,
+  COMBO_D_RING_MUL: COMBO_D_RING_MUL,
   HOMING_ULT_SPLASH: HOMING_ULT_SPLASH,
   beamHalfW: beamHalfW,
   ULT_BEAM_DMG: ULT_BEAM_DMG,
