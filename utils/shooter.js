@@ -405,7 +405,7 @@ const HOMING_ULT_SPLASH = 30; // A：超载期间跟踪弹炸 30px（第十二�
 const COMBO_A_SPLASH = 30; // A：跟踪弹不开大也炸 30px
 const COMBO_A_SPLASH_ULT = 40; // A：开大期间扩到 40px
 const COMBO_C_RATE_CUT = 50; // C：每发间隔 -0.05 秒
-const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（外切，各算一次伤害）
+const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（圆心落在上一圈边上，各算一次伤害）
 
 // 第十六版：难度不再只靠「格血 + 移速」，敌机 / 陨石按难度加厚，BOSS 再按难度加固定血量
 // hpMul 是相对巡航的倍数（突击 1.2 / 炼狱 1.5），bossAdd 是每场 BOSS 的额外血量
@@ -1776,7 +1776,7 @@ function fireGuard(state, lv) {
 }
 
 // 大散弹：左右两个炮口各两颗，每口 -4 度、+4 度
-// 第十七版：1000 连击时变成 3 连爆炸（落点之后再接两个外切爆炸圈，各算一次伤害）
+// 第十七版：1000 连击时变成 3 连爆炸（落点之后再接两个圆，圆心压在上一圈边上，各算一次伤害）
 function fireShot(state, lv) {
   const s = state.ship;
   const w = WINGS.shot;
@@ -2348,8 +2348,9 @@ function splashHit(state, x, y, radius, dmg, skipId, color, events, src) {
   return hits;
 }
 
-// 第十七版：D 大散弹的 3 连爆炸。沿弹道方向再补（chain-1）个外切圆，
-// 圆心距 = 2 × 半径，每圈单独结算一次伤害，看起来是三个连在一起的爆炸圈。
+// 第十七版：D 大散弹的 3 连爆炸。沿弹道方向再补（chain-1）个圆，
+// 后一个圆的圆心落在前一个圆的边上（圆心距 = 半径，圈与圈互相咬合），
+// 每圈单独结算一次伤害 —— 重叠区里的敌机会被连着打，输出比「外切」更高。
 function splashChain(state, b, dealt, skipId, events) {
   const r = b.splash;
   splashHit(state, b.x, b.y, r, dealt, skipId, 'rgba(45, 212, 191,', events, b.src);
@@ -2359,7 +2360,7 @@ function splashChain(state, b, dealt, skipId, events) {
   const ux = b.vx / sp;
   const uy = b.vy / sp;
   for (let c = 1; c < n; c++) {
-    splashHit(state, b.x + ux * r * 2 * c, b.y + uy * r * 2 * c, r, dealt, 0, 'rgba(45, 212, 191,', events, b.src);
+    splashHit(state, b.x + ux * r * c, b.y + uy * r * c, r, dealt, 0, 'rgba(45, 212, 191,', events, b.src);
   }
 }
 
