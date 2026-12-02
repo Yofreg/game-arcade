@@ -59,7 +59,7 @@
   <view class="rules">
     <view class="rule">
       <text class="rule-k">1</text>
-      <text class="rule-t">全屏拖动自动开火；A 单发 12、其余 10，仅 B 0.3s</text>
+      <text class="rule-t">全屏拖动自动开火；A 单发 12、其余 10，B/C 0.3s</text>
     </view>
     <view class="rule">
       <text class="rule-k">2</text>
@@ -79,7 +79,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">6</text>
-      <text class="rule-t">攒大招与连击（100/250/500 加成）；BOSS 后强化三选一，每 3 场 2 张</text>
+      <text class="rule-t">攒大招与连击（100/250/500/1000 加成）；BOSS 后强化三选一，每 3 场 2 张</text>
     </view>
     <view class="rule">
       <text class="rule-k">7</text>

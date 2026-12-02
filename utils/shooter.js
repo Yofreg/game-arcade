@@ -7,7 +7,7 @@
 //   A 疾风 · 快速爆发：主机 0.25s/发、单发 12（其余 10），弹道间隔 6px；僚机 跟踪弹（1.5s 一轮 2/4/6/8 枚，每枚 40，左右两侧各出一半）
 //   B 冷锋 · 激光穿透：主机 0.3s/发，间隔 7px，子弹穿透敌机，但每多穿一架伤害 -2（打空为止）；
 //                      僚机 激光（2s 一轮 2/3/4/5 条，每条 50/60/70/80，相隔 11px）
-//   C 磐石 · 保护：主机 0.25s/发，间隔 8px，不再吃弹（也不会被敌弹打掉）；
+//   C 磐石 · 保护：主机 0.3s/发（第十七版），间隔 8px，不再吃弹（也不会被敌弹打掉）；
 //                  僚机 防爆弹（1.75s 一轮 4 枚横向排开，间隔 16px，20/40/60/80，
 //                  吞掉一颗小型敌弹这一枚 +20 伤，自己不消失）
 //   D 裂空 · 范围：主机 0.25s/发，按 SPREAD_PATTERN 摆角度；
@@ -24,6 +24,11 @@
 //   H 护盾 5 秒、S 清屏 200 伤；开局送 1 个大招、每击败一只 BOSS 回 1 个、打完双 BOSS 上限 +1。
 // 第十六版平衡调整：C 防爆弹间隔 17 → 16px、吞弹 +10 → +20 伤；D 大散弹 0.9/0.8/0.7/0.6 秒
 //   一轮、10/20/30/40 伤、溅射 18 → 20px；雪帝弱点 25%~40%、每 6 秒变形一次。
+// 第十七版：C 主机射速 0.25 → 0.3 秒；B 歼星 0.1s/80 → 90 伤、判定 1/3 → 1/4 屏宽，
+//   B/C/D 开大瞬间全屏清弹；D 弹雨 0.1s/20 → 30 伤；B 强化「歼星 +30 伤 / +1 秒」，
+//   D 强化「散弹 -0.1s」上限 2、「弹雨 +10 伤」上限 3；突击 / 炼狱攒大招各多 5 / 10 架；
+//   新增 1000 连击（各机专属）：A 跟踪弹常驻 30px（开大 40px）溅射、B 巨炮 1/3 屏宽、
+//   C 每发间隔 -0.05 秒、D 大散弹 3 连爆炸。
 // 第十版修订（平衡性）：C 主机改为不吃弹、防爆弹吞弹 +10 伤；D 大散弹 9px 溅射；
 //   A 超载期间跟踪弹 15px 溅射；C 铁壁期间主机与僚机射速翻倍；C 专属强化「大招射速 +1 倍」
 //   换成「防爆弹 +1 枚」。
@@ -91,8 +96,12 @@ const HIT_RATIO = 2 / 3; // 受击判定框：宽高都缩到机体的 2/3，擦
 const MAIN_RATE_MIN = 120; // 强化把主机射速越压越快，但别压到 0
 const ULT_TICK = 0.1; // 大招持续伤害每 0.1 秒结算一次
 const PIERCE_FALLOFF = 2; // 第十一版：穿透主机子弹每多穿一架，伤害 -2（打空为止）
-const ULT_BEAM_DMG = 80; // B 歼星巨炮每 0.1 秒 80 伤
-const ULT_RAIN_DMG = 20; // D 弹雨每 0.1 秒 20 伤
+const ULT_BEAM_DMG = 90; // 第十七版：B 歼星巨炮每 0.1 秒 90 伤（原 80）
+const ULT_RAIN_DMG = 30; // 第十七版：D 弹雨每 0.1 秒 30 伤（原 20）
+// 歼星判定宽度：第十七版从 1/3 屏改成 1/4（半宽 = W/8）；
+// 1000 连击再扩回 1/3（半宽 = W/6）
+const ULT_BEAM_HALF_DIV = 8;
+const ULT_BEAM_HALF_DIV_COMBO = 6;
 const BOMB_DMG = 200; // 第十四版：S 清屏初始 200 伤（原 100）
 const FULL_SCORE = 100; // 火力道具满了还吃到，折 100 分
 
@@ -203,11 +212,11 @@ const FIGHTERS = {
     accent: '#d1fae5',
     span: 22,
     shape: 'shield',
-    main: { rate: 250, gap: 8, pierce: false, eat: false, spread: false }, // 第十版修订：主机不再吃弹
+    main: { rate: 300, gap: 8, pierce: false, eat: false, spread: false }, // 第十七版：0.25 → 0.3s/发
     mainStyle: 'slab', // 钝头厚弹：短、宽、有护圈
     mainColor: '#6ee7b7',
     mainSoft: 'rgba(110, 231, 183, 0.42)',
-    mainLabel: '0.25s/发 · 8 条 8px',
+    mainLabel: '0.3s/发 · 8 条 8px',
     wingLabel: '防爆弹 ×4 · 20-80 · 吸弹+20',
     ultLabel: '铁壁 ×5 · 35 杀',
     wing: 'guard',
@@ -257,9 +266,9 @@ const SPREAD_PATTERN = {
 // 第四版：存量与充能全部上调（A 4/40、B 3/40、C 6/30、D 5/30）
 const ULT_TABLE = {
   A: { key: 'A', name: '超载', short: '载', max: 5, kills: 30, ms: 3000, desc: '3 秒射速 ×3，开启时全屏清弹' }, // 第十四版：上限 6 → 5
-  B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 3000, desc: '3 秒合并巨炮，1/3 屏宽 0.1s/80 伤' }, // 第九版：2.5 → 3 秒
-  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 35, ms: 4000, desc: '4 秒护盾 + 主机僚机全穿透' }, // 第十四版：持续 5 → 4 秒
-  D: { key: 'D', name: '弹雨', short: '雨', max: 4, kills: 35, ms: 4000, desc: '4 秒全屏落雨，0.1s/20 伤' }, // 第十版：5/30 → 4/35
+  B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 3000, desc: '3 秒合并巨炮，1/4 屏宽 0.1s/90 伤，开启清弹' }, // 第十七版：80 伤 / 1/4 屏
+  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 35, ms: 4000, desc: '4 秒护盾 + 主机僚机全穿透，开启清弹' }, // 第十七版：开大瞬间清弹
+  D: { key: 'D', name: '弹雨', short: '雨', max: 4, kills: 35, ms: 4000, desc: '4 秒全屏落雨，0.1s/30 伤，开启清弹' }, // 第十七版：20 → 30 伤
 };
 
 // ---------- BOSS 强化三选一 ----------
@@ -277,9 +286,9 @@ const REWARDS = {
     { id: 'a_homing', name: '跟踪弹 +10 伤', desc: '每枚跟踪弹伤害 +10', tag: '疾风', max: 2 }, // 第十版：替掉充能 -5 架
   ],
   B: [
-    { id: 'b_beam', name: '歼星 +20 伤', desc: '歼星每 0.1 秒伤害 +20，最多 2 次', tag: '冷锋', max: 2 }, // 第十二版：改名 + 上限 2 次
+    { id: 'b_beam', name: '歼星 +30 伤', desc: '歼星每 0.1 秒伤害 +30，最多 2 次', tag: '冷锋', max: 2 }, // 第十七版：+20 → +30
     { id: 'b_laser', name: '激光 -0.5 秒', desc: '僚机激光间隔 -0.5 秒', tag: '冷锋', max: 2 },
-    { id: 'b_ultDur', name: '歼星 +0.5 秒', desc: '大招持续 +0.5 秒，3 秒起最长可到 4.5 秒', tag: '冷锋', max: 3 }, // 第十版修订：加的是大招时长，不是激光光柱
+    { id: 'b_ultDur', name: '歼星 +1 秒', desc: '大招持续 +1 秒，3 秒起最长可到 6 秒', tag: '冷锋', max: 3 }, // 第十七版：+0.5 → +1 秒
   ],
   C: [
     { id: 'c_dur', name: '大招 +1 秒', desc: '铁壁持续 4 秒起，每选一次 +1 秒，最多 2 次', tag: '磐石', max: 2 }, // 第十四版：上限 3 → 2
@@ -288,8 +297,8 @@ const REWARDS = {
   ],
   D: [
     { id: 'd_dur', name: '大招 +1 秒', desc: '弹雨持续 4 秒起，每选一次 +1 秒，最多 2 次', tag: '裂空', max: 2 }, // 第十二版：加上限 2 次
-    { id: 'd_rain', name: '弹雨 +10 伤', desc: '弹雨每 0.1 秒伤害 +10', tag: '裂空', max: 2 },
-    { id: 'd_shot', name: '散弹 -0.1 秒', desc: '僚机大散弹间隔 -0.1 秒', tag: '裂空', max: 3 },
+    { id: 'd_rain', name: '弹雨 +10 伤', desc: '弹雨每 0.1 秒伤害 +10，最多 3 次', tag: '裂空', max: 3 }, // 第十七版：上限 2 → 3
+    { id: 'd_shot', name: '散弹 -0.1 秒', desc: '僚机大散弹间隔 -0.1 秒，最多 2 次', tag: '裂空', max: 2 }, // 第十七版：上限 3 → 2
   ],
 };
 
@@ -387,10 +396,16 @@ const CLEAR_SCORE = 10000; // 通关额外奖励
 
 // 第十三版：连击三档（逃逸清零，BOSS 击杀不计数也不清零）
 // 第十六版：第二 / 三档门槛抬到 250 / 500（100 不动），第二档改成「受伤只掉一个等级」
-const COMBO_TIERS = [100, 250, 500];
+const COMBO_TIERS = [100, 250, 500, 1000];
 const COMBO_MAIN_DMG = 2; // 100 连击：主机子弹 +2 伤
 const COMBO_BOSS_MUL = 0.1; // 500 连击：对 BOSS 伤害 +10%
 const COMBO_HALF_DOWN = 0.5; // 250 连击：受伤时「只降主机」的概率，剩下 50% 只降僚机
+// 第十七版 · 1000 连击（各机专属）
+const HOMING_ULT_SPLASH = 30; // A：超载期间跟踪弹炸 30px（第十二版）
+const COMBO_A_SPLASH = 30; // A：跟踪弹不开大也炸 30px
+const COMBO_A_SPLASH_ULT = 40; // A：开大期间扩到 40px
+const COMBO_C_RATE_CUT = 50; // C：每发间隔 -0.05 秒
+const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（外切，各算一次伤害）
 
 // 第十六版：难度不再只靠「格血 + 移速」，敌机 / 陨石按难度加厚，BOSS 再按难度加固定血量
 // hpMul 是相对巡航的倍数（突击 1.2 / 炼狱 1.5），bossAdd 是每场 BOSS 的额外血量
@@ -482,6 +497,7 @@ const MODES = {
     mul: 1,
     hpMul: 1, // 第十六版：巡航是基准血量（敌机 / 陨石 ×1，BOSS 不加血）
     bossAdd: 0,
+    ultAdd: 0, // 第十七版：攒一个大招要多击落几架（相对巡航）
     spawn: 1.95,
     capWave: 40, // 第十五版：出怪间隔到第 40 波才压到最低
   },
@@ -491,11 +507,12 @@ const MODES = {
     badge: '4 格血',
     label: '4 格血',
     desc: '标准节奏，二级开始会朝你开火。',
-    meta: '敌机 +20% 血',
+    meta: '敌机 +20% 血 · 攒大招 +5',
     hp: 4,
     mul: 1.15,
     hpMul: 1.2, // 第十六版：敌机 / 陨石血量 ×1.2
     bossAdd: 5000, // 每场 BOSS 多 5000 血
+    ultAdd: 5, // 第十七版：攒大招比巡航多 5 架
     spawn: 1.55,
     capWave: 30, // 第十五版：第 30 波才压到最低
   },
@@ -505,11 +522,12 @@ const MODES = {
     badge: '3 格血',
     label: '3 格血',
     desc: '三格血，弹幕密到没地方站。',
-    meta: '敌机 +50% 血',
+    meta: '敌机 +50% 血 · 攒大招 +10',
     hp: 3,
     mul: 1.35,
     hpMul: 1.5, // 第十六版：敌机 / 陨石血量 ×1.5
     bossAdd: 10000, // 每场 BOSS 多 10000 血
+    ultAdd: 10, // 第十七版：攒大招比巡航多 10 架
     spawn: 1.25,
     capWave: 20, // 第十五版：第 20 波才压到最低
   },
@@ -832,9 +850,10 @@ function pickBossType(state) {
 
 // ---------- 连击（第十三版）----------
 // 每击落一架敌机 +1；BOSS 不计数也不清零；敌机逃逸清零。
-// 100 / 200 / 300 三档各给一个「只在连击保持时有效」的增益。
+// 100 / 250 / 500 三档通用增益，1000 档给各机专属（第十七版）。
 function comboTierOf(n) {
   const v = Math.max(0, Math.round(Number(n) || 0));
+  if (v >= COMBO_TIERS[3]) return 4;
   if (v >= COMBO_TIERS[2]) return 3;
   if (v >= COMBO_TIERS[1]) return 2;
   if (v >= COMBO_TIERS[0]) return 1;
@@ -1145,6 +1164,7 @@ function newGame(mode, width, rng, height, fighter) {
     mul: m.mul,
     hpMul: m.hpMul || 1, // 第十六版：敌机 / 陨石血量倍率（相对巡航）
     bossAdd: m.bossAdd || 0, // 第十六版：每场 BOSS 额外血量
+    ultAdd: m.ultAdd || 0, // 第十七版：攒大招要多击落几架
     spawnBase: m.spawn,
     spawnCapWave: m.capWave, // 第十五版：这一难度到第几波把出怪间隔压到最低
     rng: random,
@@ -1321,10 +1341,12 @@ function finalQueue(state) {
 }
 
 // 攒一个要打掉几架（B/A 的强化会把它压低，最低 5 架）
+// 第十七版：突击 +5 架、炼狱 +10 架（state.ultAdd，见 newGame）
 function ultNeed(state) {
   const up = state && state.up ? state.up : { ultKills: 0 };
+  const modeUp = (state && state.ultAdd) || 0;
   // 干沙漠：基础需求上多 10 架（强化卡的 -5 照旧先减）
-  return Math.max(5, ultOf(state).kills - (up.ultKills || 0) + envNeedBonus(state));
+  return Math.max(5, ultOf(state).kills - (up.ultKills || 0) + envNeedBonus(state) + modeUp);
 }
 
 function ultDurMs(state) {
@@ -1356,16 +1378,18 @@ function ultProgress(state) {
 }
 
 // A 的大招：主机、僚机射速都翻 3 倍；C 的大招：射速翻 1 倍
+// 第十七版：C 在 1000 连击时每发间隔再 -0.05 秒（大招期间也一样，按「实际间隔」减）
 function mainRateNow(state) {
   const up = (state && state.up) || { mainRate: 0 };
   let base = mainRateOf(state) - (up.mainRate || 0);
   if (base < MAIN_RATE_MIN) base = MAIN_RATE_MIN;
+  const cut = state && state.fighter === 'C' && comboTierOf(state.combo) >= 4 ? COMBO_C_RATE_CUT : 0;
   if (ultActive(state)) {
     if (state.fighter === 'A') return base / 3;
     // 第十版修订：铁壁期间射速直接翻倍，不再是靠强化卡叠
-    if (state.fighter === 'C') return base / 2;
+    if (state.fighter === 'C') return Math.max(MAIN_RATE_MIN, base / 2 - cut);
   }
-  return base;
+  return Math.max(MAIN_RATE_MIN, base - cut);
 }
 
 // C 的大招期间：主机与僚机改成穿透，也不再吃弹
@@ -1392,8 +1416,9 @@ function useUlt(state) {
   if (state.fighter === 'C') {
     state.ship.shieldUntil = Math.max(state.ship.shieldUntil, state.ultUntil);
   }
-  // A：开启瞬间白送一次全屏清弹（等于没有伤害的 S 道具）
-  if (state.fighter === 'A') {
+  // 第十七版：四架战机开大瞬间都白送一次全屏清弹（等于没有伤害的 S 道具）
+  // （A 从第十版就有；B/C/D 现在补上）
+  {
     const cleared = state.ebullets.length;
     state.ebullets.length = 0;
     events.push({ type: 'ultClear', killed: cleared, ms: ms });
@@ -1416,9 +1441,17 @@ function addUltKill(state, events) {
   }
 }
 
-// B 巨炮：机身两侧各 1/6 屏宽（合计 1/3）扫到就挨打
+// B 巨炮的判定半宽：第十七版改成 1/4 屏宽（半宽 W/8），1000 连击扩到 1/3（W/6）
+// 判定逻辑与绘制（def.js drawUltBeam）都读这一份，免得两边画出不同的宽度
+function beamHalfW(state) {
+  const W = (state && state.W) || WORLD_W;
+  const combo = state && comboTierOf(state.combo) >= 4;
+  return W / (combo ? ULT_BEAM_HALF_DIV_COMBO : ULT_BEAM_HALF_DIV);
+}
+
+// B 巨炮：以机身中线为轴，左右各 half 扫到就挨打
 function ultBeamHit(state, events) {
-  const half = state.W / 6;
+  const half = beamHalfW(state);
   const dmg = ULT_BEAM_DMG + (state.up.beamDmg || 0);
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
@@ -1684,6 +1717,10 @@ function fireHoming(state, lv) {
   const n = wingCount('homing', lv) + (state.up.wingExtra || 0);
   const nose = s.y - s.h / 2 + 2;
   const target = nearestEnemy(state, s.x, nose);
+  const ult = ultActive(state);
+  // 第十七版：1000 连击起，跟踪弹不开大也有 30px 溅射，开大扩到 40px
+  const comboMax = comboTierOf(state.combo) >= 4;
+  const splash = comboMax ? (ult ? COMBO_A_SPLASH_ULT : COMBO_A_SPLASH) : ult ? HOMING_ULT_SPLASH : 0;
   for (let i = 0; i < n; i++) {
     // 左右交替：i 偶数走左机翼、奇数走右机翼，同侧多枚再依次往外挪
     const side = i % 2 === 0 ? -1 : 1;
@@ -1698,8 +1735,8 @@ function fireHoming(state, lv) {
       t: 0,
       dmg: w.dmg + (state.up.homingDmg || 0),
       r: 3,
-      ult: ultActive(state),
-      splash: ultActive(state) ? 30 : 0, // 第十二版：超载期间跟踪弹炸开 24 → 30px 圆
+      ult: ult,
+      splash: splash,
     });
   }
   return n;
@@ -1738,11 +1775,13 @@ function fireGuard(state, lv) {
 }
 
 // 大散弹：左右两个炮口各两颗，每口 -4 度、+4 度
+// 第十七版：1000 连击时变成 3 连爆炸（落点之后再接两个外切爆炸圈，各算一次伤害）
 function fireShot(state, lv) {
   const s = state.ship;
   const w = WINGS.shot;
   const y = s.y - s.h / 2 + 2;
   const dmg = wingDamage('shot', lv);
+  const chain = comboTierOf(state.combo) >= 4 ? COMBO_D_CHAIN : 1;
   let n = 0;
   for (let k = 0; k < w.sides.length; k++) {
     const x = s.x + w.sides[k] * w.offs;
@@ -1756,6 +1795,7 @@ function fireShot(state, lv) {
         r: 4.4,
         dmg: dmg,
         splash: WINGS.shot.splash, // 第十六版：落点炸开半径 18 → 20px 的圆
+        chain: chain, // 第十七版：3 连爆炸（1 = 只炸一下）
         pierce: false,
         eat: false,
         guard: false,
@@ -1915,6 +1955,11 @@ function statsOf(state) {
     wingMs: wingMsNow(state),
     wingDmg: wingDamage(w.key, wlv) + (w.key === 'homing' ? up.homingDmg || 0 : 0),
     wingCount: wingCount(w.key, wlv) + (w.key === 'homing' ? up.wingExtra || 0 : w.key === 'guard' ? up.guardN || 0 : 0),
+    wingSplash: w.key === 'shot' ? WINGS.shot.splash : w.key === 'homing' ? (comboTierOf(state.combo) >= 4 ? (ultActive(state) ? COMBO_A_SPLASH_ULT : COMBO_A_SPLASH) : ultActive(state) ? HOMING_ULT_SPLASH : 0) : 0,
+    wingChain: w.key === 'shot' && comboTierOf(state.combo) >= 4 ? COMBO_D_CHAIN : 1,
+    beamHalf: beamHalfW(state),
+    beamDmg: ULT_BEAM_DMG + (up.beamDmg || 0),
+    rainDmg: ULT_RAIN_DMG + (up.rainDmg || 0),
     ultName: ult.name,
     ultCharges: state.ultCharges || 0,
     ultMax: ultMax(state),
@@ -2302,9 +2347,23 @@ function splashHit(state, x, y, radius, dmg, skipId, color, events, src) {
   return hits;
 }
 
+// 第十七版：D 大散弹的 3 连爆炸。沿弹道方向再补（chain-1）个外切圆，
+// 圆心距 = 2 × 半径，每圈单独结算一次伤害，看起来是三个连在一起的爆炸圈。
+function splashChain(state, b, dealt, skipId, events) {
+  const r = b.splash;
+  splashHit(state, b.x, b.y, r, dealt, skipId, 'rgba(45, 212, 191,', events, b.src);
+  const n = Math.max(1, b.chain || 1);
+  if (n < 2) return;
+  const sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1;
+  const ux = b.vx / sp;
+  const uy = b.vy / sp;
+  for (let c = 1; c < n; c++) {
+    splashHit(state, b.x + ux * r * 2 * c, b.y + uy * r * 2 * c, r, dealt, 0, 'rgba(45, 212, 191,', events, b.src);
+  }
+}
+
 // 命中点的一圈扩散环 + 几粒火花；页面层看到 ring 标记就画成空心圆
-function burst(state, x, y, radius, color) {
-  const random = state.rng;
+function burst(state, x, y, radius, color) {  const random = state.rng;
   state.particles.push({
     x: x,
     y: y,
@@ -2432,11 +2491,11 @@ function applyReward(state, id) {
   else if (id === 'u_shield') up.shieldMs += 1000;
   else if (id === 'u_bomb') up.bombDmg += 200;
   else if (id === 'a_dur' || id === 'c_dur' || id === 'd_dur') up.ultDur += 1;
-  else if (id === 'b_ultDur') up.ultDur += 0.5;
+  else if (id === 'b_ultDur') up.ultDur += 1;
   else if (id === 'a_kills' || id === 'b_kills') up.ultKills += 5;
   else if (id === 'a_wing') up.wingExtra += 2;
   else if (id === 'a_homing') up.homingDmg += 10;
-  else if (id === 'b_beam') up.beamDmg += 20;
+  else if (id === 'b_beam') up.beamDmg += 30;
   else if (id === 'b_laser') up.laserMs += 500;
   else if (id === 'c_guardN') up.guardN += 1;
   else if (id === 'c_guard') up.guardMs += 250;
@@ -3145,7 +3204,8 @@ function step(state, dtMs) {
       const dead = damageEnemy(state, e, dealt, events, b.x, b.src);
       if (dead) state.enemies.splice(k, 1);
       // 第十版修订：大散弹落点炸开，范围里其他敌机也吃这一发
-      if (b.splash) splashHit(state, b.x, b.y, b.splash, dealt, e.id, 'rgba(45, 212, 191,', events, b.src);
+      // 第十七版：1000 连击时走 3 连爆炸（沿弹道再补两圈）
+      if (b.splash) splashChain(state, b, dealt, e.id, events);
       if (gone) break;
     }
     if (gone) state.bullets.splice(i, 1);
@@ -3421,6 +3481,16 @@ module.exports = {
   COMBO_MAIN_DMG: COMBO_MAIN_DMG,
   COMBO_BOSS_MUL: COMBO_BOSS_MUL,
   COMBO_HALF_DOWN: COMBO_HALF_DOWN,
+  COMBO_A_SPLASH: COMBO_A_SPLASH,
+  COMBO_A_SPLASH_ULT: COMBO_A_SPLASH_ULT,
+  COMBO_C_RATE_CUT: COMBO_C_RATE_CUT,
+  COMBO_D_CHAIN: COMBO_D_CHAIN,
+  HOMING_ULT_SPLASH: HOMING_ULT_SPLASH,
+  beamHalfW: beamHalfW,
+  ULT_BEAM_DMG: ULT_BEAM_DMG,
+  ULT_RAIN_DMG: ULT_RAIN_DMG,
+  MODE_HP_MUL: MODE_HP_MUL,
+  MODE_BOSS_ADD: MODE_BOSS_ADD,
   SNOW_DROP_CUT: SNOW_DROP_CUT,
   MORPH_MS: MORPH_MS,
   comboTierOf: comboTierOf,

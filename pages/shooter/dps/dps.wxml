@@ -71,6 +71,15 @@
       <text class="row-hint">多块排一列测穿透</text>
     </view>
 
+    <view class="row">
+      <text class="row-k">连击</text>
+      <view class="chip chip-combo {{comboOn ? 'chip-on' : ''}}" bindtap="toggleCombo">
+        <text class="chip-k">1000</text>
+        <text class="chip-n">{{comboOn ? 'BUFF 已开启' : 'BUFF 已关闭'}}</text>
+      </view>
+      <text class="row-hint">各机专属增益</text>
+    </view>
+
     <view class="row row-cards">
       <text class="row-k">强化</text>
       <scroll-view class="cards" scroll-x enable-flex show-scrollbar="{{false}}">

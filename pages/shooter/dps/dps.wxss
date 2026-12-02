@@ -408,6 +408,26 @@
   font-weight: 700;
 }
 
+/* 连击开关：整条拉满，点一下切换 0 / 1000 */
+.chip-combo {
+  justify-content: flex-start;
+  padding: 0 10px;
+  gap: 8px;
+}
+
+.chip-combo .chip-k {
+  color: #fcd34d;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-combo.chip-on .chip-k {
+  color: #fff7d6;
+}
+
+.chip-combo.chip-on .chip-n {
+  color: #e0f2fe;
+}
+
 .chip-on {
   border-color: rgba(125, 211, 252, 0.7);
   background: rgba(56, 189, 248, 0.2);

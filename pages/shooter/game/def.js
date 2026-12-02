@@ -244,6 +244,7 @@ const pageDef = {
     this.shockX = 0;
     this.shockY = 0;
     this.ultGesture = false;
+    this.ultCleared = 0; // 开大清掉的敌弹数（和随后的 ult 提示合并显示）
     this.infoWasPaused = false;
     this.bossMsg = '';
 
@@ -479,6 +480,15 @@ const pageDef = {
     this.setData({ flash: text });
   },
 
+  // 第十七版 · 1000 连击的各机专属增益（提示与属性面板共用这一份文案）
+  comboMaxTip() {
+    const key = (this.state && this.state.fighter) || 'A';
+    if (key === 'A') return '跟踪弹常驻 ' + Shooter.COMBO_A_SPLASH + 'px 溅射（开大 ' + Shooter.COMBO_A_SPLASH_ULT + 'px）';
+    if (key === 'B') return '歼星巨炮扩到 1/3 屏宽';
+    if (key === 'C') return '主机每发间隔 -' + Shooter.COMBO_C_RATE_CUT / 1000 + ' 秒';
+    return '大散弹变成 ' + Shooter.COMBO_D_CHAIN + ' 连爆炸';
+  },
+
   handleEvents(events) {
     // 逃逸提示可能一帧来好几条，先累计、再合并成一条（并做 1.2 秒节流）
     let escN = 0;
@@ -561,7 +571,8 @@ const pageDef = {
         let tip = '连击 ' + ev.n + ' · ';
         if (ev.tier === 1) tip += '主机伤害 +2';
         else if (ev.tier === 2) tip += '受伤只掉 1 级（主机 / 僚机各半）';
-        else tip += '对 BOSS 伤害 +10%';
+        else if (ev.tier === 3) tip += '对 BOSS 伤害 +10%';
+        else tip += this.comboMaxTip();
         this.flash(tip, 2000);
       } else if (ev.type === 'comboReset') {
         if (ev.was >= Shooter.COMBO_TIERS[0]) this.flash('敌机逃逸 · 连击清零 · 加成失效', 1600);
@@ -609,11 +620,17 @@ const pageDef = {
         });
         if (name) this.flash('环境 · ' + name + (stack > 0 ? ' · 叠加 ×' + (stack + 1) : ''), 2600);
       } else if (ev.type === 'ultClear') {
-        // A 超载开启时白送的全屏清弹（没伤害）
-        this.flash('超载清弹 · ' + ev.killed + ' 颗', 1800);
+        // 第十七版：四架开大都会白送一次全屏清弹（没伤害）。
+        // 数字先记下，紧跟着的 ult 事件会把它合进同一条提示里，免得被后一条盖掉
+        this.ultCleared = ev.killed || 0;
       } else if (ev.type === 'ult') {
+        const cleared = this.ultCleared || 0;
+        this.ultCleared = 0;
         this.setData({ ultLeft: (ev.ms / 1000).toFixed(1), ultOn: true, ultCharges: ev.charges });
-        this.flash('大招 · ' + ev.name + ' · ' + ev.ms / 1000 + ' 秒', 1600);
+        this.flash(
+          '大招 · ' + ev.name + ' · ' + ev.ms / 1000 + ' 秒' + (cleared ? ' · 清弹 ' + cleared + ' 颗' : ''),
+          1800
+        );
       } else if (ev.type === 'ultCharge') {
         this.setData({ ultCharges: ev.charges, ultMax: ev.max });
         if (ev.boss) this.flash('击落 BOSS · 大招 +1 · ' + ev.charges + '/' + ev.max, 1600);
@@ -828,7 +845,7 @@ const pageDef = {
     // 僚机激光：压在敌机上面，才看得出打穿一条线
     for (let i = 0; i < s.beams.length; i++) this.drawBeam(ctx, s.beams[i]);
 
-    // B 的大招：一道占了 1/3 屏宽的巨炮，直接盖在敌机上
+    // B 的大招：一道巨炮（第十七版起 1/4 屏宽，1000 连击 1/3 屏宽），直接盖在敌机上
     if (Shooter.ultActive(s) && s.fighter === 'B') this.drawUltBeam(ctx, s, t);
 
     // 我方子弹：跟着弹道转，扇形火力才看得出来
@@ -1366,7 +1383,7 @@ const pageDef = {
   // 柱体本身压透一点（里面的敌机还看得见），中轴加白芯、往里滚能量环、炮口带冲击环。
   drawUltBeam(ctx, s, t) {
     const x = s.ship.x;
-    const half = s.W / 6; // 判定半宽：世界宽 240 时 ±40
+    const half = Shooter.beamHalfW(s); // 第十七版：判定半宽 W/8（1000 连击 W/6）
     const bottom = s.ship.y - s.ship.h / 2;
     const top = 0;
     const h = Math.max(1, bottom - top);
@@ -2821,33 +2838,37 @@ const pageDef = {
             { k: '单发伤害', v: String(d.wingDmg) },
             { k: '一轮', v: d.wingCount + ' 发' },
           ];
-          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 ' + Shooter.WINGS.shot.splash + 'px' });
+          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射 ' + Shooter.WINGS.shot.splash + 'px' + (d.wingChain > 1 ? ' · ' + d.wingChain + ' 连爆' : '') });
           if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +20 伤' });
-          if (d.wing === 'homing' && Shooter.ultActive(st)) rows.push({ k: '超载', v: '溅射半径 30px' });
+          if (d.wing === 'homing') rows.push({ k: '命中', v: d.wingSplash ? '爆炸 ' + d.wingSplash + 'px' : '单体命中' });
           return rows;
         })(),
       },
       {
         title: '大招 · ' + d.ultName,
-        rows: [
-          { k: '存量', v: d.ultCharges + ' / ' + d.ultMax },
-          { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
-          { k: '持续', v: d.ultMs / 1000 + ' 秒' },
-        ],
+        rows: (function () {
+          const rows = [
+            { k: '存量', v: d.ultCharges + ' / ' + d.ultMax },
+            { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
+            { k: '持续', v: d.ultMs / 1000 + ' 秒' },
+          ];
+          if (d.fighter === 'B') rows.push({ k: '巨炮', v: '全宽 ' + Math.round(d.beamHalf * 2) + 'px · 0.1s/' + d.beamDmg + ' 伤' });
+          if (d.fighter === 'D') rows.push({ k: '落雨', v: '0.1s/' + d.rainDmg + ' 伤' });
+          return rows;
+        })(),
       }
     );
-    // 连击：当前 / 最高 + 三档增益是否生效（逃逸清零）
+    // 连击：当前 / 最高 + 四档增益是否生效（1000 档是各机专属，第十七版）
     {
-      const on1 = d.combo >= Shooter.COMBO_TIERS[0];
-      const on2 = d.combo >= Shooter.COMBO_TIERS[1];
-      const on3 = d.combo >= Shooter.COMBO_TIERS[2];
+      const t = Shooter.COMBO_TIERS;
       blocks.push({
         title: '连击 · 当前 ' + d.combo,
         rows: [
           { k: '最高', v: String(d.maxCombo) },
-          { k: String(Shooter.COMBO_TIERS[0]), v: (on1 ? '已生效 · ' : '') + '主机子弹 +2 伤' },
-          { k: String(Shooter.COMBO_TIERS[1]), v: (on2 ? '已生效 · ' : '') + '受伤只掉 1 级（主机 / 僚机各半）' },
-          { k: String(Shooter.COMBO_TIERS[2]), v: (on3 ? '已生效 · ' : '') + '对 BOSS +10%' },
+          { k: String(t[0]), v: (d.combo >= t[0] ? '已生效 · ' : '') + '主机子弹 +2 伤' },
+          { k: String(t[1]), v: (d.combo >= t[1] ? '已生效 · ' : '') + '受伤只掉 1 级（主机 / 僚机各半）' },
+          { k: String(t[2]), v: (d.combo >= t[2] ? '已生效 · ' : '') + '对 BOSS +10%' },
+          { k: String(t[3]), v: (d.combo >= t[3] ? '已生效 · ' : '') + this.comboMaxTip() },
           { k: '清零', v: '敌机逃逸时（BOSS 不算）' },
         ],
       });

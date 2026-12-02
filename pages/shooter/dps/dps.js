@@ -24,9 +24,9 @@ const SHORT_NAME = {
   a_dur: '大招 +1s',
   a_wing: '跟踪弹 +2',
   a_homing: '跟踪 +10',
-  b_beam: '歼星 +20',
+  b_beam: '歼星 +30',
   b_laser: '激光 -0.5',
-  b_ultDur: '歼星 +0.5s',
+  b_ultDur: '歼星 +1s',
   c_dur: '大招 +1s',
   c_guardN: '防爆 +1',
   c_guard: '防爆 -0.25',
@@ -61,6 +61,7 @@ Page(
       ultName: '超载',
       targetCount: 1,
       targetOpts: TARGET_OPTIONS,
+      comboOn: false,
       cards: [],
       dpsText: '0.0',
       totalText: '0',
@@ -98,6 +99,7 @@ Page(
       this.ms = 0; // 有效输出时长（按住开火 / 大招进行中才走）
       this.uiMs = 0;
       this.targetCount = 1;
+      this.comboOn = false; // 第十七版：连击 BUFF 可开关（开着直接按 1000 连击算）
       this.taken = {};
       this.ultWasOn = false;
       this.flashText = '';
@@ -248,6 +250,27 @@ Page(
       this.clearDmg();
     },
 
+    // ---------- 连击 BUFF（第十七版）----------
+    // 火力测试里没有敌机可打，直接给引擎塞一个连击数：
+    // 开着 = 1000 连击（四档全生效，含各机专属），关着 = 0
+    toggleCombo() {
+      this.comboOn = !this.comboOn;
+      this.applyCombo();
+      this.setData({ comboOn: this.comboOn });
+      this.refreshHud();
+      // 加成变了，之前的读数就不可比了，顺手清账重计
+      this.clearDmg();
+    },
+
+    applyCombo() {
+      const st = this.state;
+      const v = this.comboOn ? 1000 : 0;
+      if (!st) return;
+      st.combo = v;
+      st.maxCombo = Math.max(st.maxCombo || 0, v);
+      st.comboTier = Shooter.comboTierOf(v);
+    },
+
     // ---------- 场景 ----------
 
     resetGame() {
@@ -279,6 +302,7 @@ Page(
       st.ultCharges = Shooter.ultMax(st);
       st.dmgLog = { total: 0, ult: 0, gun: 0, bomb: 0 };
       this.state = st;
+      this.applyCombo(); // 第十七版：换战机 / 重建场景后连击开关照旧生效
       this.ms = 0;
       this.holding = false;
       this.ultWasOn = false;
@@ -381,22 +405,38 @@ Page(
               { k: '单发伤害', v: String(d.wingDmg) },
               { k: '一轮', v: d.wingCount + ' 发' },
             ];
-            if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 ' + Shooter.WINGS.shot.splash + 'px' });
+            if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 ' + Shooter.WINGS.shot.splash + 'px' + (d.wingChain > 1 ? ' · ' + d.wingChain + ' 连爆' : '') });
             if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +20 伤' });
-            if (d.wing === 'homing') rows.push({ k: '特技', v: '跟踪弹，超载期间溅射 30px' });
+            if (d.wing === 'homing') rows.push({ k: '特技', v: '跟踪弹' + (d.wingSplash ? ' · 溅射 ' + d.wingSplash + 'px' : ' · 单体') });
             return rows;
           })(),
         },
         {
           title: '大招 · ' + d.ultName,
-          rows: [
-            { k: '持续', v: d.ultMs / 1000 + ' 秒' },
-            { k: '上限', v: String(d.ultMax) },
-            { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
-            { k: '说明', v: Shooter.ULT_TABLE[d.fighter].desc },
-          ],
+          rows: (function () {
+            const rows = [
+              { k: '持续', v: d.ultMs / 1000 + ' 秒' },
+              { k: '上限', v: String(d.ultMax) },
+              { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
+            ];
+            if (d.fighter === 'B') rows.push({ k: '巨炮', v: '全宽 ' + Math.round(d.beamHalf * 2) + 'px · 0.1s/' + d.beamDmg + ' 伤' });
+            if (d.fighter === 'D') rows.push({ k: '落雨', v: '0.1s/' + d.rainDmg + ' 伤' });
+            rows.push({ k: '说明', v: Shooter.ULT_TABLE[d.fighter].desc });
+            return rows;
+          })(),
         },
       ];
+      if (this.comboOn) {
+        blocks.push({
+          title: '连击 1000 · 已开启',
+          rows: [
+            { k: '100', v: '主机子弹 +2 伤' },
+            { k: '250', v: '受伤只掉 1 级（主机 / 僚机各半）' },
+            { k: '500', v: '对 BOSS +10%' },
+            { k: '1000', v: this.comboMaxTip() },
+          ],
+        });
+      }
       return {
         fighter: d.fighter + ' · ' + d.fighterName,
         role: d.role,
