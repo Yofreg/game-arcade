@@ -19,8 +19,6 @@ const ULT_AUTO_FIRE = { A: 1, C: 1 };
 // 卡面短名：卡片只有 80px 宽，写全名会截断，这里统一压到 7 个字以内
 const SHORT_NAME = {
   u_rate: '射速 -0.05',
-  u_shield: '护盾 +1s',
-  u_bomb: '清屏 +200',
   a_dur: '大招 +1s',
   a_wing: '跟踪弹 +2',
   a_homing: '跟踪 +10',
@@ -35,8 +33,10 @@ const SHORT_NAME = {
   d_shot: '散弹 -0.1',
 };
 
-// 这两张卡只影响护盾 / 清屏，对 DPS 没有意义，卡面上淡一档提醒
-const DIM_CARDS = {
+// 不参与量 DPS 的卡：主机伤害 +2 没有上限（按要求不给选），
+// 护盾 +1s / 清屏 +200 只影响护盾与 S 道具清屏，对输出没有意义（第十七版：直接从卡池去掉）
+const DPS_SKIP = {
+  u_dmg: 1,
   u_shield: 1,
   u_bomb: 1,
 };
@@ -162,7 +162,7 @@ Page(
 
     cardList() {
       const uni = (Shooter.REWARDS.universal || []).filter(function (r) {
-        return r.id !== 'u_dmg'; // 主机伤害 +2 没有上限，按要求不给选
+        return !DPS_SKIP[r.id];
       });
       const own = Shooter.REWARDS[this.fighter] || [];
       const taken = this.taken || {};
@@ -176,7 +176,6 @@ Page(
           max: max,
           on: n > 0,
           full: max > 0 && n >= max,
-          dim: !!DIM_CARDS[r.id],
         };
       });
     },

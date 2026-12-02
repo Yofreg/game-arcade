@@ -84,7 +84,7 @@
       <text class="row-k">强化</text>
       <scroll-view class="cards" scroll-x enable-flex show-scrollbar="{{false}}">
         <view
-          class="card {{item.on ? 'card-on' : ''}} {{item.full ? 'card-full' : ''}} {{item.dim ? 'card-dim' : ''}}"
+          class="card {{item.on ? 'card-on' : ''}} {{item.full ? 'card-full' : ''}}"
           wx:for="{{cards}}"
           wx:key="id"
           data-id="{{item.id}}"
