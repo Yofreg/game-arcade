@@ -1,0 +1,335 @@
+@import "../../arcade/arcade.wxss";
+
+/* 星港塔防：天蓝主色，航道与炮塔都跟着这个色走 */
+.td .tag-blue {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+}
+
+.td .dlg-badge-blue {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+}
+
+.td .dlg-badge-clear {
+  background: rgba(74, 222, 128, 0.16);
+  color: #86efac;
+}
+
+.td .dlg-btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #60a5fa, #2563eb);
+  color: #04101f;
+}
+
+.td .m-gold {
+  color: #fcd34d;
+}
+
+.main {
+  gap: 8px;
+}
+
+.td-left {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #070d19;
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.18), inset 0 0 50px rgba(37, 99, 235, 0.08);
+}
+
+.cv {
+  display: block;
+  border-radius: 10px;
+}
+
+.td-tip {
+  position: absolute;
+  color: #8f9bc4;
+  font-size: 12px;
+}
+
+.td-toast {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(9, 15, 30, 0.9);
+  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.4);
+  color: #bfdbfe;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* 建造栏：三张塔卡 + 波次信息 */
+.td-bar {
+  display: flex;
+  flex: 0 0 47px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.td-shop {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+}
+
+.td-card {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 92px;
+  border: 1px solid rgba(120, 140, 200, 0.22);
+  border-radius: 10px;
+  background: rgba(18, 24, 44, 0.85);
+  gap: 4px;
+}
+
+.td-card-on {
+  border-color: rgba(147, 197, 253, 0.85);
+  background: rgba(96, 165, 250, 0.16);
+  box-shadow: 0 0 0 1px rgba(147, 197, 253, 0.3), 0 0 12px rgba(96, 165, 250, 0.22);
+}
+
+.td-card-off {
+  opacity: 0.46;
+}
+
+.td-c-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.td-c-name {
+  color: #dbe6ff;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.td-c-cost {
+  color: #fcd34d;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.td-wave {
+  display: flex;
+  flex: 0 0 120px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  border: 1px solid rgba(120, 140, 200, 0.18);
+  border-radius: 10px;
+  background: rgba(18, 24, 44, 0.7);
+  gap: 2px;
+}
+
+.td-wave-k {
+  color: #a9b4d6;
+  font-size: 9px;
+}
+
+.td-wave-s {
+  color: #93c5fd;
+  font-size: 9px;
+}
+
+.td-wave-btn {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #60a5fa, #2563eb);
+  color: #04101f;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.td-wave-hover {
+  opacity: 0.75;
+}
+
+/* 右侧：耐久 / 选中塔 / 操作 */
+.td-dock {
+  flex: 0 0 21%;
+  max-width: 150px;
+  gap: 5px;
+}
+
+.panel-tight {
+  padding: 6px 8px;
+}
+
+.hp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 3px;
+}
+
+.hp-cell {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(120, 140, 200, 0.18);
+}
+
+.hp-on {
+  background: linear-gradient(180deg, #dbeafe, #3b82f6);
+  box-shadow: 0 0 7px rgba(96, 165, 250, 0.75);
+}
+
+.td-sel {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  border-radius: 10px;
+  background: rgba(23, 34, 60, 0.9);
+}
+
+.td-sel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.td-sel-name {
+  color: #dbeafe;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.td-sel-lv {
+  color: #93c5fd;
+  font-size: 9px;
+}
+
+.td-sel-meta {
+  margin-top: 2px;
+  color: #7f8aad;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.td-sel-btns {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.td-sel-btn {
+  display: flex;
+  flex: 1;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.td-sel-up {
+  background: linear-gradient(135deg, #60a5fa, #2563eb);
+  color: #04101f;
+}
+
+.td-sel-sell {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+}
+
+.td-sel-off {
+  background: rgba(120, 140, 200, 0.14);
+  color: #6e7899;
+}
+
+.td-noSel {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 8px 4px;
+  border: 1px dashed rgba(120, 140, 200, 0.28);
+  border-radius: 10px;
+  gap: 2px;
+}
+
+.td-legend {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  padding: 7px 8px;
+  border: 1px solid rgba(120, 140, 200, 0.14);
+  border-radius: 10px;
+  background: rgba(14, 20, 36, 0.7);
+  gap: 4px;
+}
+
+.td-lg-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.td-lg-dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.td-lg-t {
+  color: #8f9bc4;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.td-noSel-t {
+  color: #93a0c4;
+  font-size: 10px;
+}
+
+.td-noSel-s {
+  color: #6e7899;
+  font-size: 9px;
+}
+
+.td-dock .mini-btn {
+  height: 28px;
+  flex: 0 0 28px;
+  font-size: 11px;
+}
+
+.game-narrow .td-wave {
+  flex: 0 0 104px;
+}
+
+.game-narrow .td-sel-meta {
+  font-size: 7px;
+}

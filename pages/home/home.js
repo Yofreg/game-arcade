@@ -204,6 +204,29 @@ const SHOOTER_SHAPE = [
   { x: 1, y: 2, cls: 'pv-ss-ship' },
 ];
 
+// 水果切切：三颗水果 + 一道斜着切过去的刀光
+const SLICE_SHAPE = [
+  { x: 0, y: 0, cls: 'pv-sl pv-sl-melon' },
+  { x: 2, y: 0, cls: 'pv-sl pv-sl-orange' },
+  { x: 1, y: 1, cls: 'pv-sl pv-sl-grape' },
+  { x: 3, y: 1, cls: 'pv-sl pv-sl-lemon' },
+  { x: 1, y: 2, cls: 'pv-sl-slash' },
+  { x: 2, y: 2, cls: 'pv-sl-slash pv-sl-slash2' },
+];
+
+// 星港塔防：一条拐弯的航道、两座塔、一艘敌舰、右下角的星港
+const TD_SHAPE = [
+  { x: 0, y: 2, cls: 'pv-td-path' },
+  { x: 1, y: 2, cls: 'pv-td-path' },
+  { x: 2, y: 2, cls: 'pv-td-path' },
+  { x: 2, y: 1, cls: 'pv-td-path' },
+  { x: 3, y: 1, cls: 'pv-td-path' },
+  { x: 0, y: 1, cls: 'pv-td-gun' },
+  { x: 1, y: 1, cls: 'pv-td-cannon' },
+  { x: 2, y: 0, cls: 'pv-td-foe' },
+  { x: 3, y: 2, cls: 'pv-td-base' },
+];
+
 // 每个游戏在列表里的位置只由这份表决定；预览图案的列数 / 行数也一起登记
 const SHAPES = {
   tetris: [TETRIS_SHAPE, 4, 3],
@@ -224,6 +247,8 @@ const SHAPES = {
   match3: [MATCH3_SHAPE, 3, 3],
   gomoku: [GOMOKU_SHAPE, 3, 3],
   shooter: [SHOOTER_SHAPE, 3, 3],
+  slice: [SLICE_SHAPE, 4, 3],
+  td: [TD_SHAPE, 4, 3],
 };
 
 function layout(shape, cols, rows, block) {
@@ -433,6 +458,26 @@ const GAME_DEFS = [
     path: '/pages/shooter/index/index',
     chips: ['巡航 / 突击 / 炼狱', '四架战机 × 固定僚机', '大招 + BOSS 三选一', '七级敌机 + 陨石'],
   },
+  {
+    key: 'slice',
+    name: '水果切切',
+    acc: '#ef4444',
+    badge: '3 档',
+    desc: '水果从桌边抛上来，手指划过就切开；一刀连切分数翻倍，漏果和炸弹各掉一条命。',
+    tag: '分数榜',
+    path: '/pages/slice/index/index',
+    chips: ['悠闲 / 标准 / 狂暴', '连切 ×4', '金果三倍', '炸弹 -1 命'],
+  },
+  {
+    key: 'td',
+    name: '星港塔防',
+    acc: '#60a5fa',
+    badge: '15 波',
+    desc: '敌舰沿三道弯的航道冲向星港，建塔、升级、卖塔换布局，守满 15 波。',
+    tag: '分数榜',
+    path: '/pages/td/index/index',
+    chips: ['三座炮塔', '升级 / 卖出', '母舰波', '15 波通关'],
+  },
 ];
 
 // 小预览尺寸也一并留着（列表行太矮放不下图案，但尺寸字段有测试与后续复用），大预览给右侧详情栏
@@ -527,7 +572,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '游戏厅：十八个小游戏，三消、五子棋、星际射击都上了',
+      title: '游戏厅：二十个小游戏，水果切切、星港塔防都上了',
       path: '/pages/home/home',
     };
   },

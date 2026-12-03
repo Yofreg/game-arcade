@@ -1,0 +1,106 @@
+@import "../../arcade/arcade.wxss";
+
+/* 水果切切：红色主色，台面是深紫黑 */
+.sl .tag-red {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+}
+
+.sl .dlg-badge-red {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+}
+
+.sl .dlg-btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #f87171, #dc2626);
+  color: #23060a;
+}
+
+.sl .m-combo-hot {
+  color: #fde68a;
+  text-shadow: 0 0 10px rgba(253, 230, 138, 0.6);
+}
+
+.main {
+  gap: 8px;
+}
+
+/* 案板：水果就在这块画布里飞，尺寸由 js 按容器算 */
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(120% 100% at 50% 0%, #241321 0%, #0e0912 72%);
+  box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.16), inset 0 0 60px rgba(248, 113, 113, 0.06);
+}
+
+.cv {
+  display: block;
+  border-radius: 12px;
+}
+
+.sl-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 22px;
+  border-radius: 14px;
+  background: rgba(14, 9, 18, 0.72);
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.3);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sl-hint-t {
+  color: #ffe4e6;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.sl-hint-s {
+  color: #fda4af;
+  font-size: 10px;
+}
+
+.sl-loading {
+  position: absolute;
+  color: #8f9bc4;
+  font-size: 12px;
+}
+
+/* 生命：一排小红心 */
+.heart-row {
+  display: flex;
+  gap: 3px;
+  margin: 2px 0 1px;
+}
+
+.heart {
+  width: 12px;
+  height: 12px;
+  background: rgba(120, 140, 200, 0.2);
+  clip-path: path('M6 11 C6 11 0.5 7.4 0.5 4.2 C0.5 1.9 2.2 0.6 3.8 0.6 C4.8 0.6 5.6 1.1 6 1.8 C6.4 1.1 7.2 0.6 8.2 0.6 C9.8 0.6 11.5 1.9 11.5 4.2 C11.5 7.4 6 11 6 11 Z');
+}
+
+.heart-on {
+  background: linear-gradient(180deg, #fb7185, #e11d48);
+  box-shadow: 0 0 8px rgba(248, 113, 113, 0.6);
+}
+
+.panel-life .panel-sub {
+  font-size: 8px;
+  line-height: 1.3;
+  white-space: normal;
+}

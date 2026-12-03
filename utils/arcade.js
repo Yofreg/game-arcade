@@ -16,6 +16,8 @@ const Sokoban = require('./sokoban.js');
 const Match3 = require('./match3.js');
 const Gomoku = require('./gomoku.js');
 const Shooter = require('./shooter.js');
+const Slice = require('./slice.js');
+const Td = require('./td.js');
 
 const GAMES = {
   minesweeper: {
@@ -148,6 +150,30 @@ const GAMES = {
     path: '/pages/shooter/index/index',
     tip: '躲弹幕，别撞机',
   },
+  slice: {
+    key: 'slice',
+    name: '水果切切',
+    short: 'SLICE',
+    accent: 'red',
+    unit: '分数',
+    modes: Slice.MODES,
+    order: Slice.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/slice/index/index',
+    tip: '一刀连切，小心炸弹',
+  },
+  td: {
+    key: 'td',
+    name: '星港塔防',
+    short: 'TOWER',
+    accent: 'blue',
+    unit: '分数',
+    modes: Td.MODES,
+    order: Td.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/td/index/index',
+    tip: '漏一艘就少一格耐久',
+  },
 };
 
 const GAME_ORDER = [
@@ -162,6 +188,8 @@ const GAME_ORDER = [
   'match3',
   'gomoku',
   'shooter',
+  'slice',
+  'td',
 ];
 
 function gameOf(game) {

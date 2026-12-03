@@ -1,0 +1,112 @@
+<view class="game sl {{narrow ? 'game-narrow' : ''}}">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">←</view>
+
+    <view class="tags">
+      <text class="tag tag-red">{{modeName}}</text>
+      <text class="tag">{{modeBadge}}</text>
+      <text class="tag" wx:if="{{paused}}">已暂停</text>
+    </view>
+
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">分数</text>
+        <text class="m-v">{{score}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">连切</text>
+        <text class="m-v {{comboHot ? 'm-combo-hot' : ''}}">{{comboText}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">切中</text>
+        <text class="m-v">{{slices}}</text>
+      </view>
+      <view class="metric" wx:if="{{!narrow}}">
+        <text class="m-k">用时</text>
+        <text class="m-v">{{timeText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <view
+      class="stage"
+      catchtouchstart="onTouchStart"
+      catchtouchmove="onTouchMove"
+      catchtouchend="onTouchEnd"
+      catchtouchcancel="onTouchEnd"
+    >
+      <canvas type="2d" id="cv" class="cv" style="width:{{boardW}}px;height:{{boardH}}px;"></canvas>
+      <view class="sl-hint" wx:if="{{!started}}">
+        <text class="sl-hint-t">按住并滑动切水果</text>
+        <text class="sl-hint-s">别切到炸弹 · 漏果会掉命</text>
+      </view>
+      <view class="sl-loading" wx:if="{{!canvasReady}}">案板加载中…</view>
+    </view>
+
+    <view class="dock dock-right">
+      <view class="panel panel-life">
+        <text class="panel-k">生命</text>
+        <view class="heart-row">
+          <view class="heart {{item ? 'heart-on' : ''}}" wx:for="{{hearts}}" wx:key="index"></view>
+        </view>
+        <text class="panel-sub">漏果 / 炸弹各 -1</text>
+      </view>
+      <view class="panel">
+        <text class="panel-k">最高连切</text>
+        <text class="panel-v panel-small">{{bestComboText}}</text>
+        <text class="panel-sub">一刀多果，倍率翻倍</text>
+      </view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goRank">排行榜</view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{paused && !dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">已暂停</text>
+        <text class="dlg-badge dlg-badge-red">{{modeName}}</text>
+      </view>
+      <text class="dlg-tip">切到后台也会自动暂停，回来接着切</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="togglePause">继续</view>
+        <view class="dlg-btn" bindtap="replay">重开</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">这一局结束</text>
+        <text class="dlg-badge dlg-badge-red">{{modeName}}</text>
+      </view>
+      <view class="dlg-stats">
+        <view class="dlg-stat">
+          <text class="dlg-k">得分</text>
+          <text class="dlg-v">{{dlgScore}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">最多连切</text>
+          <text class="dlg-v">{{dlgCombo}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">切中</text>
+          <text class="dlg-v">{{dlgSlices}} 个</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">坚持</text>
+          <text class="dlg-v">{{dlgTime}}</text>
+        </view>
+      </view>
+      <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="replay">再来一局</view>
+        <view class="dlg-btn" bindtap="goRank">排行榜</view>
+        <view class="dlg-btn" bindtap="goBack">退出</view>
+      </view>
+    </view>
+  </view>
+</view>

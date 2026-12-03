@@ -73,9 +73,32 @@ const GAMES = {
     },
     scoreName: '分数',
   },
+  td: {
+    collection: 'td_rank',
+    name: '星港塔防',
+    subName: '波次',
+    subDir: 'desc',
+    // sub 记打到的波次；打通 15 波记 cleared，榜上写「通关」
+    subText: function (n, row) {
+      if (row && row.cleared) return '通关';
+      return n > 0 ? '第 ' + n + ' 波' : '—';
+    },
+    scoreName: '分数',
+  },
+  slice: {
+    collection: 'slice_rank',
+    name: '水果切切',
+    subName: '连切',
+    subDir: 'desc',
+    // sub 记本局最高连切，榜上写成 ×N
+    subText: function (n) {
+      return n > 1 ? '×' + n : '—';
+    },
+    scoreName: '分数',
+  },
 };
 
-const GAME_ORDER = ['bubble', 'runner', 'sokoban', 'match3', 'shooter'];
+const GAME_ORDER = ['bubble', 'runner', 'sokoban', 'match3', 'shooter', 'slice', 'td'];
 const SCHEMA_VER = 1;
 const CLOUD_LIMIT = 50;
 const LOCAL_LIMIT = 20;

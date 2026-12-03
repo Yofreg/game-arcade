@@ -56,7 +56,13 @@
     "pages/shooter/pick/pick",
     "pages/shooter/game/game",
     "pages/shooter/rank/rank",
-    "pages/shooter/dps/dps"
+    "pages/shooter/dps/dps",
+    "pages/slice/index/index",
+    "pages/slice/game/game",
+    "pages/slice/rank/rank",
+    "pages/td/index/index",
+    "pages/td/game/game",
+    "pages/td/rank/rank"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",
