@@ -379,7 +379,7 @@ const BOSS_EVERY_MS = 150000; // 第十四版：每 2 分半来一场 BOSS 战�
 const BOSS_WARN_MS = 15000; // 提前 15 秒预告「前方 BOSS 出现」
 const BOSS_BASE_HP = 12000; // 第八版：15000 → 12000
 const BOSS_HP_STEP = 3000; // 每打完一轮 +3000（原 5000）
-const STAGE_HP_STEP = 10; // 第十八版：每过一场双 BOSS 关，所有敌机 / 陨石 +10 血
+const STAGE_HP_STEP = 10; // 第十八版：每过一场双 BOSS 关，所有敌机 +10 血（陨石不吃，只走环境加血）
 const BOSS_FIRE_MS = 3000; // 首轮每 3 秒一轮
 const BOSS_FIRE_STEP = 200; // 每打完一轮快 0.2 秒
 const BOSS_FIRE_MIN = 2000; // 最快 2 秒一轮
@@ -844,11 +844,12 @@ function bossEveryMs(state) {
   return (final ? state.bossEveryFinal : state.bossEvery) || BOSS_EVERY_MS;
 }
 
-// 第十八版：每通过一场双 BOSS 关（第 3、6、9、12、15 关），所有敌机 / 陨石 +10 血。
+// 第十八版：每通过一场双 BOSS 关（第 3、6、9、12、15 关），所有**敌机** +10 血。
+// 陨石不吃这一项（它只有「环境加血」，见 spawnRock / setEnv）。
 // 第 16 关时 bossRound = 15 → 已经过了 5 场双 BOSS → +50（和文档里的例子一致）
 function stageHpBonus(state) {
   if (!state) return 0;
-  return Math.floor((state.bossRound || 0) / BOSS_DOUBLE_EVERY) * STAGE_HP_STEP;
+  return Math.floor((state.bossRound || 0) / BOSS_DOUBLE_EVERY) * STAGE_HP_STEP; // 只给敌机用
 }
 
 // 第 16 关（最终决战）每只 BOSS 的血量：与第 15 关同一档
@@ -1106,7 +1107,8 @@ function setEnv(state, key, events) {
     }
   }
   if (def && (def.rockHp || def.rockHpStep)) {
-    const add = envRockHpBonus(state) + stageHpBonus(state);
+    // 陨石只吃环境加血，不吃「每过双 BOSS 关 +10」那项（第十八版修订）
+    const add = envRockHpBonus(state);
     if (add > 0) {
       for (let i = 0; i < state.enemies.length; i++) {
         const e = state.enemies[i];
@@ -2119,9 +2121,9 @@ function spawnRock(state, kind, atX, atY) {
     const rr = 0.7 + random() * 0.34;
     shape.push({ a: a, r: rr });
   }
-  // 第十八版：陨石同样是「基础 + 关卡加血 + 环境加血」先叠加，最后乘难度系数
+  // 第十八版：陨石只叠「环境加血」，最后乘难度系数（不吃「每过双 BOSS 关 +10」）
   const envRock = envRockHpBonus(state);
-  const rockAdd = envRock + stageHpBonus(state);
+  const rockAdd = envRock;
   const rockHp = Math.round((def.hp + rockAdd) * (state.hpMul || 1));
   const e = {
     id: state.nextId++,
