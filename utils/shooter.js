@@ -28,7 +28,7 @@
 //   B/C/D 开大瞬间全屏清弹；D 弹雨 0.1s/20 → 30 伤；B 强化「歼星 +30 伤 / +1 秒」，
 //   D 强化「散弹 -0.1s」上限 2、「弹雨 +10 伤」上限 3；突击 / 炼狱攒大招各多 5 / 10 架；
 //   新增 1000 连击（各机专属）：A 跟踪弹常驻 30px（开大 40px）溅射、B 巨炮 1/3 屏宽、
-//   C 基础间隔 -0.05 秒（开大在这基础上翻倍）、D 大散弹 3 连爆炸（后两圈 50% 伤害）。
+//   C 基础间隔 -0.05 秒（开大在这基础上翻倍）、D 大散弹 3 连爆炸（三圈全额）。
 // 第十版修订（平衡性）：C 主机改为不吃弹、防爆弹吞弹 +10 伤；D 大散弹 9px 溅射；
 //   A 超载期间跟踪弹 15px 溅射；C 铁壁期间主机与僚机射速翻倍；C 专属强化「大招射速 +1 倍」
 //   换成「防爆弹 +1 枚」。
@@ -1834,7 +1834,7 @@ function fireGuard(state, lv) {
 }
 
 // 大散弹：左右两个炮口各两颗，每口 -4 度、+4 度
-// 第十七版：1000 连击时变成 3 连爆炸（落点之后再接两个圆，圆心压在上一圈边上，后两圈 50% 伤害）
+// 第十八版：1000 连击时变成 3 连爆炸（落点之后再接两个圆，圆心压在上一圈边上，三圈都是全额伤害）
 function fireShot(state, lv) {
   const s = state.ship;
   const w = WINGS.shot;
@@ -1854,7 +1854,7 @@ function fireShot(state, lv) {
         r: 4.4,
         dmg: dmg,
         splash: WINGS.shot.splash, // 第十六版：落点炸开半径 18 → 20px 的圆
-        chain: chain, // 第十七版：连爆炸（1 = 只炸一下，3 = 三圈咬合，后两圈半伤）
+        chain: chain, // 第十八版：连爆炸（1 = 只炸一下，3 = 三圈咬合，全额伤害）
         pierce: false,
         eat: false,
         guard: false,
@@ -3296,7 +3296,7 @@ function step(state, dtMs) {
       const dead = damageEnemy(state, e, dealt, events, b.x, b.src);
       if (dead) state.enemies.splice(k, 1);
       // 第十版修订：大散弹落点炸开，范围里其他敌机也吃这一发
-      // 第十七版：1000 连击时走 3 连爆炸（沿弹道再补两圈，后两圈半伤）
+      // 第十八版：1000 连击时走 3 连爆炸（沿弹道再补两圈，全额伤害）
       if (b.splash) splashChain(state, b, dealt, e.id, events);
       if (gone) break;
     }
@@ -3583,6 +3583,7 @@ module.exports = {
   COMBO_C_RATE_CUT: COMBO_C_RATE_CUT,
   COMBO_D_CHAIN: COMBO_D_CHAIN,
   COMBO_D_GAP: COMBO_D_GAP,
+  COMBO_WING_DMG: COMBO_WING_DMG,
   beamHalfW: beamHalfW,
   ULT_BEAM_DMG: ULT_BEAM_DMG,
   ULT_RAIN_DMG: ULT_RAIN_DMG,

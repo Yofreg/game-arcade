@@ -480,12 +480,12 @@ const pageDef = {
     this.setData({ flash: text });
   },
 
-  // 第十七版 · 1000 连击的各机专属增益（提示与属性面板共用这一份文案）
+  // 第十八版 · 1000 连击的各机专属增益（提示与属性面板共用这一份文案）
   comboMaxTip() {
     const key = (this.state && this.state.fighter) || 'A';
     if (key === 'A') return '爆炸圈 ' + Shooter.COMBO_A_SPLASH + 'px · 圈内只有 1 个目标时 ×' + Shooter.COMBO_A_SOLO_MUL;
-    if (key === 'B') return '歼星巨炮扩到 1/3 屏宽';
-    if (key === 'C') return '主机基础间隔 -' + Shooter.COMBO_C_RATE_CUT / 1000 + ' 秒（开大再翻倍）';
+    if (key === 'B') return '歼星扩到 1/3 屏宽 · 每 0.1 秒 +' + Shooter.COMBO_B_BEAM_DMG + ' 伤';
+    if (key === 'C') return '主机间隔 -' + Shooter.COMBO_C_RATE_CUT / 1000 + ' 秒 · 防爆弹 +' + Shooter.COMBO_WING_DMG.guard + ' 伤';
     return '大散弹变成 ' + Shooter.COMBO_D_CHAIN + ' 连爆炸';
   },
 
