@@ -277,8 +277,8 @@ const REWARDS = {
   universal: [
     { id: 'u_dmg', name: '主机伤害 +2', desc: '每发子弹伤害 +2，可叠加', tag: '通用' },
     { id: 'u_rate', name: '主机射速 -0.05', desc: '主机每发间隔 -0.05 秒', tag: '通用', max: 2 },
-    { id: 'u_shield', name: '护盾 +1 秒', desc: 'H 护盾与受伤护盾都 +1 秒，最多 5 次', tag: '通用', max: 5 }, // 第十四版：加上限 5 次
-    { id: 'u_bomb', name: '清屏 +200', desc: 'S 与击落 BOSS 的清屏伤害 +200，最多 4 次', tag: '通用', max: 4 }, // 第十四版：+100 → +200，上限 4 次
+    { id: 'u_shield', name: '护盾 +1 秒', desc: 'H 护盾与受伤护盾都 +1 秒，可无限叠加', tag: '通用' }, // 第十八版：取消 5 次上限
+    { id: 'u_bomb', name: '清屏 +200', desc: 'S 与击落 BOSS 的清屏伤害 +200，可无限叠加', tag: '通用' }, // 第十八版：取消 4 次上限
   ],
   A: [
     { id: 'a_dur', name: '大招 +1 秒', desc: '超载持续 3 秒起，每选一次 +1 秒，最多 3 次', tag: '疾风', max: 3 }, // 第十二版：加上限 3 次
@@ -379,6 +379,7 @@ const BOSS_EVERY_MS = 150000; // 第十四版：每 2 分半来一场 BOSS 战�
 const BOSS_WARN_MS = 15000; // 提前 15 秒预告「前方 BOSS 出现」
 const BOSS_BASE_HP = 12000; // 第八版：15000 → 12000
 const BOSS_HP_STEP = 3000; // 每打完一轮 +3000（原 5000）
+const STAGE_HP_STEP = 10; // 第十八版：每过一场双 BOSS 关，所有敌机 / 陨石 +10 血
 const BOSS_FIRE_MS = 3000; // 首轮每 3 秒一轮
 const BOSS_FIRE_STEP = 200; // 每打完一轮快 0.2 秒
 const BOSS_FIRE_MIN = 2000; // 最快 2 秒一轮
@@ -401,16 +402,17 @@ const COMBO_MAIN_DMG = 2; // 100 连击：主机子弹 +2 伤
 const COMBO_BOSS_MUL = 0.1; // 500 连击：对 BOSS 伤害 +10%
 const COMBO_HALF_DOWN = 0.5; // 250 连击：受伤时「只降主机」的概率，剩下 50% 只降僚机
 // 第十七版 · 1000 连击（各机专属）
-const HOMING_ULT_SPLASH = 30; // A：超载期间跟踪弹炸 30px（第十二版）
-const COMBO_A_SPLASH = 30; // A：跟踪弹不开大也炸 30px
-const COMBO_A_SPLASH_ULT = 40; // A：开大期间扩到 40px
+const HOMING_SPLASH = 30; // 第十八版：A 的跟踪弹默认就炸 30px（开不开大招都一样）
+const COMBO_A_SPLASH = 40; // A 1000 连击：爆炸圈扩到 40px（同样不分开不开大）
+const COMBO_A_SOLO_MUL = 2; // A 1000 连击：爆炸圈里只有 1 个目标时，这发导弹 2 倍伤害
+const COMBO_B_BEAM_DMG = 30; // B 1000 连击：歼星每 0.1 秒 +30 伤
 const COMBO_C_RATE_CUT = 50; // C：每发间隔 -0.05 秒
-const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（后两圈圆心压在上一圈边上）
+const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（后两圈圆心压在上一圈边上，全额伤害）
 const COMBO_D_GAP = 1; // 爆炸圈圆心距 = 半径 → 圆心压在上一圈边上（互相咬合）
-const COMBO_D_RING_MUL = 0.5; // 后续两圈只造成 50% 伤害（直击圈仍是满额）
+const COMBO_WING_DMG = { homing: 0, laser: 0, guard: 20 }; // 1000 连击：仅 C 的防爆弹还有固定加伤
 
 // 第十六版：难度不再只靠「格血 + 移速」，敌机 / 陨石按难度加厚，BOSS 再按难度加固定血量
-// hpMul 是相对巡航的倍数（突击 1.2 / 炼狱 1.5），bossAdd 是每场 BOSS 的额外血量
+// hpMul 是相对巡航的倍数（突击 1.2 / 炼狱 1.5）；BOSS 血量与出 BOSS 间隔另按难度分档（2026-12 第十八版）
 const MODE_HP_MUL = { cruise: 1, assault: 1.2, hell: 1.5 };
 const MODE_BOSS_ADD = { cruise: 0, assault: 5000, hell: 10000 };
 
@@ -497,8 +499,11 @@ const MODES = {
     meta: '敌机慢 · 弹幕稀',
     hp: 4,
     mul: 1,
-    hpMul: 1, // 第十六版：巡航是基准血量（敌机 / 陨石 ×1，BOSS 不加血）
-    bossAdd: 0,
+    hpMul: 1, // 第十六版：巡航是基准血量（敌机 / 陨石 ×1）
+    bossBase: 12000, // 第十八版：第 1 关 BOSS 血量（每关再 +bossStep）
+    bossStep: 3000,
+    bossEvery: 120000, // 第十八版：每 120 秒出一次 BOSS
+    bossEveryFinal: 150000, // 第 16 关 150 秒
     ultAdd: 0, // 第十七版：攒一个大招要多击落几架（相对巡航）
     spawn: 1.95,
     capWave: 40, // 第十五版：出怪间隔到第 40 波才压到最低
@@ -513,7 +518,10 @@ const MODES = {
     hp: 4,
     mul: 1.15,
     hpMul: 1.2, // 第十六版：敌机 / 陨石血量 ×1.2
-    bossAdd: 5000, // 每场 BOSS 多 5000 血
+    bossBase: 15000, // 第十八版：第 1 关 15000 血，每关 +3500，第 15 关 64000
+    bossStep: 3500,
+    bossEvery: 135000,
+    bossEveryFinal: 180000,
     ultAdd: 5, // 第十七版：攒大招比巡航多 5 架
     spawn: 1.55,
     capWave: 30, // 第十五版：第 30 波才压到最低
@@ -528,7 +536,10 @@ const MODES = {
     hp: 3,
     mul: 1.35,
     hpMul: 1.5, // 第十六版：敌机 / 陨石血量 ×1.5
-    bossAdd: 10000, // 每场 BOSS 多 10000 血
+    bossBase: 18000, // 第十八版：第 1 关 18000 血，每关 +4500，第 15 关 81000
+    bossStep: 4500,
+    bossEvery: 150000,
+    bossEveryFinal: 210000,
     ultAdd: 10, // 第十七版：攒大招比巡航多 10 架
     spawn: 1.25,
     capWave: 20, // 第十五版：第 20 波才压到最低
@@ -819,9 +830,25 @@ function bossHpFor(bossKills) {
   return BOSS_BASE_HP + BOSS_HP_STEP * Math.max(0, bossKills || 0);
 }
 
-// 第十六版：同一关的 BOSS 血量随难度加固定值（巡航 +0 / 突击 +5000 / 炼狱 +10000）
+// 第十八版：BOSS 血量按难度分档（巡航 12000+3000/关、突击 15000+3500、炼狱 18000+4500）
 function bossHpIn(state, bossKills) {
-  return bossHpFor(bossKills) + ((state && state.bossAdd) || 0);
+  const base = (state && state.bossBase) || BOSS_BASE_HP;
+  const step = (state && state.bossStep) || BOSS_HP_STEP;
+  return base + step * Math.max(0, bossKills || 0);
+}
+
+// 第十八版：出 BOSS 的间隔按难度分（120/135/150 秒，第 16 关 150/180/210 秒）
+function bossEveryMs(state) {
+  if (!state) return BOSS_EVERY_MS;
+  const final = (state.bossRound || 0) >= BOSS_STAGES - 1;
+  return (final ? state.bossEveryFinal : state.bossEvery) || BOSS_EVERY_MS;
+}
+
+// 第十八版：每通过一场双 BOSS 关（第 3、6、9、12、15 关），所有敌机 / 陨石 +10 血。
+// 第 16 关时 bossRound = 15 → 已经过了 5 场双 BOSS → +50（和文档里的例子一致）
+function stageHpBonus(state) {
+  if (!state) return 0;
+  return Math.floor((state.bossRound || 0) / BOSS_DOUBLE_EVERY) * STAGE_HP_STEP;
 }
 
 // 第 16 关（最终决战）每只 BOSS 的血量：与第 15 关同一档
@@ -1065,29 +1092,31 @@ function setEnv(state, key, events) {
   if (base) state.envTimes[base.key] = (state.envTimes[base.key] || 0) + 1;
   const def = envOf(state);
   if (def && def.hpBonus) {
-    // 按「这次应该有的总量 - 这架已经拿到的量」补差，第二次草原只补 90 - 60 = 30
-    const add = envHpBonus(state);
+    // 第十八版：加血总量 = 关卡加血 + 环境加血，先求和再乘难度系数，和生成时口径一致
+    const want = envHpBonus(state) + stageHpBonus(state);
     for (let i = 0; i < state.enemies.length; i++) {
       const e = state.enemies[i];
       if (e.boss || e.rock || e.hp <= 0) continue; // 已经打掉的别再补血（补成正数会「诈尸」）
-      const delta = add - (e.envHp || 0);
-      if (delta <= 0) continue;
-      e.maxHp += delta;
-      e.hp = Math.min(e.maxHp, e.hp + delta);
-      e.envHp = add;
+      if (want <= (e.addRaw || 0)) continue;
+      const oldMax = e.maxHp;
+      e.addRaw = want;
+      e.maxHp = Math.round(((e.baseRaw || 0) + want) * (e.hpMul || 1));
+      e.hp = Math.min(e.maxHp, e.hp + (e.maxHp - oldMax));
+      e.envHp = envHpBonus(state);
     }
   }
   if (def && (def.rockHp || def.rockHpStep)) {
-    const add = envRockHpBonus(state);
+    const add = envRockHpBonus(state) + stageHpBonus(state);
     if (add > 0) {
       for (let i = 0; i < state.enemies.length; i++) {
         const e = state.enemies[i];
         if (!e.rock || e.hp <= 0) continue;
-        const delta = add - (e.envRockHp || 0);
-        if (delta <= 0) continue;
-        e.maxHp += delta;
-        e.hp = Math.min(e.maxHp, e.hp + delta);
-        e.envRockHp = add;
+        if (add <= (e.addRaw || 0)) continue;
+        const oldMax = e.maxHp;
+        e.addRaw = add;
+        e.maxHp = Math.round(((e.baseRaw || 0) + add) * (e.hpMul || 1));
+        e.hp = Math.min(e.maxHp, e.hp + (e.maxHp - oldMax));
+        e.envRockHp = envRockHpBonus(state);
       }
     }
   }
@@ -1165,7 +1194,10 @@ function newGame(mode, width, rng, height, fighter) {
     H: H,
     mul: m.mul,
     hpMul: m.hpMul || 1, // 第十六版：敌机 / 陨石血量倍率（相对巡航）
-    bossAdd: m.bossAdd || 0, // 第十六版：每场 BOSS 额外血量
+    bossBase: m.bossBase || BOSS_BASE_HP, // 第十八版：这一难度第 1 关的 BOSS 血量
+    bossStep: m.bossStep || BOSS_HP_STEP, // 每打完一关加多少
+    bossEvery: m.bossEvery || BOSS_EVERY_MS, // 第十八版：出 BOSS 的间隔（按难度）
+    bossEveryFinal: m.bossEveryFinal || BOSS_EVERY_MS,
     ultAdd: m.ultAdd || 0, // 第十七版：攒大招要多击落几架
     spawnBase: m.spawn,
     spawnCapWave: m.capWave, // 第十五版：这一难度到第几波把出怪间隔压到最低
@@ -1259,8 +1291,8 @@ function newGame(mode, width, rng, height, fighter) {
     pendingBossKey: '', // 双 BOSS 的第二只（血鬼）还没落地
     pendingBossAt: 0, // 血鬼降临的时间点
     silence: false, // 双生的蓝沉默：场上禁放大招
-    nextBossAt: BOSS_EVERY_MS / 1000,
-    nextBossHp: BOSS_BASE_HP + (m.bossAdd || 0),
+    nextBossAt: (m.bossEvery || BOSS_EVERY_MS) / 1000,
+    nextBossHp: m.bossBase || BOSS_BASE_HP,
     bossWarned: false, // 这一轮的 15 秒预警已经发过了
     over: false,
     reason: '',
@@ -1455,7 +1487,7 @@ function beamHalfW(state) {
 // B 巨炮：以机身中线为轴，左右各 half 扫到就挨打
 function ultBeamHit(state, events) {
   const half = beamHalfW(state);
-  const dmg = ULT_BEAM_DMG + (state.up.beamDmg || 0);
+  const dmg = ULT_BEAM_DMG + (state.up.beamDmg || 0) + (comboTierOf(state.combo) >= 4 ? COMBO_B_BEAM_DMG : 0);
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
     if (Math.abs(e.x - state.ship.x) > half + e.w / 2) continue;
@@ -1657,6 +1689,12 @@ function wingDamage(kind, lv) {
   return w.dmg[clamp(lv || 1, 1, MAX_WING_LV)] || w.dmg[1];
 }
 
+// 1000 连击：C 的防爆弹每枚 +20 伤（A/B 分别走单体双倍 / 歼星加伤，不在这里）
+function wingComboBonus(state, kind) {
+  if (comboTierOf(state.combo) < 4) return 0;
+  return COMBO_WING_DMG[kind] || 0;
+}
+
 function wingCount(kind, lv) {
   const w = WINGS[kind];
   if (!w) return 0;
@@ -1673,11 +1711,26 @@ function laserOffsets(lv) {
   return list;
 }
 
-function nearestEnemy(state, x, y) {
+// 第十八版：跟踪弹不追「打不动」的目标 —— 盾机开盾期间、BOSS 石化 / 变形期间都免伤
+function untouchableEnemy(e, state) {
+  if (!e || e.hp <= 0) return true;
+  if (e.shieldOn) return true;
+  if (e.boss) {
+    const t = state ? state.time : 0;
+    if ((e.petrifyUntil || 0) > t) return true;
+    if ((e.morphUntil || 0) > t) return true;
+  }
+  return false;
+}
+
+// skipUntouchable = true 时跳过无敌目标（只有跟踪弹这么索敌；
+// 激光 / 歼星 / 弹雨仍然是「扫到就打」，打无敌目标只会冒火花）
+function nearestEnemy(state, x, y, skipUntouchable) {
   let best = null;
   let bestD = 0;
   for (let i = 0; i < state.enemies.length; i++) {
     const e = state.enemies[i];
+    if (skipUntouchable && untouchableEnemy(e, state)) continue;
     const dx = e.x - x;
     const dy = e.y - y;
     const d = dx * dx + dy * dy;
@@ -1719,11 +1772,13 @@ function fireHoming(state, lv) {
   // 强化卡「跟踪弹 +2 枚」直接加在这一轮里
   const n = wingCount('homing', lv) + (state.up.wingExtra || 0);
   const nose = s.y - s.h / 2 + 2;
-  const target = nearestEnemy(state, s.x, nose);
+  const target = nearestEnemy(state, s.x, nose, true); // 第十八版：不锁定无敌目标
   const ult = ultActive(state);
-  // 第十七版：1000 连击起，跟踪弹不开大也有 30px 溅射，开大扩到 40px
+  // 第十八版：默认 30px 爆炸圈（开不开大一样），1000 连击扩到 40px；
+  // 1000 连击时如果圈里只有 1 个目标，这发导弹造成 2 倍伤害
   const comboMax = comboTierOf(state.combo) >= 4;
-  const splash = comboMax ? (ult ? COMBO_A_SPLASH_ULT : COMBO_A_SPLASH) : ult ? HOMING_ULT_SPLASH : 0;
+  const splash = comboMax ? COMBO_A_SPLASH : HOMING_SPLASH;
+  const soloMul = comboMax ? COMBO_A_SOLO_MUL : 1;
   for (let i = 0; i < n; i++) {
     // 左右交替：i 偶数走左机翼、奇数走右机翼，同侧多枚再依次往外挪
     const side = i % 2 === 0 ? -1 : 1;
@@ -1740,6 +1795,7 @@ function fireHoming(state, lv) {
       r: 3,
       ult: ult,
       splash: splash,
+      soloMul: soloMul, // 1000 连击：圈里只有 1 个目标时这发 ×2
     });
   }
   return n;
@@ -1750,7 +1806,7 @@ function fireGuard(state, lv) {
   const s = state.ship;
   const w = WINGS.guard;
   const y = s.y - s.h / 2 + 2;
-  const dmg = wingDamage('guard', lv);
+  const dmg = wingDamage('guard', lv) + wingComboBonus(state, 'guard');
   const count = w.n + (state.up.guardN || 0); // 强化卡「防爆弹 +1 枚」
   const pierce = ultPierce(state);
   const ult = ultActive(state);
@@ -1859,7 +1915,9 @@ function tickMissiles(state, dt, events) {
         break;
       }
     }
-    if (!target) target = nearestEnemy(state, m.x, m.y);
+    // 第十八版：目标如果进入无敌（盾机开盾 / BOSS 石化变形），立刻改锁别的目标
+    if (target && untouchableEnemy(target, state)) target = null;
+    if (!target) target = nearestEnemy(state, m.x, m.y, true);
     m.target = target ? target.id : 0;
 
     let cur = Math.atan2(m.vy, m.vx);
@@ -1879,10 +1937,17 @@ function tickMissiles(state, dt, events) {
       const e = state.enemies[k];
       if (Math.abs(m.x - e.x) > e.w / 2 + m.r) continue;
       if (Math.abs(m.y - e.y) > e.h / 2 + m.r) continue;
-      const dead = damageEnemy(state, e, m.dmg, events, m.x);
+      // 第十八版：1000 连击时，爆炸圈里只有这 1 个目标 → 这发导弹 2 倍伤害
+      const hot = (m.soloMul || 1) > 1;
+      const solo = hot && countInCircle(state, m.x, m.y, m.splash) <= 1;
+      const dealt = solo ? m.dmg * (m.soloMul || 1) : m.dmg;
+      const dead = damageEnemy(state, e, dealt, events, m.x);
       if (dead) state.enemies.splice(k, 1);
-      // 第十版修订：超载期间的跟踪弹命中后炸开 15px
-      if (m.splash) splashHit(state, m.x, m.y, m.splash, m.dmg, e.id, 'rgba(251, 113, 133,', events, 'gun');
+      // 第十版修订：跟踪弹命中后炸开（第十八版起默认 30px，1000 连击 40px）
+      if (m.splash) {
+        if (solo) burst(state, m.x, m.y, m.splash, 'rgba(251, 113, 133,', hot); // 已按 2 倍结算，这里只画圈
+        else splashHit(state, m.x, m.y, m.splash, m.dmg, e.id, 'rgba(251, 113, 133,', events, 'gun', hot);
+      }
       hit = true;
       break;
     }
@@ -1956,12 +2021,13 @@ function statsOf(state) {
     wingName: w.name,
     wingLv: wlv,
     wingMs: wingMsNow(state),
-    wingDmg: wingDamage(w.key, wlv) + (w.key === 'homing' ? up.homingDmg || 0 : 0),
+    wingDmg: wingDamage(w.key, wlv) + (w.key === 'homing' ? up.homingDmg || 0 : 0) + wingComboBonus(state, w.key),
     wingCount: wingCount(w.key, wlv) + (w.key === 'homing' ? up.wingExtra || 0 : w.key === 'guard' ? up.guardN || 0 : 0),
-    wingSplash: w.key === 'shot' ? WINGS.shot.splash : w.key === 'homing' ? (comboTierOf(state.combo) >= 4 ? (ultActive(state) ? COMBO_A_SPLASH_ULT : COMBO_A_SPLASH) : ultActive(state) ? HOMING_ULT_SPLASH : 0) : 0,
+    wingSplash: w.key === 'shot' ? WINGS.shot.splash : w.key === 'homing' ? (comboTierOf(state.combo) >= 4 ? COMBO_A_SPLASH : HOMING_SPLASH) : 0,
+    wingSoloMul: w.key === 'homing' && comboTierOf(state.combo) >= 4 ? COMBO_A_SOLO_MUL : 1,
     wingChain: w.key === 'shot' && comboTierOf(state.combo) >= 4 ? COMBO_D_CHAIN : 1,
     beamHalf: beamHalfW(state),
-    beamDmg: ULT_BEAM_DMG + (up.beamDmg || 0),
+    beamDmg: ULT_BEAM_DMG + (up.beamDmg || 0) + (comboTierOf(state.combo) >= 4 ? COMBO_B_BEAM_DMG : 0),
     rainDmg: ULT_RAIN_DMG + (up.rainDmg || 0),
     ultName: ult.name,
     ultCharges: state.ultCharges || 0,
@@ -1990,11 +2056,11 @@ function statsOf(state) {
 function spawnEnemy(state, type, x) {
   const def = ENEMY_TYPES[type] || ENEMY_TYPES[1];
   const random = state.rng;
-  // 大草原：普通机与特殊机多 60 血（BOSS 不算）
-  const bonus = def.boss ? 0 : envHpBonus(state);
-  // 第十六版：底血先按难度加成（突击 ×1.2 / 炼狱 ×1.5），环境加血仍是固定值
-  // BOSS 不吃这个倍率 —— 它的血量由 bossHpIn() 单独给（+5000 / +10000）
-  const baseHp = def.boss ? def.hp : Math.round(def.hp * (state.hpMul || 1));
+  // 第十八版：先叠「基础 + 关卡加血（每场双 BOSS 关 +10）+ 环境加血」，最后再乘难度系数
+  // （巡航 ×1 / 突击 ×1.2 / 炼狱 ×1.5）。BOSS 不吃这套，它的血量由 bossHpIn() 单独算。
+  const envAdd = def.boss ? 0 : envHpBonus(state);
+  const addRaw = def.boss ? 0 : envAdd + stageHpBonus(state);
+  const hp = def.boss ? def.hp : Math.round((def.hp + addRaw) * (state.hpMul || 1));
   const e = {
     id: state.nextId++,
     type: def.key,
@@ -2007,9 +2073,12 @@ function spawnEnemy(state, type, x) {
     y: -def.h / 2 - 8,
     w: def.w,
     h: def.h,
-    hp: baseHp + bonus,
-    maxHp: baseHp + bonus,
-    envHp: bonus, // 已经吃到的环境加血，换环境时按差额补
+    hp: hp,
+    maxHp: hp,
+    envHp: envAdd, // 已经吃到的环境加血，换环境时按差额补
+    baseRaw: def.hp, // 未乘难度系数的底血
+    addRaw: addRaw, // 已叠加的「关卡 + 环境」加血（未乘难度系数）
+    hpMul: state.hpMul || 1, // 换环境补血时要按同一个系数重算
     score: def.score,
     vy: def.speed * state.mul,
     sway: def.sway,
@@ -2050,11 +2119,10 @@ function spawnRock(state, kind, atX, atY) {
     const rr = 0.7 + random() * 0.34;
     shape.push({ a: a, r: rr });
   }
-  // 陨石雨第二次起：所有陨石 +100 血 / 层
-  // 第十六版：底血先按难度加成（突击 ×1.2 / 炼狱 ×1.5），环境加血仍是固定值
-  const rockBase = Math.round(def.hp * (state.hpMul || 1));
+  // 第十八版：陨石同样是「基础 + 关卡加血 + 环境加血」先叠加，最后乘难度系数
   const envRock = envRockHpBonus(state);
-  const rockHp = rockBase + envRock;
+  const rockAdd = envRock + stageHpBonus(state);
+  const rockHp = Math.round((def.hp + rockAdd) * (state.hpMul || 1));
   const e = {
     id: state.nextId++,
     type: 'rock',
@@ -2069,7 +2137,10 @@ function spawnRock(state, kind, atX, atY) {
     h: def.h,
     hp: rockHp,
     maxHp: rockHp,
-    envRockHp: rockHp - rockBase, // 这块石头吃到的环境加血
+    envRockHp: envRock, // 这块石头吃到的环境加血
+    baseRaw: def.hp, // 未乘难度系数的底血
+    addRaw: rockAdd, // 已叠加的「关卡 + 环境」加血
+    hpMul: state.hpMul || 1,
     score: def.score,
     vy: def.vy * Math.min(1.35, state.mul),
     sway: 0,
@@ -2334,7 +2405,21 @@ function explode(state, x, y, color, count) {
 
 // 第十二版修订：圆形范围伤害（D 的大散弹 18px、A 大招期间的跟踪弹 30px）
 // 以命中点为圆心，敌机按体积给一点宽容（用短边的 40% 当机体半径）
-function splashHit(state, x, y, radius, dmg, skipId, color, events, src) {
+// 圆里有多少个「够得到」的目标（爆炸圈起效的判定口径与 splashHit 一致）
+function countInCircle(state, x, y, radius) {
+  let n = 0;
+  for (let i = 0; i < state.enemies.length; i++) {
+    const e = state.enemies[i];
+    if (e.hp <= 0) continue;
+    const reach = radius + Math.min(e.w, e.h) * 0.4;
+    const dx = e.x - x;
+    const dy = e.y - y;
+    if (dx * dx + dy * dy <= reach * reach) n += 1;
+  }
+  return n;
+}
+
+function splashHit(state, x, y, radius, dmg, skipId, color, events, src, hot) {
   let hits = 0;
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
@@ -2346,15 +2431,14 @@ function splashHit(state, x, y, radius, dmg, skipId, color, events, src) {
     hits += 1;
     if (damageEnemy(state, e, dmg, events, x, src)) state.enemies.splice(i, 1);
   }
-  burst(state, x, y, radius, color);
+  burst(state, x, y, radius, color, hot);
   return hits;
 }
 
 // 第十七版：D 大散弹的 3 连爆炸。沿弹道方向再补（chain-1）个圆，
 // 后一个圆的圆心落在前一个圆的边上（圆心距 = 半径，圈与圈互相咬合）。
-// 第一圈（落点圈）满额伤害、且跳过刚被直击的那一架；
-// 后续两圈只造成 50% 伤害，但不再跳过直击目标 ——
-// 于是「一整发全中」的目标最多吃 100% + 50% + 50% = 2 倍，正好是上限。
+// 第十八版：三圈都是满额伤害，第一圈跳过刚被直击的那一架（不重复打同一发），
+// 后两圈照打 —— 大体型目标一发全中就是 3 倍。
 function splashChain(state, b, dealt, skipId, events) {
   const r = b.splash;
   const gap = r * COMBO_D_GAP;
@@ -2364,14 +2448,13 @@ function splashChain(state, b, dealt, skipId, events) {
   const sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1;
   const ux = b.vx / sp;
   const uy = b.vy / sp;
-  const ringDealt = dealt * COMBO_D_RING_MUL;
   for (let c = 1; c < n; c++) {
-    splashHit(state, b.x + ux * gap * c, b.y + uy * gap * c, r, ringDealt, 0, 'rgba(45, 212, 191,', events, b.src);
+    splashHit(state, b.x + ux * gap * c, b.y + uy * gap * c, r, dealt, 0, 'rgba(45, 212, 191,', events, b.src);
   }
 }
 
 // 命中点的一圈扩散环 + 几粒火花；页面层看到 ring 标记就画成空心圆
-function burst(state, x, y, radius, color) {  const random = state.rng;
+function burst(state, x, y, radius, color, hot) {  const random = state.rng;
   state.particles.push({
     x: x,
     y: y,
@@ -2382,6 +2465,7 @@ function burst(state, x, y, radius, color) {  const random = state.rng;
     color: color,
     r: radius,
     ring: true,
+    hot: !!hot, // 1000 连击的爆炸圈：页面层画成双环 + 更亮
   });
   for (let i = 0; i < 4; i++) {
     const ang = random() * Math.PI * 2;
@@ -2703,7 +2787,7 @@ function damageEnemy(state, e, amount, events, atX, src) {
       state.bossId = 0;
       state.bossType = '';
       state.nextBossHp = bossHpIn(state, state.bossRound);
-      state.nextBossAt = state.time + BOSS_EVERY_MS / 1000;
+      state.nextBossAt = state.time + bossEveryMs(state) / 1000;
       state.bossWarned = false; // 下一场的 15 秒预警重新计时
       // 第十四版：血鬼倒下 = 一场双 BOSS 打完 —— 上限 +1，再补一个大招，并必掉一个 X
       if (e.bossKey === 'blood') {
@@ -3409,6 +3493,9 @@ module.exports = {
   wingDef: wingDef,
   bossHpFor: bossHpFor,
   bossHpIn: bossHpIn,
+  bossEveryMs: bossEveryMs,
+  stageHpBonus: stageHpBonus,
+  STAGE_HP_STEP: STAGE_HP_STEP,
   bossFireMs: bossFireMs,
   envOf: envOf,
   envHpBonus: envHpBonus,
@@ -3490,12 +3577,12 @@ module.exports = {
   COMBO_BOSS_MUL: COMBO_BOSS_MUL,
   COMBO_HALF_DOWN: COMBO_HALF_DOWN,
   COMBO_A_SPLASH: COMBO_A_SPLASH,
-  COMBO_A_SPLASH_ULT: COMBO_A_SPLASH_ULT,
+  COMBO_A_SOLO_MUL: COMBO_A_SOLO_MUL,
+  COMBO_B_BEAM_DMG: COMBO_B_BEAM_DMG,
+  HOMING_SPLASH: HOMING_SPLASH,
   COMBO_C_RATE_CUT: COMBO_C_RATE_CUT,
   COMBO_D_CHAIN: COMBO_D_CHAIN,
   COMBO_D_GAP: COMBO_D_GAP,
-  COMBO_D_RING_MUL: COMBO_D_RING_MUL,
-  HOMING_ULT_SPLASH: HOMING_ULT_SPLASH,
   beamHalfW: beamHalfW,
   ULT_BEAM_DMG: ULT_BEAM_DMG,
   ULT_RAIN_DMG: ULT_RAIN_DMG,

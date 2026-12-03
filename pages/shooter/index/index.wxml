@@ -87,11 +87,11 @@
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
-      <text class="rule-t">每 2 分半 BOSS：雪帝/双生/陨神/爆裂，12000 血起、每场 +3000，突击 +5000、炼狱 +10000</text>
+      <text class="rule-t">BOSS 雪帝/双生/陨神/爆裂：巡航 120s·12000 血起（+3000/关）、突击 135s·15000（+3500）、炼狱 150s·18000（+4500）；第 16 关时间 +30s</text>
     </view>
     <view class="rule">
       <text class="rule-k">9</text>
-      <text class="rule-t">第 3 场双 BOSS；每关后换环境：陨石雨/大草原/冰与雪/干沙漠同种叠加，每种最多 4 次</text>
+      <text class="rule-t">第 3 场双 BOSS；每过一场双 BOSS 关所有敌机 +10 血（第 16 关 +50）；每关后换环境：陨石雨/大草原/冰与雪/干沙漠（同种叠加），每种最多 4 次</text>
     </view>
     <view class="rule">
       <text class="rule-k">10</text>
