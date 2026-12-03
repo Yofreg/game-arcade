@@ -267,7 +267,7 @@ const SPREAD_PATTERN = {
 const ULT_TABLE = {
   A: { key: 'A', name: '超载', short: '载', max: 5, kills: 30, ms: 3000, desc: '3 秒射速 ×3，开启时全屏清弹' }, // 第十四版：上限 6 → 5
   B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 3000, desc: '3 秒合并巨炮，1/4 屏宽 0.1s/90 伤，开启清弹' }, // 第十七版：80 伤 / 1/4 屏
-  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 35, ms: 4000, desc: '4 秒护盾 + 主机僚机全穿透，开启清弹' }, // 第十七版：开大瞬间清弹
+  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 35, ms: 4000, desc: '4 秒护盾 + 全穿透 + 防爆弹并拢 14px，开启清弹' }, // 第十八版：大招期间防爆弹 16 → 14px
   D: { key: 'D', name: '弹雨', short: '雨', max: 4, kills: 35, ms: 4000, desc: '4 秒全屏落雨，0.1s/30 伤，开启清弹' }, // 第十七版：20 → 30 伤
 };
 
@@ -405,6 +405,8 @@ const COMBO_HALF_DOWN = 0.5; // 250 连击：受伤时「只降主机」的概�
 const HOMING_SPLASH = 30; // 第十八版：A 的跟踪弹默认就炸 30px（开不开大招都一样）
 const COMBO_A_SPLASH = 40; // A 1000 连击：爆炸圈扩到 40px（同样不分开不开大）
 const COMBO_A_SOLO_MUL = 2; // A 1000 连击：爆炸圈里只有 1 个目标时，这发导弹 2 倍伤害
+const COMBO_A_RING = 'rgba(255, 100, 40,'; // A 1000 连击的爆炸圈 / 火花：金红色调（普通 30px 圈仍是淡粉）
+const GUARD_GAP_ULT = 14; // 第十八版：C 大招期间 4 枚防爆弹的横向间隔 16 → 14px（更集中）
 const COMBO_B_BEAM_DMG = 30; // B 1000 连击：歼星每 0.1 秒 +30 伤
 const COMBO_C_RATE_CUT = 50; // C：每发间隔 -0.05 秒
 const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（后两圈圆心压在上一圈边上，全额伤害）
@@ -1812,9 +1814,11 @@ function fireGuard(state, lv) {
   const count = w.n + (state.up.guardN || 0); // 强化卡「防爆弹 +1 枚」
   const pierce = ultPierce(state);
   const ult = ultActive(state);
+  // 第十八版：C 大招期间四枚并拢（16 → 14px），扫过的缝更窄、伤害更集中
+  const gap = ult ? GUARD_GAP_ULT : w.gap;
   let n = 0;
   for (let i = 0; i < count; i++) {
-    const dx = (i - (count - 1) / 2) * w.gap;
+    const dx = (i - (count - 1) / 2) * gap;
     state.bullets.push({
       x: s.x + dx,
       y: y,
@@ -1947,8 +1951,10 @@ function tickMissiles(state, dt, events) {
       if (dead) state.enemies.splice(k, 1);
       // 第十版修订：跟踪弹命中后炸开（第十八版起默认 30px，1000 连击 40px）
       if (m.splash) {
-        if (solo) burst(state, m.x, m.y, m.splash, 'rgba(251, 113, 133,', hot); // 已按 2 倍结算，这里只画圈
-        else splashHit(state, m.x, m.y, m.splash, m.dmg, e.id, 'rgba(251, 113, 133,', events, 'gun', hot);
+        // 画法跟普通 30px 圈一致，颜色单独走：千连用金红，平时淡粉
+        const ringColor = hot ? COMBO_A_RING : 'rgba(251, 113, 133,';
+        if (solo) burst(state, m.x, m.y, m.splash, ringColor, hot); // 已按 2 倍结算，这里只画圈
+        else splashHit(state, m.x, m.y, m.splash, m.dmg, e.id, ringColor, events, 'gun', hot);
       }
       hit = true;
       break;
@@ -3580,6 +3586,8 @@ module.exports = {
   COMBO_HALF_DOWN: COMBO_HALF_DOWN,
   COMBO_A_SPLASH: COMBO_A_SPLASH,
   COMBO_A_SOLO_MUL: COMBO_A_SOLO_MUL,
+  COMBO_A_RING: COMBO_A_RING,
+  GUARD_GAP_ULT: GUARD_GAP_ULT,
   COMBO_B_BEAM_DMG: COMBO_B_BEAM_DMG,
   HOMING_SPLASH: HOMING_SPLASH,
   COMBO_C_RATE_CUT: COMBO_C_RATE_CUT,

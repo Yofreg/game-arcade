@@ -484,7 +484,7 @@ const pageDef = {
   comboMaxTip() {
     const key = (this.state && this.state.fighter) || 'A';
     if (key === 'A') return '爆炸圈 ' + Shooter.COMBO_A_SPLASH + 'px · 圈内只有 1 个目标时 ×' + Shooter.COMBO_A_SOLO_MUL;
-    if (key === 'B') return '歼星扩到 1/3 屏宽 · 每 0.1 秒 +' + Shooter.COMBO_B_BEAM_DMG + ' 伤';
+    if (key === 'B') return '歼星过载：1/3 屏宽 · 每 0.1 秒 +' + Shooter.COMBO_B_BEAM_DMG + ' 伤';
     if (key === 'C') return '主机间隔 -' + Shooter.COMBO_C_RATE_CUT / 1000 + ' 秒 · 防爆弹 +' + Shooter.COMBO_WING_DMG.guard + ' 伤';
     return '大散弹变成 ' + Shooter.COMBO_D_CHAIN + ' 连爆炸';
   },
@@ -928,28 +928,21 @@ const pageDef = {
       // 溅射命中：一圈向外扩的环（不是实心粒子）
       if (p.ring) {
         const q = 1 - a;
+        // 第十八版修订：1000 连击的爆炸圈沿用 30px 圈的画法（半透明填充 + 一圈实线），
+        // 只把颜色换成金红、亮度提一档 —— 一眼能认出「这发是双倍」，又不会像选中框。
         const rad = p.r * (0.32 + 0.68 * q);
-        ctx.fillStyle = p.color + (a * 0.14).toFixed(2) + ')';
+        const fillA = a * (p.hot ? 0.22 : 0.14);
+        const lineA = Math.min(1, a * (p.hot ? 1.25 : 1.15));
+        // 千连圈：淡金色底 + 金红描边（普通圈就是单一淡粉）
+        ctx.fillStyle = (p.hot ? 'rgba(255, 190, 88,' : p.color) + fillA.toFixed(2) + ')';
         ctx.beginPath();
         ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = p.color + Math.min(1, a * 1.15).toFixed(2) + ')';
-        ctx.lineWidth = 0.7 + a * 1.9;
+        ctx.strokeStyle = p.color + lineA.toFixed(2) + ')';
+        ctx.lineWidth = (p.hot ? 1 : 0.7) + a * 1.9;
         ctx.beginPath();
         ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
         ctx.stroke();
-        // 第十八版：1000 连击的爆炸圈 —— 外面再套一圈细环，中间一点亮芯，和初始圈区分开
-        if (p.hot) {
-          ctx.strokeStyle = 'rgba(255, 228, 230, ' + Math.min(1, a * 1.2).toFixed(2) + ')';
-          ctx.lineWidth = 0.6 + a * 1.1;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, rad * 0.72, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.fillStyle = 'rgba(255, 241, 242, ' + (a * 0.35).toFixed(2) + ')';
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, Math.max(1.2, rad * 0.18), 0, Math.PI * 2);
-          ctx.fill();
-        }
         continue;
       }
       ctx.fillStyle = p.color + a.toFixed(2) + ')';
@@ -1393,6 +1386,8 @@ const pageDef = {
 
   // B 的大招：一道「贯通炮」。伤害宽度就是 ±W/6，所以用两条硬边线把这个宽度画实，
   // 柱体本身压透一点（里面的敌机还看得见），中轴加白芯、往里滚能量环、炮口带冲击环。
+  // 第十八版：1000 连击不是把同一门炮画宽就完事，而是换成「过载裂变」形态 ——
+  // 金白配色 + 斜向等离子流 + 边界刻度齿 + 双层炮口冲击环，一眼能认出是千连状态。
   drawUltBeam(ctx, s, t) {
     const x = s.ship.x;
     const half = Shooter.beamHalfW(s); // 第十七版：判定半宽 W/8（1000 连击 W/6）
@@ -1400,47 +1395,85 @@ const pageDef = {
     const top = 0;
     const h = Math.max(1, bottom - top);
     const pulse = 0.88 + Math.sin(t * 24) * 0.12;
+    const combo = Shooter.comboTierOf(s.combo) >= 4;
+    const C = combo
+      ? { halo: '253, 224, 71', body: '251, 191, 36', deep: '120, 53, 15', core: '255, 250, 235' }
+      : { halo: '139, 92, 246', body: '147, 100, 250', deep: '91, 33, 182', core: '233, 213, 255' };
 
     ctx.save();
 
     // 1) 外侧柔光：只比判定宽 7px，出了这两条边线就不算伤害
     const halo = ctx.createLinearGradient(x - half - 7, 0, x + half + 7, 0);
-    halo.addColorStop(0, 'rgba(139, 92, 246, 0)');
-    halo.addColorStop(0.16, 'rgba(139, 92, 246, 0.16)');
-    halo.addColorStop(0.5, 'rgba(196, 181, 253, 0.22)');
-    halo.addColorStop(0.84, 'rgba(139, 92, 246, 0.16)');
-    halo.addColorStop(1, 'rgba(139, 92, 246, 0)');
+    halo.addColorStop(0, 'rgba(' + C.halo + ', 0)');
+    halo.addColorStop(0.16, 'rgba(' + C.halo + ', ' + (combo ? 0.26 : 0.16) + ')');
+    halo.addColorStop(0.5, 'rgba(' + C.core + ', ' + (combo ? 0.28 : 0.22) + ')');
+    halo.addColorStop(0.84, 'rgba(' + C.halo + ', ' + (combo ? 0.26 : 0.16) + ')');
+    halo.addColorStop(1, 'rgba(' + C.halo + ', 0)');
     ctx.fillStyle = halo;
     ctx.fillRect(x - half - 7, top, (half + 7) * 2, h);
 
     // 2) 柱体：压透，敌机在里面也能看出轮廓
     const body = ctx.createLinearGradient(x - half, 0, x + half, 0);
-    body.addColorStop(0, 'rgba(91, 33, 182, 0.36)');
-    body.addColorStop(0.18, 'rgba(147, 100, 250, 0.26)');
-    body.addColorStop(0.5, 'rgba(233, 213, 255, 0.18)');
-    body.addColorStop(0.82, 'rgba(147, 100, 250, 0.26)');
-    body.addColorStop(1, 'rgba(91, 33, 182, 0.36)');
+    body.addColorStop(0, 'rgba(' + C.deep + ', 0.38)');
+    body.addColorStop(0.18, 'rgba(' + C.body + ', 0.28)');
+    body.addColorStop(0.5, 'rgba(' + C.core + ', ' + (combo ? 0.26 : 0.20) + ')');
+    body.addColorStop(0.82, 'rgba(' + C.body + ', 0.28)');
+    body.addColorStop(1, 'rgba(' + C.deep + ', 0.38)');
     ctx.fillStyle = body;
     ctx.fillRect(x - half, top, half * 2, h);
 
-    // 3) 往上滚的能量环：能看出这 3 秒一直在输出
-    for (let i = 0; i < 7; i++) {
-      const y = ((i * 46 + t * 430) % (h + 46)) - 14;
-      const a = 0.08 + 0.1 * Math.sin((y / h) * Math.PI);
-      ctx.fillStyle = 'rgba(237, 233, 254, ' + a.toFixed(2) + ')';
-      ctx.fillRect(x - half * 0.92, y, half * 1.84, 2.2);
+    // 3) 千连专属：斜向能量流。裁在柱体里往上冲，像过载的等离子
+    if (combo) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - half, top, half * 2, h);
+      ctx.clip();
+      ctx.lineWidth = 2.4;
+      const step = 28;
+      const flow = (t * 560) % step;
+      for (let i = -1; i < (h + 60) / step + 2; i++) {
+        const yy = i * step - flow;
+        ctx.strokeStyle = 'rgba(255, 246, 205, ' + (0.07 + 0.045 * Math.sin(i * 1.9 + t * 7)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.moveTo(x - half, yy);
+        ctx.lineTo(x + half, yy - half * 1.15);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
-    // 4) 中轴白芯（细，不挡视线）
-    const core = ctx.createLinearGradient(x - half * 0.12, 0, x + half * 0.12, 0);
+    // 4) 往上滚的能量环：能看出这几秒一直在输出（千连更密、更快）
+    const ringN = combo ? 6 : 7;
+    const ringStep = combo ? 62 : 46;
+    for (let i = 0; i < ringN; i++) {
+      const y = ((i * ringStep + t * (combo ? 640 : 430)) % (h + 46)) - 14;
+      const a = (combo ? 0.07 : 0.08) + 0.09 * Math.sin((y / h) * Math.PI);
+      ctx.fillStyle = 'rgba(' + C.core + ', ' + a.toFixed(2) + ')';
+      ctx.fillRect(x - half * 0.92, y, half * 1.84, combo ? 2.8 : 2.2);
+    }
+
+    // 5) 中轴白芯（细，不挡视线；千连粗一档）
+    const cw = half * (combo ? 0.20 : 0.12);
+    const core = ctx.createLinearGradient(x - cw, 0, x + cw, 0);
     core.addColorStop(0, 'rgba(255, 255, 255, 0)');
     core.addColorStop(0.5, 'rgba(255, 255, 255, ' + (0.78 * pulse).toFixed(2) + ')');
     core.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = core;
-    ctx.fillRect(x - half * 0.12, top, half * 0.24, h);
+    ctx.fillRect(x - cw, top, cw * 2, h);
 
-    // 5) 伤害边界：先铺一条柔光，再压一条实线，边缘就「亮」而不糊
-    ctx.strokeStyle = 'rgba(167, 139, 250, 0.45)';
+    // 6) 伤害边界：先铺一条柔光，再压一条实线，边缘就「亮」而不糊
+    if (combo) {
+      ctx.strokeStyle = 'rgba(253, 224, 71, ' + (0.5 * pulse).toFixed(2) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - half + 1.6, bottom);
+      ctx.lineTo(x - half + 1.6, top);
+      ctx.moveTo(x + half - 1.6, bottom);
+      ctx.lineTo(x + half - 1.6, top);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = 'rgba(' + C.body + ', 0.45)';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(x - half, bottom);
@@ -1449,7 +1482,7 @@ const pageDef = {
     ctx.lineTo(x + half, top);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(245, 243, 255, ' + (0.94 * pulse).toFixed(2) + ')';
+    ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.94 * pulse).toFixed(2) + ')';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(x - half, bottom);
@@ -1458,14 +1491,31 @@ const pageDef = {
     ctx.lineTo(x + half, top);
     ctx.stroke();
 
-    // 6) 炮口：白热光团 + 一圈往外扩的冲击环 + 两侧炮翼
-    const glow = ctx.createRadialGradient(x, bottom, 1, x, bottom, 19);
+    // 6b) 千连专属：边线外侧的刻度齿往上流动 —— 把「宽了多少」画出来
+    if (combo) {
+      const tick = 20;
+      const toff = (t * 300) % tick;
+      ctx.strokeStyle = 'rgba(253, 224, 71, ' + (0.55 * pulse).toFixed(2) + ')';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let y = bottom - toff; y > top; y -= tick) {
+        ctx.moveTo(x - half, y);
+        ctx.lineTo(x - half - 5, y);
+        ctx.moveTo(x + half, y);
+        ctx.lineTo(x + half + 5, y);
+      }
+      ctx.stroke();
+    }
+
+    // 7) 炮口：白热光团 + 一圈往外扩的冲击环 + 两侧炮翼（千连更大，多一圈反向环）
+    const gr = combo ? 26 : 19;
+    const glow = ctx.createRadialGradient(x, bottom, 1, x, bottom, gr);
     glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-    glow.addColorStop(0.42, 'rgba(233, 213, 255, 0.5)');
-    glow.addColorStop(1, 'rgba(139, 92, 246, 0)');
+    glow.addColorStop(0.42, 'rgba(' + C.core + ', 0.5)');
+    glow.addColorStop(1, 'rgba(' + C.halo + ', 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(x, bottom, 19, 0, Math.PI * 2);
+    ctx.arc(x, bottom, gr, 0, Math.PI * 2);
     ctx.fill();
 
     const ph = (t % 0.5) / 0.5;
@@ -1475,7 +1525,16 @@ const pageDef = {
     ctx.ellipse(x, bottom, half * (0.35 + ph * 0.8), 5 + ph * 13, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(196, 181, 253, 0.5)';
+    if (combo) {
+      const ph2 = ((t + 0.25) % 0.5) / 0.5;
+      ctx.strokeStyle = 'rgba(253, 224, 71, ' + (0.5 * (1 - ph2)).toFixed(2) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(x, bottom, half * (0.2 + ph2 * 0.55), 3 + ph2 * 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = combo ? 'rgba(253, 224, 71, 0.62)' : 'rgba(196, 181, 253, 0.5)';
     [-1, 1].forEach(function (dir) {
       ctx.beginPath();
       ctx.moveTo(x + dir * half * 0.7, bottom - 1);
@@ -2851,7 +2910,7 @@ const pageDef = {
             { k: '一轮', v: d.wingCount + ' 发' },
           ];
           if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射 ' + Shooter.WINGS.shot.splash + 'px' + (d.wingChain > 1 ? ' · ' + d.wingChain + ' 连爆' : '') });
-          if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +20 伤' });
+          if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +20 伤 · 大招并拢 ' + Shooter.GUARD_GAP_ULT + 'px' });
           if (d.wing === 'homing') rows.push({ k: '命中', v: d.wingSplash ? '爆炸 ' + d.wingSplash + 'px' : '单体命中' });
           return rows;
         })(),
@@ -2864,7 +2923,7 @@ const pageDef = {
             { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
             { k: '持续', v: d.ultMs / 1000 + ' 秒' },
           ];
-          if (d.fighter === 'B') rows.push({ k: '巨炮', v: '全宽 ' + Math.round(d.beamHalf * 2) + 'px · 0.1s/' + d.beamDmg + ' 伤' });
+          if (d.fighter === 'B') rows.push({ k: '巨炮', v: '全宽 ' + Math.round(d.beamHalf * 2) + 'px · 0.1s/' + d.beamDmg + ' 伤' + (d.combo >= Shooter.COMBO_TIERS[3] ? ' · 千连金白过载' : '') });
           if (d.fighter === 'D') rows.push({ k: '落雨', v: '0.1s/' + d.rainDmg + ' 伤' });
           return rows;
         })(),
