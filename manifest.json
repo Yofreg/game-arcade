@@ -254,7 +254,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "24202811b6fe1281a67c7666b9b28047822e9ec81fb6fd6b9cf6fb4130bbe551"
+      "sha256": "e5e6b2ff29c0fb4b0b3f4f7766e6a1130cff61531c1ce8113a0346fee319b8f1"
     },
     {
       "path": "pages/home/home.json",
@@ -670,7 +670,7 @@
     },
     {
       "path": "pages/shooter/game/def.js",
-      "sha256": "08d8beb165f39047c21bd7b01f9493fe59153bef8290068f6ea58cdc5b75fbf4"
+      "sha256": "01140a9c17cb74f8f7c703e74b05fa0128ae20fa16c75a71c56c8537526ecf8e"
     },
     {
       "path": "pages/shooter/game/game.js",
@@ -682,15 +682,15 @@
     },
     {
       "path": "pages/shooter/game/game.wxml",
-      "sha256": "c8b726253c7ad59f03f81c6a886856569899f6140f61be8fa5fa107402d5c3e4"
+      "sha256": "9de3a3c13d8318b62d69e05660fc920a41eaf2aa1b8ac3560974262c889ccce1"
     },
     {
       "path": "pages/shooter/game/game.wxss",
-      "sha256": "08e5ccdc166d47d3da720b87461065e142ecdbc3d4035cb5ab399857171d5503"
+      "sha256": "4c9252ff84c47743fb1dc5f278df8e3a32bcb01c585ca8b0e094942df9bdcf69"
     },
     {
       "path": "pages/shooter/index/index.js",
-      "sha256": "57ed4e0ab113c6e364d5748cff5d894410264c1a9697cffe673db116bcf18635"
+      "sha256": "18ed6d0d19ddd372461a3c2cbc931ba07cb212a328ff3a7c3f7f57ff8ac239a0"
     },
     {
       "path": "pages/shooter/index/index.json",
@@ -698,11 +698,11 @@
     },
     {
       "path": "pages/shooter/index/index.wxml",
-      "sha256": "bbcd4a510dcd0bf289d5aa9638a599693613edc3cf98ef27df5545442cc892c1"
+      "sha256": "12dd634f9be151c5a725ab4476985c6061fe702155017f70c4882537382cb498"
     },
     {
       "path": "pages/shooter/index/index.wxss",
-      "sha256": "376b1bdd378acedfdeaafab1af8fc899bcbca85eb7dbf709054cb61d8c359e58"
+      "sha256": "28669d67f6e5779e9b3cf8065076e5194fcfb871561aff317904345aa7aeb1f9"
     },
     {
       "path": "pages/shooter/pick/pick.js",
@@ -722,7 +722,7 @@
     },
     {
       "path": "pages/shooter/rank/rank.js",
-      "sha256": "97ea14874a2f4fe91d9a16624683e06555c461b6df8cda763d8b339e07d54742"
+      "sha256": "d1701530ac3437dd55405bc85a244531bf1ab01ade39b621aec6768fc5a1f8d4"
     },
     {
       "path": "pages/shooter/rank/rank.json",
@@ -730,7 +730,7 @@
     },
     {
       "path": "pages/shooter/rank/rank.wxml",
-      "sha256": "6c203ab362c2e57f7c5c1da9f9684e4bbbe9fe1ee3b42b61870059a909cc00fd"
+      "sha256": "a4ad60cd9598b37014bc908b60658fa466b5aac102273073f07f1d7f6bb43e27"
     },
     {
       "path": "pages/shooter/rank/rank.wxss",
@@ -1142,7 +1142,7 @@
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "9e616d7d8a2e12331f88ff834720a90fdfc4d52a65ee9bf14a64272e7553b41a"
+      "sha256": "14c0c359a800f8be354e2913bc6bae3d0b9df77140bd260b64b26a5c17a06dc7"
     },
     {
       "path": "utils/slice.js",

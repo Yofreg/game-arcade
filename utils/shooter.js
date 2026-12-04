@@ -359,6 +359,24 @@ const ENV_TABLE = {
     needBonus: 0,
     needStep: 0,
   },
+  // 第十九版：无尽专用的固定环境 —— 四种环境全部按「第 4 级」（叠 3 层）同时生效，
+  // 也就是 陨石 +300 血 / 敌机 +150 血 / 掉落 -5% / 攒大招多 25 架，整局不变。
+  // 具体数值同样由 hellDefOf() 现算，这里只留名字与说明。
+  endlessHell: {
+    key: 'endlessHell',
+    name: '无尽里地狱',
+    short: '尽',
+    desc: '四种环境全部 4 级同时生效（陨石 +300 血 · 敌机 +150 血 · 掉落 -5% · 攒大招多 25 架）',
+    rockSplit: true,
+    rockHp: 0,
+    rockHpStep: 0,
+    hpBonus: 0,
+    hpStep: 0,
+    dropCut: 0,
+    dropStep: 0,
+    needBonus: 0,
+    needStep: 0,
+  },
 };
 const ENV_ORDER = ['meteor', 'prairie', 'ice', 'desert'];
 // 第十四版：同一种环境一局最多出现 4 次（第 1~14 场各抽一次，所以到第 16 关时每种必是 2~4 次）
@@ -493,6 +511,20 @@ const BOSS_TYPES = {
 };
 const BOSS_ORDER = ['snow', 'twin', 'rock', 'burst'];
 
+// ---------- 第十九版：无尽 ----------
+// 无尽没有「第几关到顶」这回事：每 60 秒来一只单 BOSS，随机从五型里抽（含血鬼），
+// 血量 20000 + 5000×已通过关数；每过一关所有敌机 +20 血（未乘难度系数，炼狱 ×1.5 → 实际 +30）。
+const ENDLESS_BOSS_ORDER = BOSS_ORDER.concat(['blood']); // 雪帝 / 双生 / 陨神 / 爆裂 / 血鬼
+const ENDLESS_BOSS_BASE = 20000; // 第一只 20000 血
+const ENDLESS_BOSS_STEP = 5000; // 每过一关 +5000
+const ENDLESS_BOSS_EVERY = 60000; // 每关 60 秒一场 BOSS
+const ENDLESS_STAGE_HP = 20; // 每过 1 关所有敌机 +20 血（原始值，最后再乘难度系数）
+const ENDLESS_COMBO = 1000; // 开局直接挂上 1000 连击的档位
+const ENDLESS_ENV = 'endlessHell'; // 固定环境：无尽里地狱
+const ENDLESS_ENV_STACK = 3; // 四种环境都按「第 4 级」算（首次 + 3 层叠加）
+const ENV_TIMES_MAX_UI = 4; // 面板里「×4」用的次数（无尽里地狱四种都是 4 级）
+const ENDLESS_BOSS_UP = 2; // 每击败一只 BOSS，主机伤害 +2（不给三选一）
+
 const MODES = {
   cruise: {
     key: 'cruise',
@@ -551,9 +583,31 @@ const MODES = {
     spawn: 1.25,
     capWave: 25, // 第十八版：三档统一到第 25 波压到最低（原按难度 40/30/20）
   },
+  // 第十九版：无尽 —— 强度照炼狱（倍率 / 血量 / 出怪都同），但没有通关这回事。
+  // 开局把「限次数」的强化卡一次性拿满、直接挂 1000 连击，靠每关 60 秒一只 BOSS 把节奏顶起来。
+  endless: {
+    key: 'endless',
+    name: '无尽',
+    badge: '4 格血',
+    label: '4 格血',
+    desc: '每关 60 秒一只 BOSS，永远打不完。',
+    meta: '炼狱强度 · 限次卡全满 · 千连',
+    hp: 4,
+    mul: 1.35, // 与炼狱一致
+    hpMul: 1.5, // 与炼狱一致
+    bossBase: ENDLESS_BOSS_BASE,
+    bossStep: ENDLESS_BOSS_STEP,
+    bossEvery: ENDLESS_BOSS_EVERY,
+    bossEveryFinal: ENDLESS_BOSS_EVERY, // 无尽没有第 16 关，两档同值
+    ultAdd: 10, // 与炼狱一致
+    startCards: 0, // 不要选卡：限次卡开局直接全给（见 autoTakeLimited）
+    spawn: 1.25,
+    capWave: 25,
+    endless: true, // 标记位：关卡无上限 / 无连击 / 单 BOSS / 不减速 … 都看它
+  },
 };
 
-const MODE_ORDER = ['cruise', 'assault', 'hell'];
+const MODE_ORDER = ['cruise', 'assault', 'hell', 'endless'];
 
 // 掉落分两类：power 是火力道具（P/T），skill 是技能道具（S/H/X）。
 // 每类按数组顺序判定、命中一个就停，所以一架最多 1 个火力 + 1 个技能。
@@ -825,6 +879,11 @@ function modeOf(mode) {
   return MODES[mode] || MODES.assault;
 }
 
+// 第十九版：无尽模式（关卡无上限 / 无连击 / 单 BOSS / 不减速 / 不给三选一）
+function isEndless(state) {
+  return !!(state && state.endless);
+}
+
 function fighterOf(key) {
   return FIGHTERS[key] || FIGHTERS.A;
 }
@@ -847,6 +906,8 @@ function bossHpIn(state, bossKills) {
 // 第十八版：出 BOSS 的间隔按难度分（90/120/150 秒，第 16 关 120/150/180 秒）
 function bossEveryMs(state) {
   if (!state) return BOSS_EVERY_MS;
+  // 无尽没有「第 16 关」这一档，两档同值（都是 60 秒），这里直接返回省的判
+  if (isEndless(state)) return state.bossEvery || ENDLESS_BOSS_EVERY;
   const final = (state.bossRound || 0) >= BOSS_STAGES - 1;
   return (final ? state.bossEveryFinal : state.bossEvery) || BOSS_EVERY_MS;
 }
@@ -856,7 +917,10 @@ function bossEveryMs(state) {
 // 第 16 关时 bossRound = 15 → 已经过了 5 场双 BOSS → +50（和文档里的例子一致）
 function stageHpBonus(state) {
   if (!state) return 0;
-  return Math.floor((state.bossRound || 0) / BOSS_DOUBLE_EVERY) * STAGE_HP_STEP; // 只给敌机用
+  // 第十九版：无尽是「每过 1 关 +20」（原始值，乘完难度系数炼狱是 +30）；
+  // 普通模式仍是「每过一场双 BOSS 关 +10」。只给敌机用，陨石不吃。
+  if (isEndless(state)) return Math.max(0, Math.floor(state.bossRound || 0)) * ENDLESS_STAGE_HP;
+  return Math.floor((state.bossRound || 0) / BOSS_DOUBLE_EVERY) * STAGE_HP_STEP;
 }
 
 // 第 16 关（最终决战）每只 BOSS 的血量：与第 15 关同一档
@@ -877,9 +941,11 @@ function bossTypeOf(key) {
 function pickBossType(state) {
   const random = (state && state.rng) || Math.random;
   const last = state && state.lastBossType;
+  // 第十九版：无尽从五型里抽（多了血鬼），普通模式仍是四型
+  const order = isEndless(state) ? ENDLESS_BOSS_ORDER : BOSS_ORDER;
   const pool = [];
-  for (let i = 0; i < BOSS_ORDER.length; i++) {
-    if (BOSS_ORDER[i] !== last) pool.push(BOSS_ORDER[i]);
+  for (let i = 0; i < order.length; i++) {
+    if (order[i] !== last) pool.push(order[i]);
   }
   const i = Math.floor(random() * pool.length);
   return pool[clamp(i, 0, pool.length - 1)];
@@ -902,6 +968,8 @@ function comboTier(state) {
 }
 
 function addCombo(state, events) {
+  // 第十九版：无尽没有连击这回事 —— 开局挂上的 1000 档位一直不变
+  if (isEndless(state)) return state.combo || 0;
   state.combo = Math.max(0, state.combo || 0) + 1;
   if (state.combo > (state.maxCombo || 0)) state.maxCombo = state.combo;
   const tier = comboTierOf(state.combo);
@@ -913,6 +981,8 @@ function addCombo(state, events) {
 }
 
 function resetCombo(state, events) {
+  // 第十九版：无尽受伤 / 敌机逃逸都不掉档位
+  if (isEndless(state)) return (state && state.combo) || 0;
   if (!state || !state.combo) return 0;
   const was = state.combo;
   state.combo = 0;
@@ -953,9 +1023,9 @@ function snowWeakHit(e, atX) {
 
 function envOf(state) {
   if (!state || !state.env) return null;
-  // 里地狱是现算出来的（四种环境之和），算过就存进 envDef，每帧不必重算
-  if (state.env === 'hell') {
-    if (!state.envDef || state.envDef.key !== 'hell') state.envDef = hellDefOf(state);
+  // 里地狱 / 无尽里地狱都是现算出来的（四种环境之和），算过就存进 envDef，每帧不必重算
+  if (state.env === 'hell' || state.env === ENDLESS_ENV) {
+    if (!state.envDef || state.envDef.key !== state.env) state.envDef = hellDefOf(state, state.env);
     return state.envDef;
   }
   return ENV_TABLE[state.env] || null;
@@ -970,9 +1040,12 @@ function envOf(state) {
 // 陨石 +100~+300 血 / 敌机 +90~+150 血 / 掉落 -3%~-5% / 攒大招 +15~+25 架。
 // 例：4/4/4/4 不可能（只有 14 次）；4/4/4/2 → 陨石 +300、敌机 +150、掉落 -5%、大招 +15；
 //     4/4/3/3 → 陨石 +300、敌机 +150、掉落 -4%、大招 +25。
-function hellDefOf(state) {
-  const stackOf = function (key) {
-    return Math.max(0, envTimesOf(state, key) - 1);
+// key：'hell' 按本局实际次数算；ENDLESS_ENV 固定四环境都按第 4 级（叠 3 层）
+function hellDefOf(state, key) {
+  const fixed = key === ENDLESS_ENV ? ENDLESS_ENV_STACK : null;
+  const stackOf = function (k) {
+    if (fixed !== null) return fixed;
+    return Math.max(0, envTimesOf(state, k) - 1);
   };
   const m = ENV_TABLE.meteor;
   const p = ENV_TABLE.prairie;
@@ -982,9 +1055,9 @@ function hellDefOf(state) {
   const pStack = stackOf('prairie');
   const iStack = stackOf('ice');
   const dStack = stackOf('desert');
-  const base = ENV_TABLE.hell;
+  const base = fixed === null ? ENV_TABLE.hell : ENV_TABLE.endlessHell;
   return {
-    key: 'hell',
+    key: base.key,
     name: base.name,
     short: base.short,
     rockSplit: !!(m.rockSplit || p.rockSplit || i.rockSplit || d.rockSplit),
@@ -1055,10 +1128,11 @@ function envDescOf(state) {
   if (env.key === 'ice') {
     return '普通敌机道具概率 -' + Math.round(envDropCut(state) * 100) + '%';
   }
-  if (env.key === 'hell') {
+  if (env.key === 'hell' || env.key === ENDLESS_ENV) {
     // 四种环境同时生效：陨石裂块 + 陨石加血 / 敌机加血 / 掉落下降 / 攒大招更慢
     const rock = envRockHpBonus(state);
     return (
+      (env.key === ENDLESS_ENV ? '四环境全 4 级 · ' : '') +
       '陨石裂块' +
       (rock > 0 ? ' +' + rock + ' 血' : '') +
       ' · 敌机 +' + envHpBonus(state) + ' 血 · 掉落 -' + Math.round(envDropCut(state) * 100) + '% · 攒大招多 ' + envNeedBonus(state) + ' 架'
@@ -1308,10 +1382,44 @@ function newGame(mode, width, rng, height, fighter) {
     startCards: [],
     startCardMax: m.startCards || 0,
     startPick: false,
+    // 第十九版：无尽模式标记（关卡无上限 / 无连击 / 单 BOSS / 出怪不减速 / 不给三选一）
+    endless: !!m.endless,
     over: false,
     reason: '',
   };
+  // 第十九版：无尽开局 —— 限次强化卡一次拿满、直接挂 1000 连击、环境锁「无尽里地狱」、
+  // 第一只 BOSS 的类型也先抽好（预警横幅能报名字）
+  if (state.endless) {
+    state.combo = ENDLESS_COMBO;
+    state.maxCombo = ENDLESS_COMBO;
+    state.comboTier = comboTierOf(ENDLESS_COMBO);
+    state.env = ENDLESS_ENV;
+    state.envCount = 1;
+    state.envDef = null;
+    state.envTimes = {};
+    state.envTimes[ENDLESS_ENV] = 1;
+    autoTakeLimited(state);
+    state.nextBossType = pickBossType(state);
+  }
   return state;
+}
+
+// 第十九版：无尽开局把所有「有次数上限」的强化卡一次拿满（无限叠的 u_dmg / u_shield / u_bomb 不给）。
+// 走的是和 chooseReward 同一条 applyReward，顺便把 taken 记上，属性面板能回查。
+function autoTakeLimited(state) {
+  const list = REWARDS.universal.concat(REWARDS[state.fighter] || []);
+  const got = [];
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
+    if (r.max === undefined) continue;
+    for (let n = 0; n < r.max; n++) {
+      state.up.taken[r.id] = (state.up.taken[r.id] || 0) + 1;
+      applyReward(state, r.id);
+      got.push(r.id);
+    }
+  }
+  state.autoCards = got;
+  return got;
 }
 
 // ---------- 飞行与开火 ----------
@@ -1366,12 +1474,15 @@ function growUltMax(state, events) {
 
 // 第十四版：当前是不是第 16 关（最终决战）
 function isFinalStage(state) {
+  // 第十九版：无尽永远进不了最终决战（没有通关这回事）
+  if (isEndless(state)) return false;
   return !!state && (state.bossRound || 0) >= BOSS_STAGES - 1;
 }
 
-// 关卡号：打完 N 场就是第 N+1 关（封顶 16）
+// 关卡号：打完 N 场就是第 N+1 关（普通模式封顶 16，无尽没有上限）
 function stageOf(state) {
   if (!state) return 1;
+  if (isEndless(state)) return Math.max(1, Math.round((state.bossRound || 0) + 1));
   return clamp((state.bossRound || 0) + 1, 1, BOSS_STAGES);
 }
 
@@ -2028,8 +2139,9 @@ function statsOf(state) {
     combo: state.combo || 0,
     maxCombo: state.maxCombo || 0,
     comboTier: comboTierOf(state.combo),
-    stage: stageOf(state), // 第十四版：当前关卡（1~16）
-    stageMax: BOSS_STAGES,
+    stage: stageOf(state), // 第十四版：当前关卡（普通 1~16；无尽没有上限）
+    stageMax: isEndless(state) ? 0 : BOSS_STAGES,
+    endless: isEndless(state),
     cleared: !!state.cleared,
     finalStage: isFinalStage(state),
     lanes: pat.length,
@@ -2060,10 +2172,12 @@ function statsOf(state) {
     envDesc: env ? envDescOf(state) : '',
     envStack: env ? envStackOf(state) : 0,
     // 里地狱：四种环境各自在本局出现过几次（面板用它说明「等级之和」怎么来的）
+    // 无尽里地狱固定四种都 4 级，所以次数直接写 4（面板照样按「×4」显示）
     hellStacks:
-      env && env.key === 'hell'
+      env && (env.key === 'hell' || env.key === ENDLESS_ENV)
         ? ENV_ORDER.map(function (k) {
-            return { key: k, name: ENV_TABLE[k].name, times: envTimesOf(state, k), stack: Math.max(0, envTimesOf(state, k) - 1) };
+            const times = env.key === ENDLESS_ENV ? ENV_TIMES_MAX_UI : envTimesOf(state, k);
+            return { key: k, name: ENV_TABLE[k].name, times: times, stack: Math.max(0, times - 1) };
           })
         : null,
     bonus: bonus,
@@ -2228,7 +2342,8 @@ function spawnWave(state) {
     else spawnEnemy(state, pickLevel(state, random), x);
   }
   // 第十五版：BOSS 战期间（含双 BOSS 的 3 秒空档）出怪速度降 20%
-  const slow = state.bossId || state.pendingBossKey ? BOSS_SPAWN_SLOW : 1;
+  // 第十九版：无尽不降（BOSS 在场也照常刷，60 秒一只已经够密了）
+  const slow = !isEndless(state) && (state.bossId || state.pendingBossKey) ? BOSS_SPAWN_SLOW : 1;
   const base = spawnGapFor(state, state.wave);
   state.spawnCd = clamp(base * (0.85 + random() * 0.3) * slow, SPAWN_MIN, SPAWN_MAX * BOSS_SPAWN_SLOW);
 }
@@ -2305,7 +2420,8 @@ function spawnBoss(state, events, typeKey, opts) {
     key = BOSS_TYPES[typeKey] ? typeKey : state.nextBossType && BOSS_TYPES[state.nextBossType] ? state.nextBossType : pickBossType(state);
     hp = state.nextBossHp;
     if (!second) {
-      state.bossDouble = (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
+      // 第十九版：无尽全是单 BOSS，没有「第 3 场双 BOSS」
+      state.bossDouble = !isEndless(state) && (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
       state.nextBossType = '';
       state.bossType = key;
       state.lastBossType = key;
@@ -2836,7 +2952,8 @@ function damageEnemy(state, e, amount, events, atX, src) {
       state.nextBossAt = state.time + bossEveryMs(state) / 1000;
       state.bossWarned = false; // 下一场的 15 秒预警重新计时
       // 第十四版：血鬼倒下 = 一场双 BOSS 打完 —— 上限 +1，再补一个大招，并必掉一个 X
-      if (e.bossKey === 'blood') {
+      // 第十九版：无尽里的血鬼是「普通单 BOSS」，不加上限、也不固定掉 X（走普通掉落）
+      if (e.bossKey === 'blood' && !isEndless(state)) {
         growUltMax(state, events);
         grantUlt(state, events);
         dropAt(state, e.x, e.y, 'X');
@@ -2846,8 +2963,18 @@ function damageEnemy(state, e, amount, events, atX, src) {
       }
       events.push({ type: 'bossKill', score: gained, nextHp: state.nextBossHp, name: e.bossName || '母舰' });
       explode(state, e.x, e.y, 'rgba(251,191,36,', 34);
-      // 第七版：下一阶段换一种环境（不会和这一轮重复）；第十四版：第 16 关锁死里地狱
-      if (isFinalStage(state)) {
+      if (isEndless(state)) {
+        // 第十九版：无尽 —— 每击败一只主机伤害 +2（不给三选一），环境整局不变
+        state.up.mainDmg = (state.up.mainDmg || 0) + ENDLESS_BOSS_UP;
+        events.push({
+          type: 'endlessUp',
+          dmg: state.up.mainDmg,
+          stage: stageOf(state),
+          nextHp: state.nextBossHp,
+          name: e.bossName || '母舰',
+        });
+      } else if (isFinalStage(state)) {
+        // 第七版：下一阶段换一种环境（不会和这一轮重复）；第十四版：第 16 关锁死里地狱
         if (state.env !== 'hell') setEnv(state, 'hell', events);
       } else {
         const nextEnv = pickEnv(state, state.rng);
@@ -2859,9 +2986,13 @@ function damageEnemy(state, e, amount, events, atX, src) {
       // 第十版：每第 3 场（第 3、6、9… 场）可以连选 2 张
       // 第十六版修复：第 15 关打完也要给（以前为了「决战连战」整段跳过，进决战时一张牌都没有）；
       // 决战里那 5 只仍然不给。牌池抽空（全选满上限）时不弹窗，免得卡住不往下走。
+      // 第十九版：无尽不弹三选一（限次卡开局已经全给了，进度就是「每关主机 +2」）。
       state.pendingBossKey = '';
       state.pendingBossAt = 0;
-      {
+      if (isEndless(state)) {
+        state.rewardPending = null;
+        state.rewardPicks = 0;
+      } else {
         const picks = rollRewards(state);
         if (picks.length) {
           state.rewardPending = picks;
@@ -3039,7 +3170,7 @@ function step(state, dtMs) {
         // 提前 15 秒就把这一场的类型抽好，横幅能直接报出名字
         if (!state.nextBossType) state.nextBossType = pickBossType(state);
         const wdef = bossTypeOf(state.nextBossType);
-        const dbl = (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
+        const dbl = !isEndless(state) && (state.bossRound + 1) % BOSS_DOUBLE_EVERY === 0;
         events.push({ type: 'bossWarn', inMs: BOSS_WARN_MS, hp: state.nextBossHp, bossKey: wdef.key, name: wdef.name, double: dbl });
       }
     }
@@ -3608,6 +3739,17 @@ module.exports = {
   syncSilence: syncSilence,
   BOSS_TYPES: BOSS_TYPES,
   BOSS_ORDER: BOSS_ORDER,
+  ENDLESS_BOSS_ORDER: ENDLESS_BOSS_ORDER,
+  ENDLESS_BOSS_BASE: ENDLESS_BOSS_BASE,
+  ENDLESS_BOSS_STEP: ENDLESS_BOSS_STEP,
+  ENDLESS_BOSS_EVERY: ENDLESS_BOSS_EVERY,
+  ENDLESS_STAGE_HP: ENDLESS_STAGE_HP,
+  ENDLESS_COMBO: ENDLESS_COMBO,
+  ENDLESS_ENV: ENDLESS_ENV,
+  ENDLESS_ENV_STACK: ENDLESS_ENV_STACK,
+  ENDLESS_BOSS_UP: ENDLESS_BOSS_UP,
+  isEndless: isEndless,
+  autoTakeLimited: autoTakeLimited,
   BOSS_DOUBLE_EVERY: BOSS_DOUBLE_EVERY,
   BOSS_DOUBLE_DELAY: BOSS_DOUBLE_DELAY,
   BOSS_STAGES: BOSS_STAGES,

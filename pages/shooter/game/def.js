@@ -81,17 +81,21 @@ function saveBest(mode, record) {
   }
 }
 
-// 关卡文案：第 16 关打完叫「通关」
-function stageTextOf(stage, cleared) {
+// 关卡文案：第 16 关打完叫「通关」；无尽没有上限，也不会有「通关」
+function stageTextOf(stage, cleared, endless) {
   if (cleared) return '通关';
-  const n = Math.max(1, Math.min(Shooter.BOSS_STAGES, Math.round(Number(stage) || 1)));
+  const raw = Math.round(Number(stage) || 1);
+  if (endless) return '第 ' + Math.max(1, raw) + ' 关';
+  const n = Math.max(1, Math.min(Shooter.BOSS_STAGES, raw));
   return '第 ' + n + ' 关';
 }
 
-// 顶栏那格窄，用「12/16」省宽度
-function stageShortOf(stage, cleared) {
+// 顶栏那格窄，普通模式用「12/16」省宽度；无尽把关卡数直接写出来
+function stageShortOf(stage, cleared, endless) {
   if (cleared) return '通关';
-  const n = Math.max(1, Math.min(Shooter.BOSS_STAGES, Math.round(Number(stage) || 1)));
+  const raw = Math.round(Number(stage) || 1);
+  if (endless) return String(Math.max(1, raw));
+  const n = Math.max(1, Math.min(Shooter.BOSS_STAGES, raw));
   return n + '/' + Shooter.BOSS_STAGES;
 }
 
@@ -188,6 +192,7 @@ const pageDef = {
     stage: 1,
     stageText: '第 1 关',
     finalStage: false,
+    endless: false,
     timeText: '00:00',
     combo: 0,
     comboTier: 0,
@@ -254,6 +259,7 @@ const pageDef = {
       narrow: cap.width < 350,
       modeName: info.name,
       modeBadge: info.badge,
+      endless: !!info.endless,
       hp: info.hp,
       maxHp: info.hp,
       cells: hudCells(info.hp, info.hp),
@@ -455,9 +461,23 @@ const pageDef = {
       envStackText: '',
       infoOpen: false,
       info: null,
+      endless: !!info.endless,
     });
 
+    // 第十九版：无尽一进对局就锁在「无尽里地狱」，环境标签直接挂上（这一局不会再有切环境的事件）
+    if (info.endless) {
+      const envNow = Shooter.envOf(this.state);
+      const envDesc = envNow ? Shooter.envDescOf(this.state) : '';
+      this.setData({
+        envName: envNow ? envNow.name : '',
+        envDesc: envDesc,
+        envText: envNow ? envNow.name + ' · ' + envDesc : '',
+        envStackText: '',
+      });
+    }
+
     // 第十八版：突击 / 炼狱开局先弹一次强化三选一（打完 BOSS 那套），选完才开打；巡航没有
+    // 第十九版：无尽也不弹（限次卡开局已经在 newGame 里全给了）
     const startEv = Shooter.beginStartPick(this.state);
     if (startEv) this.handleEvents([startEv]);
   },
@@ -608,7 +628,14 @@ const pageDef = {
           : ev.double
             ? (ev.name || '母舰') + '击落 +' + ev.score + ' · 血鬼 3 秒后降临'
             : (ev.name || '母舰') + '击落 +' + ev.score + ' · 下一场 ' + ev.nextHp + ' 血';
-        this.flash((ev.name || '母舰') + '击落！', 2200);
+        // 无尽：击落的信息（+2 伤害 / 下一关血量）由紧接着的 endlessUp 一次说完，这里不抢话
+        if (!this.data.endless) this.flash((ev.name || '母舰') + '击落！', 2200);
+      } else if (ev.type === 'endlessUp') {
+        // 第十九版：无尽每关的进度 —— 主机伤害 +2、下一关 BOSS 血量
+        this.flash(
+          '第 ' + ev.stage + ' 关 · ' + (ev.name || '母舰') + '击落 · 主机伤害 +2（累计 +' + ev.dmg + '）· 下一关 ' + ev.nextHp + ' 血',
+          3200
+        );
       } else if (ev.type === 'bossBlast') {
         // 击落 BOSS 白送的全屏清扫
         const text = '清弹 ' + ev.cleared + ' · 全体 -' + ev.dmg;
@@ -743,7 +770,7 @@ const pageDef = {
       this.lastHud.stage = stg;
       this.lastHud.cleared = !!s.cleared;
       patch.stage = stg;
-      patch.stageText = stageShortOf(stg, s.cleared);
+      patch.stageText = stageShortOf(stg, s.cleared, s.endless);
       patch.finalStage = Shooter.isFinalStage(s) && !s.cleared;
     }
     if (this.lastHud.combo !== s.combo) {
@@ -1027,7 +1054,9 @@ const pageDef = {
   // 一种环境一套底色 + 飘落物：陨石雨 火星上浮 / 大草原 草籽萤火 / 冰与雪 斜落雪 / 干沙漠 横吹沙粒。
   // 全是固定伪随机的图元，不建数组，60 帧下开销可以忽略。
   drawBackdrop(ctx, W, H, t, env) {
-    const sky = ENV_SKY[env] || ENV_SKY.space;
+    // 第十九版：无尽里地狱沿用里地狱的天色与四套飘落物
+    const endlessHell = env === 'endlessHell';
+    const sky = ENV_SKY[env] || (endlessHell ? ENV_SKY.hell : ENV_SKY.space);
     ctx.fillStyle = sky.base;
     ctx.fillRect(-24, -24, W + 48, H + 48);
 
@@ -1050,8 +1079,8 @@ const pageDef = {
     if (env === 'prairie') this.drawSpores(ctx, W, H, t);
     else if (env === 'ice') this.drawSnow(ctx, W, H, t);
     else if (env === 'desert') this.drawSand(ctx, W, H, t);
-    else if (env === 'hell') {
-      // 里地狱：四种环境同时生效，飘落物也是三套一起上
+    else if (env === 'hell' || endlessHell) {
+      // 里地狱 / 无尽里地狱：四种环境同时生效，飘落物也是三套一起上
       this.drawStars(ctx, W, H, t, 0.16, 14, 0.16);
       this.drawEmbers(ctx, W, H, t);
       this.drawSnow(ctx, W, H, t);
@@ -2887,17 +2916,22 @@ const pageDef = {
     const blocks = [];
     // 第十四版：关卡进度（1~16，第 16 关是 5 个 BOSS 连战）
     {
-      const rows = [{ k: '进度', v: d.cleared ? '已通关' : '第 ' + d.stage + ' / ' + d.stageMax + ' 关' }];
+      const rows = [
+        { k: '进度', v: d.cleared ? '已通关' : d.endless ? '第 ' + d.stage + ' 关（无上限）' : '第 ' + d.stage + ' / ' + d.stageMax + ' 关' },
+      ];
       if (d.finalStage) {
         const left = (st.stageQueue || []).length;
         rows.push({ k: '决战', v: '5 个 BOSS 连战 · 每个 ' + Shooter.finalBossHp(st) + ' 血（同第 15 关）' });
         rows.push({ k: '剩余', v: left ? left + ' 个' : '已清空' });
         rows.push({ k: '环境', v: '里地狱 · 四环境同时生效' });
       } else {
-        const dbl = (st.bossRound + 1) % Shooter.BOSS_DOUBLE_EVERY === 0;
-        rows.push({ k: '下一场', v: st.nextBossHp + ' 血' + (dbl ? ' · 双 BOSS' : '') });
+        const dbl = !d.endless && (st.bossRound + 1) % Shooter.BOSS_DOUBLE_EVERY === 0;
+        rows.push({ k: '下一场', v: st.nextBossHp + ' 血' + (dbl ? ' · 双 BOSS' : '') + (d.endless ? ' · 60 秒后' : '') });
       }
-      rows.push({ k: '击破', v: '每击败 1 个 BOSS 立刻回 1 个大招' });
+      rows.push({
+        k: '击破',
+        v: d.endless ? '主机伤害 +2（不给强化卡）· 立刻回 1 个大招' : '每击败 1 个 BOSS 立刻回 1 个大招',
+      });
       if (st.ultMaxBonus > 0) rows.push({ k: '上限', v: '双 BOSS ×' + st.ultMaxBonus + ' · 大招上限 +' + st.ultMaxBonus });
       blocks.push({ title: '关卡 · ' + (d.cleared ? '通关' : '第 ' + d.stage + ' 关'), rows: rows });
     }
@@ -2914,7 +2948,10 @@ const pageDef = {
             })
             .join(' · '),
         });
-        rows.push({ k: '次数上限', v: '每种环境一局最多 4 次（14 场分下来必是 2~4 次）' });
+        rows.push({
+          k: d.endless ? '等级' : '次数上限',
+          v: d.endless ? '固定四种都 4 级（不随关卡变化）' : '每种环境一局最多 4 次（14 场分下来必是 2~4 次）',
+        });
       } else if (d.envStack > 0) {
         rows.push({ k: '叠加', v: '第 ' + (d.envStack + 1) + ' 次（×' + (d.envStack + 1) + '）' });
       }
@@ -2964,19 +3001,33 @@ const pageDef = {
       }
     );
     // 连击：当前 / 最高 + 四档增益是否生效（1000 档是各机专属，第十七版）
+    // 第十九版：无尽没有连击这回事，四档加成开局就全挂上、且不会掉
     {
       const t = Shooter.COMBO_TIERS;
-      blocks.push({
-        title: '连击 · 当前 ' + d.combo,
-        rows: [
-          { k: '最高', v: String(d.maxCombo) },
-          { k: String(t[0]), v: (d.combo >= t[0] ? '已生效 · ' : '') + '主机子弹 +2 伤' },
-          { k: String(t[1]), v: (d.combo >= t[1] ? '已生效 · ' : '') + '受伤只掉 1 级（主机 / 僚机各半）' },
-          { k: String(t[2]), v: (d.combo >= t[2] ? '已生效 · ' : '') + '对 BOSS +10%' },
-          { k: String(t[3]), v: (d.combo >= t[3] ? '已生效 · ' : '') + this.comboMaxTip() },
-          { k: '清零', v: '敌机逃逸时（BOSS 不算）' },
-        ],
-      });
+      if (d.endless) {
+        blocks.push({
+          title: '千连 · 常驻',
+          rows: [
+            { k: String(t[0]), v: '主机子弹 +2 伤' },
+            { k: String(t[1]), v: '受伤只掉 1 级（主机 / 僚机各半）' },
+            { k: String(t[2]), v: '对 BOSS +10%' },
+            { k: String(t[3]), v: this.comboMaxTip() },
+            { k: '说明', v: '无尽不计连击，受伤也不会掉' },
+          ],
+        });
+      } else {
+        blocks.push({
+          title: '连击 · 当前 ' + d.combo,
+          rows: [
+            { k: '最高', v: String(d.maxCombo) },
+            { k: String(t[0]), v: (d.combo >= t[0] ? '已生效 · ' : '') + '主机子弹 +2 伤' },
+            { k: String(t[1]), v: (d.combo >= t[1] ? '已生效 · ' : '') + '受伤只掉 1 级（主机 / 僚机各半）' },
+            { k: String(t[2]), v: (d.combo >= t[2] ? '已生效 · ' : '') + '对 BOSS +10%' },
+            { k: String(t[3]), v: (d.combo >= t[3] ? '已生效 · ' : '') + this.comboMaxTip() },
+            { k: '清零', v: '敌机逃逸时（BOSS 不算）' },
+          ],
+        });
+      }
     }
     // BOSS：场上这一只（或已预警的下一场）的机制，面板里直接能查
     const bossNow = Shooter.bossAll(st);
@@ -2984,7 +3035,7 @@ const pageDef = {
     if (bossKey) {
       const bdef = Shooter.bossTypeOf(bossKey);
       const rows = [{ k: '机制', v: bdef.desc }];
-      if (st.bossDouble || (!bossNow.length && (st.bossRound + 1) % Shooter.BOSS_DOUBLE_EVERY === 0)) {
+      if (!st.endless && (st.bossDouble || (!bossNow.length && (st.bossRound + 1) % Shooter.BOSS_DOUBLE_EVERY === 0))) {
         rows.push({ k: '本场', v: '双 BOSS · 第一只倒下 3 秒后血鬼降临' });
       }
       blocks.push({ title: 'BOSS · ' + bdef.name, rows: rows });
@@ -3000,7 +3051,11 @@ const pageDef = {
       role: d.role,
       blocks: blocks,
       bonus: d.bonus,
-      starterText: starterNames.length ? '开局卡：' + starterNames.join(' · ') : '',
+      starterText: st.endless
+        ? '无尽 · 限次强化卡开局已全满（主机伤害 / 护盾 / 清屏这类无限叠的不给）'
+        : starterNames.length
+          ? '开局卡：' + starterNames.join(' · ')
+          : '',
     };
   },
 
@@ -3051,7 +3106,7 @@ const pageDef = {
       dlgScore: s.score,
       dlgCombo: s.maxCombo || 0,
       dlgWave: s.wave,
-      dlgStage: stageTextOf(stage, cleared),
+      dlgStage: stageTextOf(stage, cleared, s.endless),
       dlgClear: cleared,
       dlgKills: s.kills,
       dlgBoss: s.bossKills,

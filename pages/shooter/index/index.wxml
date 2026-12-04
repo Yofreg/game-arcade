@@ -8,7 +8,7 @@
 
   <view class="hero">
     <view class="hero-text">
-      <text class="eyebrow">SHOOTER · 3 档难度</text>
+      <text class="eyebrow">SHOOTER · 4 档难度</text>
       <text class="title">星际射击</text>
       <text class="sub">竖屏拖飞船，自动开火。四架战机各配僚机和大招，主机七级、僚机四级，撑到 BOSS 出场。</text>
     </view>
@@ -100,6 +100,10 @@
     <view class="rule">
       <text class="rule-k">11</text>
       <text class="rule-t">开局强化卡：突击开局弹 1 张、炼狱弹 2 张（4 通用 + 3 本机专属里挑，选完才开打），巡航没有</text>
+    </view>
+    <view class="rule">
+      <text class="rule-k">12</text>
+      <text class="rule-t">无尽：4 格血 · 炼狱强度，限次强化卡开局全给 + 千连常驻；每 60 秒一只单 BOSS（20000 血起、五型随机），每关敌机 +20 血，没有通关</text>
     </view>
   </view>
 

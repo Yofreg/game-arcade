@@ -47,6 +47,9 @@ Page({
     fighter: 'all',
     fighters: FIGHTERS,
     fighterName: '全部',
+    // 第十九版：无尽不计连击，切到无尽时把「连击」列与排序收起来
+    showCombo: true,
+    endless: false,
   },
 
   onLoad(query) {
@@ -106,6 +109,8 @@ Page({
       tab: mode,
       tabName: info.name,
       tabLabel: info.label,
+      showCombo: !info.endless,
+      endless: !!info.endless,
       source: source,
       sourceText: sourceLabel(source, errorText),
       cloudError: errorText,
@@ -134,7 +139,15 @@ Page({
         dayText: (r.dateText || '').split(' ')[0],
       };
     });
-    const top = rows.length ? (this.data.sort === 'combo' ? rows[0].comboText : rows[0].scoreText) : '';
+    // 无尽榜的头名更有意义的是「关卡」（分数与关卡同向，但关卡更直观）
+    const endless = this.patch && this.patch.endless !== undefined ? this.patch.endless : this.data.endless;
+    const top = rows.length
+      ? this.data.sort === 'combo'
+        ? rows[0].comboText
+        : endless
+          ? rows[0].subText
+          : rows[0].scoreText
+      : '';
     this.setData(
       Object.assign({}, this.patch, {
         rows: rows,
@@ -148,12 +161,18 @@ Page({
     const mode = event.currentTarget.dataset.mode;
     if (!G.modes[mode] || mode === this.data.tab) return;
     this.mode = mode;
+    // 无尽没有连击：从「按连击」切过来时回到按分数排
+    if (G.modes[mode].endless && this.data.sort !== 'score') {
+      this.setData({ sort: 'score', sortName: '分数' });
+    }
     this.fetch(mode);
   },
 
   // 按分数 / 按连击：换排序要重新取榜（云端按对应字段排序）
   setSort(event) {
     const sort = event.currentTarget.dataset.sort;
+    // 无尽只按分数排（它连「连击」这个维度都没有）
+    if (sort === 'combo' && this.data.endless) return;
     if (sort !== 'combo') {
       if (this.data.sort === 'score') return;
       this.setData({ sort: 'score', sortName: '分数' });

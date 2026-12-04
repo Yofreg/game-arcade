@@ -140,13 +140,16 @@
 }
 
 /* 难度卡三张并排，竖屏下有整行宽度，描述可以松一点 */
+/* 第十九版多了一档「无尽」，四张卡改成两行两列，窄屏也不会把说明挤成一条线 */
 .modes {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .mode-card {
-  flex: 1 1 0;
+  flex: 1 1 calc(50% - 3px);
+  min-width: 0;
   padding: 8px 9px;
 }
 

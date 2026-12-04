@@ -452,11 +452,11 @@ const GAME_DEFS = [
     key: 'shooter',
     name: '星际射击',
     acc: '#7dd3fc',
-    badge: '3 档',
+    badge: '4 档',
     desc: '竖屏拖动飞船自动开火；四架战机各配僚机与大招，主机七级、僚机四级，撑到 BOSS 出场。',
     tag: '分数榜',
     path: '/pages/shooter/index/index',
-    chips: ['巡航 / 突击 / 炼狱', '四架战机 × 固定僚机', '大招 + BOSS 三选一', '七级敌机 + 陨石'],
+    chips: ['巡航 / 突击 / 炼狱 / 无尽', '四架战机 × 固定僚机', '大招 + BOSS 三选一', '七级敌机 + 陨石'],
   },
   {
     key: 'slice',

@@ -17,6 +17,8 @@
       <text class="tag tag-sc">{{modeName}}{{fighter ? ' · ' + fighter : ''}}</text>
       <!-- 窄屏（<350）省掉「环境 · 」四个字，把位置留给环境名，否则标签会被压成省略号 -->
       <text class="tag tag-env" wx:if="{{envName}}">{{narrow ? '' : '环境 · '}}{{envName}}{{envStackText}}</text>
+      <!-- 第十九版：无尽没有连击，开局就挂着千连档位，用一枚金标代替连击读数 -->
+      <text class="tag tag-combo" wx:if="{{endless}}">千连</text>
       <text class="tag" wx:if="{{paused}}">已暂停</text>
     </view>
     <view class="metrics">
@@ -24,8 +26,8 @@
         <text class="m-k">分数</text>
         <text class="m-v">{{score}}</text>
       </view>
-      <!-- 连击：击落 +1，敌机逃逸清零；100 / 250 / 500 三档各带一个增益 -->
-      <view class="metric metric-combo">
+      <!-- 连击：击落 +1，敌机逃逸清零；100 / 250 / 500 三档各带一个增益。无尽没有这一栏 -->
+      <view class="metric metric-combo" wx:if="{{!endless}}">
         <text class="m-k">连击</text>
         <text class="m-v m-combo m-combo-{{comboTier}}">{{combo}}</text>
       </view>
@@ -184,7 +186,7 @@
           <text class="dlg-k">得分</text>
           <text class="dlg-v">{{dlgScore}}</text>
         </view>
-        <view class="dlg-stat">
+        <view class="dlg-stat" wx:if="{{!endless}}">
           <text class="dlg-k">最高连击</text>
           <text class="dlg-v">{{dlgCombo}}</text>
         </view>

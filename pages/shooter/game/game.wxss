@@ -415,6 +415,13 @@
   color: #fde68a;
 }
 
+/* 第十九版：无尽快关的「千连」标 —— 金红描边，和普通难度标签区分开 */
+.sc .tag-combo {
+  background: rgba(248, 113, 113, 0.18);
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  color: #fde68a;
+}
+
 /* 护甲格：亮着的用冰蓝，掉了的留个空槽 */
 .hp-row {
   display: flex;
