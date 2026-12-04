@@ -698,7 +698,7 @@
     },
     {
       "path": "pages/shooter/index/index.wxml",
-      "sha256": "2659e6b354cb5083fa68c0309d0de3e37a6ac8181a6bf023c00ec3893a53bc7d"
+      "sha256": "bbcd4a510dcd0bf289d5aa9638a599693613edc3cf98ef27df5545442cc892c1"
     },
     {
       "path": "pages/shooter/index/index.wxss",
@@ -1142,7 +1142,7 @@
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "54e13008c7df04c233c570c4ac942fa0428da860c2f18e269c8c5716b83d923f"
+      "sha256": "9e616d7d8a2e12331f88ff834720a90fdfc4d52a65ee9bf14a64272e7553b41a"
     },
     {
       "path": "utils/slice.js",

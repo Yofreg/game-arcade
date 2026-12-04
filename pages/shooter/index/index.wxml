@@ -83,11 +83,11 @@
     </view>
     <view class="rule">
       <text class="rule-k">7</text>
-      <text class="rule-t">1~7 级敌机 + 盾/裂/陨/命/血 5 种特殊机；不掉道具，逃走扣分；BOSS 战时出怪降 20%</text>
+      <text class="rule-t">1~7 级敌机 + 盾/裂/陨/命/血 5 种特殊机；不掉道具，逃走扣分；BOSS 战时出怪降 20%；三档统一第 25 波出怪到顶</text>
     </view>
     <view class="rule">
       <text class="rule-k">8</text>
-      <text class="rule-t">BOSS 雪帝/双生/陨神/爆裂：巡航 120s·12000 血起（+3000/关）、突击 135s·15000（+3500）、炼狱 150s·18000（+4500）；第 16 关时间 +30s</text>
+      <text class="rule-t">BOSS 雪帝/双生/陨神/爆裂：巡航 90s·12000 血起（+3000/关）、突击 120s·15000（+3500）、炼狱 150s·18000（+4500）；第 16 关时间 +30s</text>
     </view>
     <view class="rule">
       <text class="rule-k">9</text>

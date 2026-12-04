@@ -70,7 +70,8 @@
 //   血机 在场时所有普通敌机每秒回 20 血，自己每秒回 40 血（不叠加、不超过各自上限）。
 // 没打掉就飞出屏幕的敌机会扣掉它对应的击落分（分数最低到 0）。
 // 陨石（ROCK_TYPES）只会缓慢下落、不横移，撞到掉血，能打碎换分。
-// BOSS 每 2 分半来一场（提前 15 秒预警），首架 12000 血、每打完一关 +3000，共 16 关，
+// 一关打一场 BOSS（提前 15 秒预警），第十八版起第 1 关的 BOSS 血量与出场时间都按难度分档
+// （巡航 90 秒 / 12000 血、突击 120 秒 / 15000、炼狱 150 秒 / 18000，每关再加血量），共 16 关，
 // 攻击间隔 3 秒起、每击败一架 -0.2 秒（最快 2 秒），三种弹幕随机。
 //
 // 所有函数都不碰 wx / DOM，随机来源由调用方传入，方便 node 里复现测试。
@@ -367,8 +368,9 @@ const ENV_MAX_TIMES = 4;
 const ROCK_DOWN = { cluster: 'big', big: 'small' };
 
 const WAVE_MS = 30000; // 第十二版：每 30 秒抬一档难度（原 25 秒）
-// 第十五版：刷怪间隔的「到顶波次」按难度分开（巡航 40 / 突击 30 / 炼狱 20，见 MODES.capWave），
-// BOSS 在场时出怪速度再降 20%（间隔 ×1.25）；特殊机概率也是第 20 波封顶。
+// 第十五版：刷怪间隔的「到顶波次」按难度分开（巡航 40 / 突击 30 / 炼狱 20）；
+// 第十八版又改回统一：三档都是第 25 波压到最低（见 MODES.capWave），
+// BOSS 在场时出怪速度再降 20%（间隔 ×1.25）；特殊机概率是第 20 波封顶。
 const SPAWN_MIN = 0.62; // 刷怪间隔下限（秒）
 const SPAWN_MAX = 2.8; // 刷怪间隔上限（秒）
 const BOSS_SPAWN_SLOW = 1.25; // BOSS 战期间间隔 ×1.25 —— 出怪速度降低 20%
@@ -504,12 +506,12 @@ const MODES = {
     hpMul: 1, // 第十六版：巡航是基准血量（敌机 / 陨石 ×1）
     bossBase: 12000, // 第十八版：第 1 关 BOSS 血量（每关再 +bossStep）
     bossStep: 3000,
-    bossEvery: 120000, // 第十八版：每 120 秒出一次 BOSS
-    bossEveryFinal: 150000, // 第 16 关 150 秒
+    bossEvery: 90000, // 第十八版：每 90 秒出一次 BOSS
+    bossEveryFinal: 120000, // 第 16 关 120 秒
     ultAdd: 0, // 第十七版：攒一个大招要多击落几架（相对巡航）
     startCards: 0, // 第十八版：开局白送的强化卡张数（巡航没有）
     spawn: 1.95,
-    capWave: 40, // 第十五版：出怪间隔到第 40 波才压到最低
+    capWave: 25, // 第十八版：三档统一到第 25 波压到最低（原按难度 40/30/20）
   },
   assault: {
     key: 'assault',
@@ -523,12 +525,12 @@ const MODES = {
     hpMul: 1.2, // 第十六版：敌机 / 陨石血量 ×1.2
     bossBase: 15000, // 第十八版：第 1 关 15000 血，每关 +3500，第 15 关 64000
     bossStep: 3500,
-    bossEvery: 135000,
-    bossEveryFinal: 180000,
+    bossEvery: 120000, // 第十八版：每 120 秒出一次 BOSS
+    bossEveryFinal: 150000, // 第 16 关 150 秒
     ultAdd: 5, // 第十七版：攒大招比巡航多 5 架
     startCards: 1, // 第十八版：开局白送 1 张强化卡
     spawn: 1.55,
-    capWave: 30, // 第十五版：第 30 波才压到最低
+    capWave: 25, // 第十八版：三档统一到第 25 波压到最低（原按难度 40/30/20）
   },
   hell: {
     key: 'hell',
@@ -542,12 +544,12 @@ const MODES = {
     hpMul: 1.5, // 第十六版：敌机 / 陨石血量 ×1.5
     bossBase: 18000, // 第十八版：第 1 关 18000 血，每关 +4500，第 15 关 81000
     bossStep: 4500,
-    bossEvery: 150000,
-    bossEveryFinal: 210000,
+    bossEvery: 150000, // 第十八版：每 150 秒出一次 BOSS
+    bossEveryFinal: 180000, // 第 16 关 180 秒
     ultAdd: 10, // 第十七版：攒大招比巡航多 10 架
     startCards: 2, // 第十八版：开局白送 2 张强化卡
     spawn: 1.25,
-    capWave: 20, // 第十五版：第 20 波才压到最低
+    capWave: 25, // 第十八版：三档统一到第 25 波压到最低（原按难度 40/30/20）
   },
 };
 
@@ -842,7 +844,7 @@ function bossHpIn(state, bossKills) {
   return base + step * Math.max(0, bossKills || 0);
 }
 
-// 第十八版：出 BOSS 的间隔按难度分（120/135/150 秒，第 16 关 150/180/210 秒）
+// 第十八版：出 BOSS 的间隔按难度分（90/120/150 秒，第 16 关 120/150/180 秒）
 function bossEveryMs(state) {
   if (!state) return BOSS_EVERY_MS;
   const final = (state.bossRound || 0) >= BOSS_STAGES - 1;
