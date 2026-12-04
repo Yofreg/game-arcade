@@ -524,6 +524,7 @@ const ENDLESS_ENV = 'endlessHell'; // 固定环境：无尽里地狱
 const ENDLESS_ENV_STACK = 3; // 四种环境都按「第 4 级」算（首次 + 3 层叠加）
 const ENV_TIMES_MAX_UI = 4; // 面板里「×4」用的次数（无尽里地狱四种都是 4 级）
 const ENDLESS_BOSS_UP = 2; // 每击败一只 BOSS，主机伤害 +2（不给三选一）
+const ENDLESS_ULT_BONUS = 5; // 第二十版：无尽的大招上限比同机型正常模式多 5 个
 
 const MODES = {
   cruise: {
@@ -585,13 +586,14 @@ const MODES = {
   },
   // 第十九版：无尽 —— 强度照炼狱（倍率 / 血量 / 出怪都同），但没有通关这回事。
   // 开局把「限次数」的强化卡一次性拿满、直接挂 1000 连击，靠每关 60 秒一只 BOSS 把节奏顶起来。
+  // 第二十版：开局火力满级（主机 7 / 僚机 4）、大招上限 +5 个，BOSS 战照常降速 20%。
   endless: {
     key: 'endless',
     name: '无尽',
     badge: '4 格血',
     label: '4 格血',
     desc: '每关 60 秒一只 BOSS，永远打不完。',
-    meta: '炼狱强度 · 限次卡全满 · 千连',
+    meta: '炼狱强度 · 满级火力 · 千连',
     hp: 4,
     mul: 1.35, // 与炼狱一致
     hpMul: 1.5, // 与炼狱一致
@@ -603,7 +605,7 @@ const MODES = {
     startCards: 0, // 不要选卡：限次卡开局直接全给（见 autoTakeLimited）
     spawn: 1.25,
     capWave: 25,
-    endless: true, // 标记位：关卡无上限 / 无连击 / 单 BOSS / 不减速 … 都看它
+    endless: true, // 标记位：关卡无上限 / 无连击 / 单 BOSS / 满级火力 … 都看它
   },
 };
 
@@ -879,7 +881,8 @@ function modeOf(mode) {
   return MODES[mode] || MODES.assault;
 }
 
-// 第十九版：无尽模式（关卡无上限 / 无连击 / 单 BOSS / 不减速 / 不给三选一）
+// 第十九版：无尽模式（关卡无上限 / 无连击 / 单 BOSS / 不给三选一）
+// 第二十版：开局火力满级、大招上限 +5、BOSS 战照常降速 20%
 function isEndless(state) {
   return !!(state && state.endless);
 }
@@ -1382,7 +1385,7 @@ function newGame(mode, width, rng, height, fighter) {
     startCards: [],
     startCardMax: m.startCards || 0,
     startPick: false,
-    // 第十九版：无尽模式标记（关卡无上限 / 无连击 / 单 BOSS / 出怪不减速 / 不给三选一）
+    // 第十九版：无尽模式标记（关卡无上限 / 无连击 / 单 BOSS / 不给三选一）
     endless: !!m.endless,
     over: false,
     reason: '',
@@ -1390,6 +1393,9 @@ function newGame(mode, width, rng, height, fighter) {
   // 第十九版：无尽开局 —— 限次强化卡一次拿满、直接挂 1000 连击、环境锁「无尽里地狱」、
   // 第一只 BOSS 的类型也先抽好（预警横幅能报名字）
   if (state.endless) {
+    // 第二十版：主机火力（7 级 / 8 条）与僚机火力（4 级）开局就是满级，P / T 吃到直接折分
+    state.ship.mainLv = MAX_MAIN_LV;
+    state.ship.wingLv = MAX_WING_LV;
     state.combo = ENDLESS_COMBO;
     state.maxCombo = ENDLESS_COMBO;
     state.comboTier = comboTierOf(ENDLESS_COMBO);
@@ -1451,7 +1457,9 @@ function ultOf(state) {
 
 function ultMax(state) {
   const bonus = (state && state.ultMaxBonus) || 0;
-  return ultOf(state).max + bonus;
+  // 第二十版：无尽的大招上限比正常模式多 5 个（双 BOSS 攒的 bonus 照样叠在上面）
+  const endless = isEndless(state) ? ENDLESS_ULT_BONUS : 0;
+  return ultOf(state).max + bonus + endless;
 }
 
 // 第十四版：立刻补一个大招（击败 BOSS 的奖励；已经满了就不叠，也不折分）
@@ -2342,8 +2350,8 @@ function spawnWave(state) {
     else spawnEnemy(state, pickLevel(state, random), x);
   }
   // 第十五版：BOSS 战期间（含双 BOSS 的 3 秒空档）出怪速度降 20%
-  // 第十九版：无尽不降（BOSS 在场也照常刷，60 秒一只已经够密了）
-  const slow = !isEndless(state) && (state.bossId || state.pendingBossKey) ? BOSS_SPAWN_SLOW : 1;
+  // 第二十版：无尽也降 20%（与正常模式一致）
+  const slow = state.bossId || state.pendingBossKey ? BOSS_SPAWN_SLOW : 1;
   const base = spawnGapFor(state, state.wave);
   state.spawnCd = clamp(base * (0.85 + random() * 0.3) * slow, SPAWN_MIN, SPAWN_MAX * BOSS_SPAWN_SLOW);
 }
@@ -3748,6 +3756,7 @@ module.exports = {
   ENDLESS_ENV: ENDLESS_ENV,
   ENDLESS_ENV_STACK: ENDLESS_ENV_STACK,
   ENDLESS_BOSS_UP: ENDLESS_BOSS_UP,
+  ENDLESS_ULT_BONUS: ENDLESS_ULT_BONUS,
   isEndless: isEndless,
   autoTakeLimited: autoTakeLimited,
   BOSS_DOUBLE_EVERY: BOSS_DOUBLE_EVERY,

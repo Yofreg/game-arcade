@@ -411,6 +411,10 @@ const pageDef = {
     this.ultGesture = false;
     this.bossMsg = '';
     const ult = Shooter.ULT_TABLE[this.fighter];
+    // 第二十版：火力等级 / 大招上限都以引擎开局状态为准（无尽是满级火力 + 多 5 个大招）
+    const st0 = this.state;
+    const lv0 = Math.max(1, Math.round(st0.ship.mainLv || 1));
+    const wlv0 = Math.max(1, Math.round(st0.ship.wingLv || 1));
     this.setData({
       paused: false,
       over: false,
@@ -424,14 +428,14 @@ const pageDef = {
       hp: info.hp,
       maxHp: info.hp,
       cells: hudCells(info.hp, info.hp),
-      mainLv: 1,
-      mainPips: powerPips(1, Shooter.MAX_MAIN_LV),
-      mainText: this.mainTextFor(1),
+      mainLv: lv0,
+      mainPips: powerPips(lv0, Shooter.MAX_MAIN_LV),
+      mainText: this.mainTextFor(lv0),
       wing: wing.key,
-      wingLv: 1,
+      wingLv: wlv0,
       wingName: wing.name,
-      wingPips: powerPips(1, Shooter.MAX_WING_LV),
-      wingText: wing.name + ' Lv1',
+      wingPips: powerPips(wlv0, Shooter.MAX_WING_LV),
+      wingText: wing.name + ' Lv' + wlv0,
       shieldText: '',
       wave: 1,
       stage: 1,
@@ -442,8 +446,8 @@ const pageDef = {
       comboTier: 0,
       flash: '',
       ultName: ult.name,
-      ultMax: ult.max,
-      ultCharges: 1,
+      ultMax: Shooter.ultMax(st0),
+      ultCharges: st0.ultCharges || 0,
       ultLeft: '',
       ultOn: false,
       ultPct: 0,
@@ -2964,7 +2968,7 @@ const pageDef = {
       {
         title: '主机火力',
         rows: [
-          { k: '等级', v: 'Lv ' + d.mainLv + ' / 7' },
+          { k: '等级', v: 'Lv ' + d.mainLv + ' / 7' + (d.endless && d.mainLv >= 7 ? '（无尽开局满级）' : '') },
           { k: '射速', v: sec(d.mainRate) + 's / 发' },
           { k: '单发伤害', v: String(d.mainDmg) },
           { k: '弹道', v: d.lanes + ' 条' + (d.gap ? ' · 间隔 ' + d.gap + 'px' : ' · 角度铺开') },
@@ -2975,7 +2979,7 @@ const pageDef = {
         title: '僚机 · ' + d.wingName,
         rows: (function () {
           const rows = [
-            { k: '等级', v: 'Lv ' + d.wingLv + ' / 4' },
+            { k: '等级', v: 'Lv ' + d.wingLv + ' / 4' + (d.endless && d.wingLv >= 4 ? '（无尽开局满级）' : '') },
             { k: '间隔', v: sec(d.wingMs) + 's / 轮' },
             { k: '单发伤害', v: String(d.wingDmg) },
             { k: '一轮', v: d.wingCount + ' 发' },
@@ -2991,6 +2995,7 @@ const pageDef = {
         rows: (function () {
           const rows = [
             { k: '存量', v: d.ultCharges + ' / ' + d.ultMax },
+            { k: '上限', v: d.endless ? '比正常模式多 5 个（' + Shooter.ULT_TABLE[d.fighter].max + ' + 5）' : '随双 BOSS 通关 +1' },
             { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
             { k: '持续', v: d.ultMs / 1000 + ' 秒' },
           ];
@@ -3052,7 +3057,7 @@ const pageDef = {
       blocks: blocks,
       bonus: d.bonus,
       starterText: st.endless
-        ? '无尽 · 限次强化卡开局已全满（主机伤害 / 护盾 / 清屏这类无限叠的不给）'
+        ? '无尽 · 开局火力满级（主机 7 / 僚机 4）· 限次强化卡全给（无限叠的不给）'
         : starterNames.length
           ? '开局卡：' + starterNames.join(' · ')
           : '',

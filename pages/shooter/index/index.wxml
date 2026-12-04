@@ -103,7 +103,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">12</text>
-      <text class="rule-t">无尽：4 格血 · 炼狱强度，限次强化卡开局全给 + 千连常驻；每 60 秒一只单 BOSS（20000 血起、五型随机），每关敌机 +20 血，没有通关</text>
+      <text class="rule-t">无尽：4 格血 · 炼狱强度，开局火力满级 + 限次强化卡全给 + 千连常驻、大招上限 +5；每 60 秒一只单 BOSS（20000 血起、五型随机），每关敌机 +20 血，没有通关</text>
     </view>
   </view>
 
