@@ -205,6 +205,7 @@ const pageDef = {
     dlgClear: false,
     dlgKills: 0,
     dlgBoss: 0,
+    dlgDur: '',
     dlgRank: '',
     dlgRankOn: false,
   },
@@ -3054,6 +3055,8 @@ const pageDef = {
       dlgClear: cleared,
       dlgKills: s.kills,
       dlgBoss: s.bossKills,
+      // 第十八版：这一局真正在打的时间（选卡 / 暂停不算），榜上的「时长」就是它
+      dlgDur: ScoreRank.formatDur(Math.round(s.time || 0)),
       dlgRank: '',
       dlgRankOn: false,
     });
@@ -3064,6 +3067,8 @@ const pageDef = {
       cleared: cleared,
       combo: s.maxCombo || 0,
       fighter: this.fighter,
+      // 第十八版：局内时长（秒）。选卡 / 暂停期间 s.time 不走，记的就是真正在打的时间
+      dur: Math.round(s.time || 0),
     })
       .then((res) => {
         const rank = (res && res.rank) || 0;

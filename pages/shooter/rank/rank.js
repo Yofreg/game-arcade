@@ -130,6 +130,7 @@ Page({
         subText: r.subText,
         cleared: !!r.cleared,
         fighterName: FIGHTER_NAMES[r.fighter] || '—',
+        durText: r.durText || '—',
         dayText: (r.dateText || '').split(' ')[0],
       };
     });

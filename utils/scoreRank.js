@@ -124,8 +124,8 @@ function collectionOf(game) {
   return g ? g.collection : '';
 }
 
-// combo / fighter 是星际射击第十三版加的扩展字段；cleared 是第十四版（通关标记）。
-// 老记录没有就按 0 / 空 / false 处理
+// combo / fighter 是星际射击第十三版加的扩展字段；cleared 是第十四版（通关标记）；
+// dur 是第十八版（局内时长，秒）。老记录没有就按 0 / 空 / false 处理
 function normalizeDoc(doc) {
   return {
     id: doc._id || doc.id || '',
@@ -135,6 +135,7 @@ function normalizeDoc(doc) {
     combo: Math.max(0, Math.round(Number(doc.combo) || 0)),
     fighter: doc.fighter ? String(doc.fighter).slice(0, 1) : '',
     cleared: !!doc.cleared,
+    dur: Math.max(0, Math.round(Number(doc.dur) || 0)),
     at: Number(doc.at) || 0,
   };
 }
@@ -227,6 +228,7 @@ function addCloud(game, mode, entry) {
   if (entry.combo) doc.combo = entry.combo;
   if (entry.fighter) doc.fighter = entry.fighter;
   if (entry.cleared) doc.cleared = true;
+  if (entry.dur) doc.dur = entry.dur;
   return Cloud.add(col, doc).then(function (res) {
     if (!res.ok) {
       noteFail(res.error);
@@ -308,7 +310,7 @@ function localDone(game, modes) {
 // ---------- 对外 ----------
 
 // 写入一条成绩 → { rank, source, errorText }
-// record: { score, sub, at }
+// record: { score, sub, at, dur }
 function addRecord(game, mode, record) {
   const entry = {
     mode: mode,
@@ -317,6 +319,7 @@ function addRecord(game, mode, record) {
     combo: Math.max(0, Math.round(Number(record.combo) || 0)),
     fighter: record.fighter ? String(record.fighter).slice(0, 1) : '',
     cleared: !!record.cleared,
+    dur: Math.max(0, Math.round(Number(record.dur) || 0)),
     at: Number(record.at) || Date.now(),
   };
 
@@ -380,9 +383,22 @@ function toRows(meta, list, source) {
       combo: item.combo || 0,
       comboText: item.combo ? '×' + item.combo : '—',
       fighter: item.fighter || '',
+      dur: item.dur || 0,
+      durText: formatDur(item.dur),
       dateText: formatDate(item.at),
     };
   });
+}
+
+// 局内时长：不到一小时写 12:34，超过写 1:02:34；老记录没有时长就写「—」
+function formatDur(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (!s) return '—';
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return h + ':' + pad2(m) + ':' + pad2(r);
+  return m + ':' + pad2(r);
 }
 
 function pad2(n) {
@@ -420,5 +436,6 @@ module.exports = {
   normalizeDoc: normalizeDoc,
   lastErrorText: lastErrorText,
   formatDate: formatDate,
+  formatDur: formatDur,
   sourceText: sourceText,
 };

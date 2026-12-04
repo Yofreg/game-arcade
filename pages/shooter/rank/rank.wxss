@@ -46,22 +46,23 @@
   margin-left: auto;
 }
 
-/* 列：名次 / 分数 / 连击 / 战机 / 关卡 / 日期（六列，字号压到 9.5px 才放得下） */
+/* 列：名次 / 分数 / 连击 / 战机 / 关卡 / 时长 / 日期
+   第十八版多了一列「时长」，七列挤在 320 窄屏里，所以日期缩成 MM-DD、各列比例重新配一遍 */
 .c-score {
-  flex: 1.1 1 0;
+  flex: 1.05 1 0;
   color: #dfe6ff;
   font-weight: 600;
   text-align: center;
 }
 
 .c-combo {
-  flex: 0.9 1 0;
+  flex: 0.8 1 0;
   color: #fcd34d;
   text-align: center;
 }
 
 .c-fighter {
-  flex: 0.9 1 0;
+  flex: 0.75 1 0;
   color: #a5f3fc;
   text-align: center;
 }
@@ -76,9 +77,18 @@
   color: #fcd34d;
 }
 
+/* 第十八版：局内时长（12:34 / 1:02:34），老记录没有就写「—」 */
+.c-dur {
+  flex: 0.75 1 0;
+  color: #c4b5fd;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .c-date {
-  /* 320 窄屏下「11-23 11:20」会被挤成两行，日期列多给一点宽度并禁止换行 */
-  flex: 1.25 1 0;
+  /* 只放 MM-DD，窄屏才不会折两行 */
+  flex: 0.7 1 0;
+  color: #7f8aad;
   text-align: center;
   white-space: nowrap;
 }

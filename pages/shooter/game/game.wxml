@@ -197,6 +197,7 @@
           <text class="dlg-v">{{dlgBoss}} 架</text>
         </view>
       </view>
+      <text class="dlg-dur" wx:if="{{dlgDur}}">本局用时 {{dlgDur}}</text>
       <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
       <view class="dlg-actions">
         <view class="dlg-btn dlg-btn-primary" bindtap="replay">再来一局</view>

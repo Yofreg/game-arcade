@@ -59,6 +59,7 @@
       <text class="c-combo">连击</text>
       <text class="c-fighter">战机</text>
       <text class="c-level">关卡</text>
+      <text class="c-dur">时长</text>
       <text class="c-date">日期</text>
     </view>
 
@@ -69,6 +70,7 @@
         <text class="c-combo">{{row.comboText}}</text>
         <text class="c-fighter">{{row.fighterName}}</text>
         <text class="c-level {{row.cleared ? 'c-clear' : ''}}">{{row.subText}}</text>
+        <text class="c-dur">{{row.durText}}</text>
         <text class="c-date">{{row.dayText}}</text>
       </view>
 
@@ -81,6 +83,6 @@
 
   <view class="foot">
     <text class="foot-text" wx:if="{{source === 'local' && cloudError}}">云端未连通（{{cloudError}}）· 请检查集合 {{collection}} 是否已建、权限是否为「所有用户可读」</text>
-    <text class="foot-text" wx:else>星际射击独占集合 {{collection}} · 榜取前 50 条 · 连击记局内最高</text>
+    <text class="foot-text" wx:else>星际射击独占集合 {{collection}} · 榜取前 50 条 · 连击 / 时长都记局内</text>
   </view>
 </view>

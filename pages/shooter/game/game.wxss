@@ -17,6 +17,16 @@
   color: #04141c;
 }
 
+/* 第十八版：结算页补一行「本局用时」，和榜上的时长同口径 */
+.dlg-dur {
+  display: block;
+  margin-top: 6px;
+  color: #a9b6d8;
+  font-size: 9.5px;
+  letter-spacing: 0.4px;
+  text-align: center;
+}
+
 /* 战场在上、仪表在下 */
 .main {
   display: flex;
