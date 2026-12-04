@@ -5,7 +5,14 @@ const STORAGE_BEST = 'shooter_best_v1';
 
 const MODES = Shooter.MODE_ORDER.map(function (key) {
   const m = Shooter.MODES[key];
-  return { key: m.key, name: m.name, badge: m.badge, desc: m.desc, meta: m.meta };
+  const n = Shooter.startCardCountOf(key);
+  return {
+    key: m.key,
+    name: m.name,
+    badge: m.badge,
+    desc: m.desc,
+    meta: m.meta + (n > 0 ? ' · 开局 ' + n + ' 卡' : ' · 无卡'),
+  };
 });
 
 function readAll() {

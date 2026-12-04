@@ -128,7 +128,8 @@
           </view>
         </view>
         <view class="info-sec">
-          <text class="info-sec-t">BOSS 强化</text>
+          <text class="info-sec-t">强化 · 本局</text>
+          <text class="info-empty info-starter" wx:if="{{info.starterText}}">{{info.starterText}}</text>
           <view class="info-chips" wx:if="{{info.bonus.length}}">
             <text class="info-chip" wx:for="{{info.bonus}}" wx:key="id">
               {{item.name}}{{item.count > 1 ? ' ×' + item.count : ''}}
@@ -143,15 +144,15 @@
     </view>
   </view>
 
-  <!-- BOSS 打完的强化三选一 -->
+  <!-- 强化三选一：打完 BOSS 弹，突击 / 炼狱在开局也弹一次（同一套牌） -->
   <view class="mask" wx:if="{{rewardOpen}}">
-    <view class="dialog dlg-reward">
+    <view class="dialog dlg-reward {{rewardStart ? 'dlg-reward-start' : ''}}">
       <view class="dlg-head">
-        <text class="dlg-title">击落母舰 · 强化</text>
-        <text class="dlg-badge dlg-badge-sc">{{rewardPicks > 1 ? '连选 ' + rewardPicks + ' 张' : '三选一'}}</text>
+        <text class="dlg-title">{{rewardStart ? '出发前 · 强化' : '击落母舰 · 强化'}}</text>
+        <text class="dlg-badge {{rewardStart ? 'dlg-badge-start' : 'dlg-badge-sc'}}">{{rewardStart ? '开局送 ' + rewardNeed + ' 张' : (rewardPicks > 1 ? '连选 ' + rewardPicks + ' 张' : '三选一')}}</text>
       </view>
-      <text class="dlg-tip">{{blastText ? blastText + ' · ' : ''}}{{rewardPicks > 1 ? '本次可选 ' + rewardPicks + ' 张，选完接着打 · ' : ''}}本局永久生效，同一项有次数上限</text>
-      <view class="rw-env" wx:if="{{envText}}">
+      <text class="dlg-tip">{{rewardStart ? (rewardDone ? '已选 ' + rewardDone + ' 张 · 还差 ' + rewardPicks + ' 张 · ' : '') + '选完就开打 · 本局永久生效，同一项有次数上限' : (blastText ? blastText + ' · ' : '') + (rewardPicks > 1 ? '本次可选 ' + rewardPicks + ' 张，选完接着打 · ' : '') + '本局永久生效，同一项有次数上限'}}</text>
+      <view class="rw-env" wx:if="{{envText && !rewardStart}}">
         <text class="rw-env-k">环境</text>
         <text class="rw-env-v">{{envText}}</text>
       </view>

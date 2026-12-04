@@ -492,6 +492,18 @@
   padding: 14px 14px 16px;
 }
 
+/* 开局那一次的边框换成金色，和「打完 BOSS」区分开 */
+.sc .dlg-reward-start {
+  box-shadow:
+    0 0 0 1px rgba(251, 191, 36, 0.45),
+    0 0 22px rgba(251, 191, 36, 0.22);
+}
+
+.sc .dlg-badge-start {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fcd34d;
+}
+
 .rw-list {
   display: flex;
   flex-direction: column;
@@ -649,6 +661,15 @@
   color: #7d8bb0;
   font-size: 9.5px;
   line-height: 1.5;
+}
+
+/* 第十八版：开局强化卡那一行（左对齐、金色，和下面汇总的胶囊区分开） */
+.info-starter {
+  margin-top: 5px;
+  margin-bottom: 5px;
+  text-align: left;
+  color: #fcd34d;
+  font-size: 9px;
 }
 
 /* 320 宽的窄屏：字号和内边距再收一档 */

@@ -52,10 +52,15 @@ Page({
     const key = event.currentTarget.dataset.key;
     if (!Shooter.FIGHTERS[key] || key === this.data.pick) return;
     const f = Shooter.FIGHTERS[key];
-    this.setData({ pick: key, pickName: f.name, pickRole: f.role });
+    this.setData({
+      pick: key,
+      pickName: f.name,
+      pickRole: f.role,
+    });
   },
 
   start() {
+    // 第十八版：开局强化卡不在这里选，进对局后开场直接弹三选一
     wx.navigateTo({
       url: '/pages/shooter/game/game?mode=' + this.data.mode + '&fighter=' + this.data.pick,
     });

@@ -97,6 +97,10 @@
       <text class="rule-k">10</text>
       <text class="rule-t">共 16 关，第 16 关最终决战：里地狱（四环境类型与等级全叠） + 5 个 BOSS（血量同第 15 关），通关 +10000</text>
     </view>
+    <view class="rule">
+      <text class="rule-k">11</text>
+      <text class="rule-t">开局强化卡：突击开局弹 1 张、炼狱弹 2 张（4 通用 + 3 本机专属里挑，选完才开打），巡航没有</text>
+    </view>
   </view>
 
   <view class="actions">

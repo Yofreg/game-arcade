@@ -507,6 +507,7 @@ const MODES = {
     bossEvery: 120000, // 第十八版：每 120 秒出一次 BOSS
     bossEveryFinal: 150000, // 第 16 关 150 秒
     ultAdd: 0, // 第十七版：攒一个大招要多击落几架（相对巡航）
+    startCards: 0, // 第十八版：开局白送的强化卡张数（巡航没有）
     spawn: 1.95,
     capWave: 40, // 第十五版：出怪间隔到第 40 波才压到最低
   },
@@ -525,6 +526,7 @@ const MODES = {
     bossEvery: 135000,
     bossEveryFinal: 180000,
     ultAdd: 5, // 第十七版：攒大招比巡航多 5 架
+    startCards: 1, // 第十八版：开局白送 1 张强化卡
     spawn: 1.55,
     capWave: 30, // 第十五版：第 30 波才压到最低
   },
@@ -543,6 +545,7 @@ const MODES = {
     bossEvery: 150000,
     bossEveryFinal: 210000,
     ultAdd: 10, // 第十七版：攒大招比巡航多 10 架
+    startCards: 2, // 第十八版：开局白送 2 张强化卡
     spawn: 1.25,
     capWave: 20, // 第十五版：第 20 波才压到最低
   },
@@ -1192,7 +1195,7 @@ function newGame(mode, width, rng, height, fighter) {
   const random = typeof rng === 'function' ? rng : Math.random;
   const W = Math.max(240, Math.round(Number(width) || 480));
   const H = clamp(Math.round(Number(height) || WORLD_H), MIN_WORLD_H, MAX_WORLD_H);
-  return {
+  const state = {
     mode: m.key,
     W: W,
     H: H,
@@ -1298,9 +1301,15 @@ function newGame(mode, width, rng, height, fighter) {
     nextBossAt: (m.bossEvery || BOSS_EVERY_MS) / 1000,
     nextBossHp: m.bossBase || BOSS_BASE_HP,
     bossWarned: false, // 这一轮的 15 秒预警已经发过了
+    // 第十八版：开局强化卡（突击 1 张 / 炼狱 2 张 / 巡航 0 张）
+    // 开局先弹一次三选一，选到的填进 startCards，见 beginStartPick / chooseReward
+    startCards: [],
+    startCardMax: m.startCards || 0,
+    startPick: false,
     over: false,
     reason: '',
   };
+  return state;
 }
 
 // ---------- 飞行与开火 ----------
@@ -2557,6 +2566,30 @@ function rewardById(id) {
   return REWARD_INDEX[id] || null;
 }
 
+// ---------- 第十八版：开局强化卡 ----------
+// 突击开局送 1 张、炼狱送 2 张（巡航 0 张）。卡还是上面这 7 张（4 通用 + 3 本机专属），
+// 开局在对局页直接弹「三选一」（跟打完 BOSS 用的是同一套弹窗和 chooseReward）。
+function startCardCountOf(mode) {
+  const m = MODES[mode] || MODES.assault;
+  return Math.max(0, m.startCards || 0);
+}
+
+// 开局发牌：把「还得选几张」记进 state，返回一个和 step() 里 reward 同构的事件。
+// 巡航（0 张）或者牌都选满了返回 null，页面据此决定弹不弹窗。
+function beginStartPick(state) {
+  if (!state || state.over) return null;
+  const n = startCardCountOf(state.mode);
+  if (!n) return null;
+  const options = rollRewards(state);
+  if (!options.length) return null;
+  state.startPick = true;
+  state.startCards = [];
+  state.rewardPicks = n;
+  state.rewardPending = options;
+  return { type: 'reward', options: options, picks: n, start: true };
+}
+
+
 // 当前还能抽的牌：通用 + 本机专属，去掉已经选满次数的
 function rewardPool(state) {
   const taken = (state.up && state.up.taken) || {};
@@ -2619,6 +2652,8 @@ function chooseReward(state, id) {
   if (def.max !== undefined && used >= def.max) return null;
   taken[id] = used + 1;
   applyReward(state, id);
+  // 开局这一次是「出发前的强化」，单独记一份，属性面板要能回查
+  if (state.startPick) (state.startCards || (state.startCards = [])).push(id);
   // 第十版：一次能给 2 张时，选完第一张把这张收走，剩下的接着选
   const left = (state.rewardPicks || 1) - 1;
   state.rewardPicks = left;
@@ -2630,6 +2665,7 @@ function chooseReward(state, id) {
   }
   state.rewardPending = null;
   state.rewardPicks = 0;
+  state.startPick = false;
   return def;
 }
 
@@ -3543,6 +3579,8 @@ module.exports = {
   rewardById: rewardById,
   applyReward: applyReward,
   chooseReward: chooseReward,
+  startCardCountOf: startCardCountOf,
+  beginStartPick: beginStartPick,
   statsOf: statsOf,
   bossBlast: bossBlast,
   spreadDegOf: spreadDegOf,

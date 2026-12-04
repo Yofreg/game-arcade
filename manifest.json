@@ -670,7 +670,7 @@
     },
     {
       "path": "pages/shooter/game/def.js",
-      "sha256": "11d74ac0a21bc80c46f541d9919d840580e5783aff9c459d2db1f03b63c19334"
+      "sha256": "6a6b09e0ad35b64a2ec6294656b74f1fcaa1fe8a5596ef2fa0cc108f8615d8f3"
     },
     {
       "path": "pages/shooter/game/game.js",
@@ -682,15 +682,15 @@
     },
     {
       "path": "pages/shooter/game/game.wxml",
-      "sha256": "fe17b23135593fe882fd80c5af29fceb3e85180c2f1c6cf125f94dd5a4c45bbf"
+      "sha256": "581ea8e1c6eaaae936c2f095370b2c9e74a3bb682793bd0bcd3aaf86d48ed6de"
     },
     {
       "path": "pages/shooter/game/game.wxss",
-      "sha256": "1af0685f71aa4073f870f4034106b64140103b158b9299034fded543ca9cd9b0"
+      "sha256": "3b1fd3ac05cb8dacc34e896b82b7571c483c226f906f8ace8e432327be6016ef"
     },
     {
       "path": "pages/shooter/index/index.js",
-      "sha256": "9ccb9b1fb7077d3263622956f9a64c64e5adc0be030fbea766c51e66fe42b5ec"
+      "sha256": "57ed4e0ab113c6e364d5748cff5d894410264c1a9697cffe673db116bcf18635"
     },
     {
       "path": "pages/shooter/index/index.json",
@@ -698,7 +698,7 @@
     },
     {
       "path": "pages/shooter/index/index.wxml",
-      "sha256": "7e3f1b07ac4fe5bda59fc089191e796db954602c92b9ab53a98c9b39b906e6e0"
+      "sha256": "2659e6b354cb5083fa68c0309d0de3e37a6ac8181a6bf023c00ec3893a53bc7d"
     },
     {
       "path": "pages/shooter/index/index.wxss",
@@ -706,7 +706,7 @@
     },
     {
       "path": "pages/shooter/pick/pick.js",
-      "sha256": "22fb1c8f8fb7b7686d0048552dbecafe38e71afe5d255950e6381b75cadaf41b"
+      "sha256": "0e8dcb0b03b4ab769b89500bc95101993275b0405c4c7dddebc6e5f649d856b6"
     },
     {
       "path": "pages/shooter/pick/pick.json",
@@ -718,7 +718,7 @@
     },
     {
       "path": "pages/shooter/pick/pick.wxss",
-      "sha256": "f249ac30b1a8c300a82fb1e25465acf98c59bdd8834d119125988ce2b273c1f2"
+      "sha256": "95d98a5fd757df0b1d4e59139725ed0ecef2ed3af94c054073d8cbecaef24e81"
     },
     {
       "path": "pages/shooter/rank/rank.js",
@@ -1142,7 +1142,7 @@
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "5cc9752cbc928de16b0b3567496b874753fa89b61c9f4775c32683966907025b"
+      "sha256": "54e13008c7df04c233c570c4ac942fa0428da860c2f18e269c8c5716b83d923f"
     },
     {
       "path": "utils/slice.js",

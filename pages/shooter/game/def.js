@@ -445,6 +445,8 @@ const pageDef = {
       rewards: [],
       rewardPicks: 0,
       rewardNeed: 1,
+      rewardStart: false,
+      rewardDone: 0,
       blastText: '',
       envName: '',
       envDesc: '',
@@ -453,6 +455,10 @@ const pageDef = {
       infoOpen: false,
       info: null,
     });
+
+    // 第十八版：突击 / 炼狱开局先弹一次强化三选一（打完 BOSS 那套），选完才开打；巡航没有
+    const startEv = Shooter.beginStartPick(this.state);
+    if (startEv) this.handleEvents([startEv]);
   },
 
   // ---------- 主循环 ----------
@@ -640,8 +646,17 @@ const pageDef = {
           return { id: o.id, name: o.name, desc: o.desc, tag: o.tag };
         });
         const picks = ev.picks || 1;
-        this.setData({ rewardOpen: true, rewards: list, rewardPicks: picks, rewardNeed: picks });
-        if (picks > 1) this.flash('母舰击落 · 可连选 ' + picks + ' 张强化', 1800);
+        const start = !!ev.start;
+        this.setData({
+          rewardOpen: true,
+          rewards: list,
+          rewardPicks: picks,
+          rewardNeed: picks,
+          rewardStart: start,
+          rewardDone: 0,
+        });
+        // 开局这张弹窗自己说清楚了，不再叠一条飘字（否则压在弹窗上方很乱）
+        if (!start && picks > 1) this.flash('母舰击落 · 可连选 ' + picks + ' 张强化', 1800);
       } else if (ev.type === 'rewardEmpty') {
         this.flash('强化都选满了 · 不再弹出', 1800);
       } else if (ev.type === 'escape') {
@@ -2807,10 +2822,11 @@ const pageDef = {
     if (events.length) this.handleEvents(events);
   },
 
-  // 强化三选一
+  // 强化三选一（打完 BOSS，或开局这一次）
   pickReward(event) {
     if (!this.state || !this.state.rewardPending) return;
     const id = event.currentTarget.dataset.id;
+    const start = !!this.data.rewardStart;
     const def = Shooter.chooseReward(this.state, id);
     if (!def) return;
     this.lastTs = 0;
@@ -2820,12 +2836,29 @@ const pageDef = {
       const list = rest.map(function (o) {
         return { id: o.id, name: o.name, desc: o.desc, tag: o.tag };
       });
-      this.setData({ rewards: list, rewardPicks: this.state.rewardPicks, blastText: '' });
-      this.flash('强化 · ' + def.name + ' · 还能选 ' + this.state.rewardPicks + ' 张', 1800);
+      this.setData({
+        rewards: list,
+        rewardPicks: this.state.rewardPicks,
+        rewardDone: (this.state.startCards || []).length,
+        blastText: '',
+      });
+      // 弹窗还开着的时候，飘字会压在遮罩上，很乱；开局这次把进度写进弹窗说明里
+      if (!start) {
+        this.flash('强化 · ' + def.name + ' · 还能选 ' + this.state.rewardPicks + ' 张', 1800);
+      }
       return;
     }
-    this.setData({ rewardOpen: false, rewards: [], rewardPicks: 0, blastText: '' });
-    this.flash('强化 · ' + def.name, 1800);
+    this.setData({
+      rewardOpen: false,
+      rewards: [],
+      rewardPicks: 0,
+      rewardStart: false,
+      rewardDone: 0,
+      blastText: '',
+    });
+    // 选卡期间退到后台会被 onHide 暂停；选完直接把暂停收掉，回到战场
+    if (this.paused) this.resume();
+    this.flash((start ? '出发强化 · ' : '强化 · ') + def.name + (start ? ' · 开打' : ''), 1800);
   },
 
   // ---------- 属性面板 ----------
@@ -2955,16 +2988,25 @@ const pageDef = {
       }
       blocks.push({ title: 'BOSS · ' + bdef.name, rows: rows });
     }
+    // 第十八版：这一局出发前挑的开局强化卡（突击 1 张 / 炼狱 2 张），单独标一行，
+    // 免得和下面「BOSS 强化」的汇总混在一起
+    const starterNames = (st.startCards || []).map(function (id) {
+      const def = Shooter.rewardById(id);
+      return def ? def.name : id;
+    });
     return {
       fighter: d.fighter + ' · ' + d.fighterName,
       role: d.role,
       blocks: blocks,
       bonus: d.bonus,
+      starterText: starterNames.length ? '开局卡：' + starterNames.join(' · ') : '',
     };
   },
 
   togglePause() {
     if (this.over) return;
+    // 三选一 / 开局选卡时战场本来就停着，这时点暂停只会把暂停层叠在弹窗下面
+    if (this.data.rewardOpen) return;
     if (this.paused) this.resume();
     else this.pause();
   },
