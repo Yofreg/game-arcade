@@ -155,7 +155,7 @@
         <text class="dlg-title">{{endless ? '开局 · 选择流派' : '1000 连击 · 选择流派'}}</text>
         <text class="dlg-badge dlg-badge-school">{{fighter}} · {{fighterName}}</text>
       </view>
-      <text class="dlg-tip">{{endless ? '无尽开局就能定流派 · ' : '打到 1000 连击解锁 · '}}两派只能选一个，本局永久生效</text>
+      <text class="dlg-tip">{{endless ? '无尽开局就能定流派 · 两派选一，整局有效' : '打到 1000 连击解锁 · 两派选一；掉档流派消失，再上 1000 可重选'}}</text>
       <view class="sch-list">
         <view
           class="sch-card"
@@ -172,7 +172,7 @@
           <text class="sch-desc">{{item.desc}}</text>
         </view>
       </view>
-      <text class="sch-foot">选定后不可更改 · 100 / 250 / 500 连击的三档增益照旧保留</text>
+      <text class="sch-foot">{{endless ? '开局选定 · 整局有效 · 三档连击增益照旧保留' : '跟随 1000 连击 · 掉档即消失 · 再上 1000 可重选'}}</text>
     </view>
   </view>
 

@@ -622,7 +622,13 @@ const pageDef = {
         else tip += this.comboMaxTip();
         this.flash(tip, 2000);
       } else if (ev.type === 'comboReset') {
-        if (ev.was >= Shooter.COMBO_TIERS[0]) this.flash('敌机逃逸 · 连击清零 · 加成失效', 1600);
+        if (ev.was >= Shooter.COMBO_TIERS[0]) {
+          // 第二十一版：流派跟着千连走 —— 掉档时顺手把「流派也没了」说出来
+          const tail = ev.school ? ' · 流派「' + ev.school + '」消失' : '';
+          this.flash('敌机逃逸 · 连击清零 · 加成失效' + tail, ev.school ? 2200 : 1600);
+        }
+      } else if (ev.type === 'schoolLost') {
+        // 单独出现（比如以后有别的地方掉档）也要有反馈，和 comboReset 同时出现时以上面那条为准
       } else if (ev.type === 'bossTwin') {
         // 双生：一架倒下，另一架立刻变强，必须让玩家马上知道
         if (ev.buff === 'berserk') this.flash('红 · 狂暴！射速 ×2 · 血 ' + ev.left, 2400);
@@ -3067,7 +3073,13 @@ const pageDef = {
     if (d.school) {
       blocks.push({
         title: '流派 · ' + d.school.name,
-        rows: [{ k: '效果', v: d.school.desc }, { k: '说明', v: '每局只能选一派，选定后整局生效' }],
+        rows: [
+          { k: '效果', v: d.school.desc },
+          {
+            k: '说明',
+            v: st.endless ? '无尽常驻（开局定，整局有效）' : '跟随 1000 连击 · 掉档消失，再上 1000 可重选',
+          },
+        ],
       });
     }
     // BOSS：场上这一只（或已预警的下一场）的机制，面板里直接能查
@@ -3100,7 +3112,8 @@ const pageDef = {
     };
   },
 
-  // 第二十版：选流派（1000 连击 / 无尽开局）—— 选定后本局锁定，弹窗关掉继续打
+  // 第二十版：选流派（1000 连击 / 无尽开局）—— 选完弹窗关掉继续打
+  // 第二十一版：普通模式里连击掉档会清掉流派，再上 1000 再弹一次
   pickSchool(event) {
     const id = event.currentTarget.dataset.id;
     const st = this.state;

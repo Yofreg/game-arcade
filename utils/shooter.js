@@ -97,7 +97,7 @@ const HIT_RATIO = 2 / 3; // 受击判定框：宽高都缩到机体的 2/3，擦
 const MAIN_RATE_MIN = 120; // 强化把主机射速越压越快，但别压到 0
 const ULT_TICK = 0.1; // 大招持续伤害每 0.1 秒结算一次
 const PIERCE_FALLOFF = 2; // 第十一版：穿透主机子弹每多穿一架，伤害 -2（打空为止）
-const ULT_BEAM_DMG = 90; // 第十七版：B 歼星巨炮每 0.1 秒 90 伤（原 80）
+const ULT_BEAM_DMG = 100; // 第二十一版：B 歼星巨炮每 0.1 秒 100 伤（原 90）
 const ULT_RAIN_DMG = 30; // 第十七版：D 弹雨每 0.1 秒 30 伤（原 20）
 // 歼星判定宽度：第十七版从 1/3 屏改成 1/4（半宽 = W/8）；
 // 1000 连击再扩回 1/3（半宽 = W/6）
@@ -267,7 +267,7 @@ const SPREAD_PATTERN = {
 // 第四版：存量与充能全部上调（A 4/40、B 3/40、C 6/30、D 5/30）
 const ULT_TABLE = {
   A: { key: 'A', name: '超载', short: '载', max: 5, kills: 30, ms: 3000, desc: '3 秒射速 ×3，开启时全屏清弹' }, // 第十四版：上限 6 → 5
-  B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 3000, desc: '3 秒合并巨炮，1/4 屏宽 0.1s/90 伤，开启清弹' }, // 第十七版：80 伤 / 1/4 屏
+  B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 3000, desc: '3 秒合并巨炮，1/4 屏宽 0.1s/100 伤，开启清弹' }, // 第二十一版：90 → 100 伤 / 1/4 屏
   C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 35, ms: 4000, desc: '4 秒护盾 + 全穿透 + 防爆弹并拢 14px，开启清弹' }, // 第十八版：大招期间防爆弹 16 → 14px
   D: { key: 'D', name: '弹雨', short: '雨', max: 4, kills: 35, ms: 4000, desc: '4 秒全屏落雨，0.1s/30 伤，开启清弹' }, // 第十七版：20 → 30 伤
 };
@@ -427,14 +427,15 @@ const COMBO_A_SPLASH = 40; // A 1000 连击：爆炸圈扩到 40px（同样不�
 const COMBO_A_SOLO_MUL = 2; // A 1000 连击：爆炸圈里只有 1 个目标时，这发导弹 2 倍伤害
 const COMBO_A_RING = 'rgba(255, 100, 40,'; // A 1000 连击的爆炸圈 / 火花：金红色调（普通 30px 圈仍是淡粉）
 const GUARD_GAP_ULT = 14; // 第十八版：C 大招期间 4 枚防爆弹的横向间隔 16 → 14px（更集中）
-const COMBO_B_BEAM_DMG = 30; // B 1000 连击：歼星每 0.1 秒 +30 伤
+const COMBO_B_BEAM_DMG = 40; // B 1000 连击：歼星每 0.1 秒 +40 伤（第二十一版，原 30）
 const COMBO_C_RATE_CUT = 50; // C：每发间隔 -0.05 秒
 const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（后两圈圆心压在上一圈边上，全额伤害）
 const COMBO_D_GAP = 1; // 爆炸圈圆心距 = 半径 → 圆心压在上一圈边上（互相咬合）
 const COMBO_WING_DMG = { homing: 0, laser: 0, guard: 20 }; // 1000 连击：仅 C 的防爆弹还有固定加伤
 
 // ---------- 第二十版：战机流派 ----------
-// 打到 1000 连击（无尽是开局）弹一次「二选一」，每架战机两派，选定后本局永久生效。
+// 打到 1000 连击（无尽是开局）弹「二选一」，每架战机两派。
+// 第二十一版：流派挂在 1000 连击上 —— 掉档就消失，再上 1000 重新选（无尽常驻）。
 // 流派和上面的 1000 连击自动增益叠加：数值重叠的地方取更强的那一份（流派写在后面）。
 const SCHOOL_MAIN_DMG = 4; // 暴力 / 穿透 / 坚固：主机子弹 +4 伤
 const SCHOOL_HOMING_DMG = 20; // 暴力：跟踪弹每枚 +20 伤
@@ -1091,7 +1092,8 @@ function addCombo(state, events) {
   if (tier !== (state.comboTier || 0)) {
     state.comboTier = tier;
     (events || []).push({ type: 'comboTier', n: state.combo, tier: tier, need: COMBO_TIERS[tier - 1] });
-    // 第二十版：第一次摸到 1000 连击，战场停住弹「流派二选一」（每局只弹一次）
+    // 第二十版：第一次摸到 1000 连击，战场停住弹「流派二选一」
+    // 第二十一版：流派跟着连击走 —— 掉档后流派会被清掉，重新打到 1000 会再弹一次
     if (tier === 4 && !state.school) {
       const ev = beginSchoolPick(state);
       if (ev) (events || []).push(ev);
@@ -1107,7 +1109,10 @@ function resetCombo(state, events) {
   const was = state.combo;
   state.combo = 0;
   state.comboTier = 0;
-  (events || []).push({ type: 'comboReset', was: was });
+  // 第二十一版：流派挂在 1000 连击上 —— 连击清零就一起消失，
+  // 下次重新摸到 1000 会再弹一次二选一（选了才有）
+  const lost = dropSchool(state, events);
+  (events || []).push({ type: 'comboReset', was: was, school: lost ? lost.name : '' });
   return was;
 }
 
@@ -1139,7 +1144,7 @@ function beginSchoolPick(state) {
   return { type: 'school', options: options };
 }
 
-// 玩家点了一派：本局锁定，清掉等待状态
+// 玩家点了一派：挂上，清掉等待状态（掉档后会被 dropSchool 清掉）
 function chooseSchool(state, id) {
   if (!state || !state.schoolPending) return null;
   const list = state.schoolPending;
@@ -1169,6 +1174,17 @@ function setSchool(state, id) {
   state.school = id;
   state.schoolPending = null;
   return true;
+}
+
+// 第二十一版：连击掉档 → 流派跟着消失（无尽不适用，它的千连是常驻的）
+// 返回被清掉的那一派（用来给页面 / 测试写提示），本来就没有流派就返回 null
+function dropSchool(state, events) {
+  if (!state || !state.school) return null;
+  const def = SCHOOL_INDEX[state.school] || null;
+  state.school = '';
+  state.schoolPending = null;
+  if (events) events.push({ type: 'schoolLost', id: def ? def.id : '', name: def ? def.name : '' });
+  return def;
 }
 
 // ---------- 流派数值（用的时候现算） ----------
@@ -4073,6 +4089,7 @@ module.exports = {
   beginSchoolPick: beginSchoolPick,
   chooseSchool: chooseSchool,
   setSchool: setSchool,
+  dropSchool: dropSchool,
   schoolMainDmg: schoolMainDmg,
   schoolUltMax: schoolUltMax,
   schoolUltMs: schoolUltMs,

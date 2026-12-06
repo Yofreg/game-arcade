@@ -257,9 +257,14 @@ Page(
 
     // 第二十版：切流派（再点一下同一个 = 关掉）。数值都是现算的，不用重建场景，
     // 但飞在空中的子弹还带着旧数值，所以顺手清一次账重计。
+    // 第二十一版：流派本身挂 1000 连击 —— BUFF 没开就不让选（和真打时的一致）
     pickSchool(event) {
       const id = event.currentTarget.dataset.id || '';
       const st = this.state;
+      if (!this.comboOn) {
+        wx.showToast({ title: '开 1000 BUFF 才能选流派', icon: 'none', duration: 1000 });
+        return;
+      }
       const next = id === this.school ? '' : id;
       this.school = next;
       if (st) Shooter.setSchool(st, next);
@@ -283,6 +288,12 @@ Page(
     // 开着 = 1000 连击（四档全生效，含各机专属），关着 = 0
     toggleCombo() {
       this.comboOn = !this.comboOn;
+      // 第二十一版：流派跟着 1000 走 —— 关掉 BUFF 就一起关掉，别量出个假数据
+      if (!this.comboOn && this.school) {
+        this.school = '';
+        if (this.state) Shooter.setSchool(this.state, '');
+        this.setData({ school: '' });
+      }
       this.applyCombo();
       this.setData({ comboOn: this.comboOn });
       this.refreshHud();
@@ -331,7 +342,8 @@ Page(
       st.dmgLog = { total: 0, ult: 0, gun: 0, bomb: 0 };
       this.state = st;
       // 第二十版：重建场景后把当前流派接着挂上（切换战机时 this.school 已经清空）
-      if (this.school) Shooter.setSchool(st, this.school);
+      // 第二十一版：BUFF 没开时流派不生效（关 BUFF 那一步已经把它清掉了，这里再兜一层）
+      if (this.school && this.comboOn) Shooter.setSchool(st, this.school);
       this.applyCombo(); // 第十七版：换战机 / 重建场景后连击开关照旧生效
       this.ms = 0;
       this.holding = false;

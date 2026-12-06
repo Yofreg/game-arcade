@@ -377,6 +377,15 @@
   min-width: 0;
 }
 
+/* 第二十一版：1000 BUFF 没开时流派整行压暗、描边改虚线（点了会弹提示） */
+.chips-off {
+  opacity: 0.4;
+}
+
+.chips-off .chip {
+  border-style: dashed;
+}
+
 .chip {
   display: flex;
   flex: 1;
