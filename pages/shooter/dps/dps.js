@@ -58,6 +58,9 @@ Page(
       fighter: 'A',
       fighterName: '疾风',
       fighters: [],
+      // 第二十版：流派（无 / 本机两派）
+      school: '',
+      schools: [],
       ultName: '超载',
       targetCount: 1,
       targetOpts: TARGET_OPTIONS,
@@ -100,6 +103,7 @@ Page(
       this.uiMs = 0;
       this.targetCount = 1;
       this.comboOn = false; // 第十七版：连击 BUFF 可开关（开着直接按 1000 连击算）
+      this.school = ''; // 第二十版：流派（'' = 不带）
       this.taken = {};
       this.ultWasOn = false;
       this.flashText = '';
@@ -120,6 +124,8 @@ Page(
         fighter: fighter,
         fighterName: fdef.name,
         fighters: fighters,
+        school: '',
+        schools: this.schoolList(fighter),
         ultName: Shooter.ULT_TABLE[fighter].name,
         cards: this.cardList(),
       });
@@ -224,18 +230,41 @@ Page(
 
     // ---------- 战机 / 靶子 ----------
 
+    // 第二十版：本机的两派（卡面上只写名字，说明放在属性全表里）
+    schoolList(fighter) {
+      return (Shooter.SCHOOLS[fighter] || []).map(function (s) {
+        return { id: s.id, name: s.name, short: s.short, desc: s.desc };
+      });
+    },
+
     pickFighter(event) {
       const key = event.currentTarget.dataset.key;
       if (!key || key === this.fighter || !Shooter.FIGHTERS[key]) return;
       this.fighter = key;
       this.taken = {};
+      this.school = ''; // 换战机就把流派清掉（每架的流派不一样）
       this.setData({
         fighter: key,
         fighterName: Shooter.FIGHTERS[key].name,
+        school: '',
+        schools: this.schoolList(key),
         ultName: Shooter.ULT_TABLE[key].name,
         cards: this.cardList(),
       });
       if (this.canvas) this.buildScene();
+      this.refreshHud();
+    },
+
+    // 第二十版：切流派（再点一下同一个 = 关掉）。数值都是现算的，不用重建场景，
+    // 但飞在空中的子弹还带着旧数值，所以顺手清一次账重计。
+    pickSchool(event) {
+      const id = event.currentTarget.dataset.id || '';
+      const st = this.state;
+      const next = id === this.school ? '' : id;
+      this.school = next;
+      if (st) Shooter.setSchool(st, next);
+      this.setData({ school: next });
+      this.clearDmg();
       this.refreshHud();
     },
 
@@ -301,6 +330,8 @@ Page(
       st.ultCharges = Shooter.ultMax(st);
       st.dmgLog = { total: 0, ult: 0, gun: 0, bomb: 0 };
       this.state = st;
+      // 第二十版：重建场景后把当前流派接着挂上（切换战机时 this.school 已经清空）
+      if (this.school) Shooter.setSchool(st, this.school);
       this.applyCombo(); // 第十七版：换战机 / 重建场景后连击开关照旧生效
       this.ms = 0;
       this.holding = false;
@@ -356,9 +387,11 @@ Page(
         { k: '僚机', v: wing + ' · ' + d.wingDmg + '×' + d.wingCount },
         { k: '大招', v: d.ultMs / 1000 + 's · ' + d.ultMax },
       ];
+      // 第二十版：选了流派就多挂一行，看板一眼能对上
+      if (d.school) rows.push({ k: '流派', v: d.school.name });
       this.setData({
         hud: {
-          name: d.fighter + ' · ' + d.fighterName,
+          name: d.fighter + ' · ' + d.fighterName + (d.school ? ' · ' + d.school.name : ''),
           rows: rows,
           cards: cards ? cards + ' 张' : '未选',
         },
@@ -392,7 +425,7 @@ Page(
             { k: '射速', v: sec(d.mainRate) + 's / 发' },
             { k: '单发伤害', v: String(d.mainDmg) },
             { k: '弹道', v: d.lanes + ' 条' + (d.gap ? ' · 间隔 ' + d.gap + 'px' : ' · 角度铺开') },
-            { k: '特性', v: d.pierce ? '穿透（每多一架 -2）' : d.eat ? '吃小型敌弹' : '常规' },
+            { k: '特性', v: d.pierce ? (Shooter.isSchool(st, 'b_pierce') || (Shooter.isSchool(st, 'c_endless') && Shooter.ultActive(st)) ? '穿透（不衰减）' : '穿透（每多一架 -2）') : d.eat ? '吃小型敌弹' : '常规' },
           ],
         },
         {
@@ -405,7 +438,7 @@ Page(
               { k: '一轮', v: d.wingCount + ' 发' },
             ];
             if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射半径 ' + Shooter.WINGS.shot.splash + 'px' + (d.wingChain > 1 ? ' · ' + d.wingChain + ' 连爆（全额）' : '') });
-            if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +20 伤' });
+            if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +' + d.guardAbsorb + ' 伤' });
             if (d.wing === 'homing') rows.push({ k: '特技', v: '跟踪弹' + (d.wingSplash ? ' · 爆炸 ' + d.wingSplash + 'px' + (d.wingSoloMul > 1 ? ' · 单体 ×' + d.wingSoloMul : '') : ' · 单体') });
             return rows;
           })(),
@@ -425,6 +458,15 @@ Page(
           })(),
         },
       ];
+      if (d.school) {
+        blocks.push({
+          title: '流派 · ' + d.school.name,
+          rows: [
+            { k: '效果', v: d.school.desc },
+            { k: '说明', v: '和 1000 连击自动增益叠加，重叠的取更强的那份' },
+          ],
+        });
+      }
       if (this.comboOn) {
         blocks.push({
           title: '连击 1000 · 已开启',

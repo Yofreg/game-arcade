@@ -19,6 +19,8 @@
       <text class="tag tag-env" wx:if="{{envName}}">{{narrow ? '' : '环境 · '}}{{envName}}{{envStackText}}</text>
       <!-- 第十九版：无尽没有连击，开局就挂着千连档位，用一枚金标代替连击读数 -->
       <text class="tag tag-combo" wx:if="{{endless}}">千连</text>
+      <!-- 第二十版：选过的流派挂一枚标 -->
+      <text class="tag tag-school" wx:if="{{schoolName}}">流派 · {{schoolName}}</text>
       <text class="tag" wx:if="{{paused}}">已暂停</text>
     </view>
     <view class="metrics">
@@ -99,7 +101,7 @@
     </view>
   </view>
 
-  <view class="mask" wx:if="{{paused && !dlgOpen && !backAsk && !rewardOpen && !infoOpen}}">
+  <view class="mask" wx:if="{{paused && !dlgOpen && !backAsk && !rewardOpen && !infoOpen && !schoolOpen}}">
     <view class="dialog">
       <view class="dlg-head">
         <text class="dlg-title">已暂停</text>
@@ -143,6 +145,34 @@
       <view class="dlg-actions">
         <view class="dlg-btn dlg-btn-primary" bindtap="closeInfo">继续战斗</view>
       </view>
+    </view>
+  </view>
+
+  <!-- 第二十版：流派二选一（1000 连击时弹；无尽一进对局就弹） -->
+  <view class="mask" wx:if="{{schoolOpen}}">
+    <view class="dialog dlg-school">
+      <view class="dlg-head">
+        <text class="dlg-title">{{endless ? '开局 · 选择流派' : '1000 连击 · 选择流派'}}</text>
+        <text class="dlg-badge dlg-badge-school">{{fighter}} · {{fighterName}}</text>
+      </view>
+      <text class="dlg-tip">{{endless ? '无尽开局就能定流派 · ' : '打到 1000 连击解锁 · '}}两派只能选一个，本局永久生效</text>
+      <view class="sch-list">
+        <view
+          class="sch-card"
+          wx:for="{{schools}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="pickSchool"
+          hover-class="sch-hover"
+        >
+          <view class="sch-head">
+            <text class="sch-name">{{item.name}}</text>
+            <text class="sch-tag">{{item.tag}}</text>
+          </view>
+          <text class="sch-desc">{{item.desc}}</text>
+        </view>
+      </view>
+      <text class="sch-foot">选定后不可更改 · 100 / 250 / 500 连击的三档增益照旧保留</text>
     </view>
   </view>
 

@@ -79,7 +79,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">6</text>
-      <text class="rule-t">攒大招与连击（100/250/500/1000 加成）；BOSS 后强化三选一，每 3 场 2 张</text>
+      <text class="rule-t">攒大招与连击（100/250/500/1000 加成；1000 档还会弹流派二选一）；BOSS 后强化三选一，每 3 场 2 张</text>
     </view>
     <view class="rule">
       <text class="rule-k">7</text>
@@ -103,7 +103,11 @@
     </view>
     <view class="rule">
       <text class="rule-k">12</text>
-      <text class="rule-t">无尽：4 格血 · 炼狱强度，开局火力满级 + 限次强化卡全给 + 千连常驻、大招上限 +5；每 60 秒一只单 BOSS（20000 血起、五型随机），每关敌机 +20 血，没有通关</text>
+      <text class="rule-t">无尽：4 格血 · 炼狱强度，开局火力满级 + 限次强化卡全给 + 千连常驻 + 开局选流派、大招上限 +5；每 60 秒一只单 BOSS（20000 血起、五型随机），每关敌机 +20 血，没有通关</text>
+    </view>
+    <view class="rule">
+      <text class="rule-k">13</text>
+      <text class="rule-t">流派：每架战机两派各一条路（暴力/扩散 · 穿透/歼灭 · 坚固/无限 · 天雨/连击），选定本局锁定，与千连增益叠加；无尽开局就选</text>
     </view>
   </view>
 

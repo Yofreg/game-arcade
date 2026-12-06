@@ -595,6 +595,85 @@
   line-height: 1.4;
 }
 
+/* 第二十版：选过的流派挂在顶栏（粉红，和金色的环境 / 千连分开） */
+.sc .tag-school {
+  background: rgba(244, 114, 182, 0.16);
+  border: 1px solid rgba(251, 113, 133, 0.4);
+  color: #fbcfe8;
+}
+
+/* 第二十版：流派二选一弹窗（两张竖排大卡） */
+.dlg-school {
+  width: 300px;
+  padding: 14px 14px 14px;
+}
+
+.sc .dlg-badge-school {
+  background: rgba(244, 114, 182, 0.18);
+  color: #f9a8d4;
+}
+
+.sch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.sch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 12px 12px;
+  border: 1px solid rgba(244, 114, 182, 0.3);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(60, 25, 52, 0.9), rgba(24, 18, 36, 0.95));
+}
+
+.sch-hover {
+  border-color: rgba(253, 224, 71, 0.7);
+  background: rgba(251, 113, 133, 0.14);
+}
+
+.sch-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sch-name {
+  flex: 1 1 auto;
+  color: #fff1f2;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.sch-tag {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(251, 113, 133, 0.2);
+  color: #fda4af;
+  font-size: 8px;
+  letter-spacing: 0.5px;
+}
+
+.sch-desc {
+  color: #cbb6c9;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.sch-foot {
+  display: block;
+  margin-top: 9px;
+  color: #7c8aa8;
+  font-size: 8.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
 /* 属性面板：三块数值 + 一栏强化筹码 */
 .dlg-info {
   display: flex;

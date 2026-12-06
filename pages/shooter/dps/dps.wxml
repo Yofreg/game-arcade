@@ -58,6 +58,27 @@
     </view>
 
     <view class="row">
+      <text class="row-k">流派</text>
+      <view class="chips">
+        <view class="chip {{school === '' ? 'chip-on' : ''}}" data-id="" bindtap="pickSchool">
+          <text class="chip-k">无</text>
+          <text class="chip-n">裸配</text>
+        </view>
+        <view
+          class="chip {{school === item.id ? 'chip-on' : ''}}"
+          wx:for="{{schools}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="pickSchool"
+        >
+          <text class="chip-k">{{item.short}}</text>
+          <text class="chip-n">{{item.name}}</text>
+        </view>
+      </view>
+      <text class="row-hint">千连解锁</text>
+    </view>
+
+    <view class="row">
       <text class="row-k">靶数</text>
       <view class="chips">
         <view

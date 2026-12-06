@@ -654,7 +654,7 @@
     },
     {
       "path": "pages/shooter/dps/dps.js",
-      "sha256": "9942977608fb682e160607b6f2619ad115e84495509d11b2eb0f80058da5a81a"
+      "sha256": "5cc5414cb7151517534874b14598bcca336bd3a772ba34f1c5e58647c5009aa7"
     },
     {
       "path": "pages/shooter/dps/dps.json",
@@ -662,7 +662,7 @@
     },
     {
       "path": "pages/shooter/dps/dps.wxml",
-      "sha256": "f63010523c47bc80bf436439c70c096bdb036691ef0b60a35780fbe6ae38fde2"
+      "sha256": "d17325dd29aecde42acfefb2d0b9e19b0046fbfefb88c5b2b0afef9b88ade282"
     },
     {
       "path": "pages/shooter/dps/dps.wxss",
@@ -670,7 +670,7 @@
     },
     {
       "path": "pages/shooter/game/def.js",
-      "sha256": "ebcda74d34facc47e1b226f04fad2328d282d00078fc46320c621556190b78df"
+      "sha256": "b3f5b22440ca02147121dc0ff6b0276cc11a1dec9407c7be798f691b14fed44a"
     },
     {
       "path": "pages/shooter/game/game.js",
@@ -682,11 +682,11 @@
     },
     {
       "path": "pages/shooter/game/game.wxml",
-      "sha256": "9de3a3c13d8318b62d69e05660fc920a41eaf2aa1b8ac3560974262c889ccce1"
+      "sha256": "e7a5bed2c9b29e401559542479dedfab6e984049c393d70a5adfc95cdbe381d3"
     },
     {
       "path": "pages/shooter/game/game.wxss",
-      "sha256": "4c9252ff84c47743fb1dc5f278df8e3a32bcb01c585ca8b0e094942df9bdcf69"
+      "sha256": "a105c1190d86b93a6f1cacb4fd139515e778bc102e49b82fe63a8ca8d1edf451"
     },
     {
       "path": "pages/shooter/index/index.js",
@@ -698,7 +698,7 @@
     },
     {
       "path": "pages/shooter/index/index.wxml",
-      "sha256": "503584c96b19f09ebecb6936dc4cca20e2701e4d7136fa2fc79edd652a372623"
+      "sha256": "342e69d6dab1813330961556a0f2159c5aa2fc5f69ce8c98523b97fedc763d9d"
     },
     {
       "path": "pages/shooter/index/index.wxss",
@@ -1142,7 +1142,7 @@
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "15901172017677f51042157577e80a3bfae4bd64846c28094f723bf17435ac7f"
+      "sha256": "c1c444a456c2638a22ec3a05d4e8a042891038877195f49fc3dffce154dc43e2"
     },
     {
       "path": "utils/slice.js",

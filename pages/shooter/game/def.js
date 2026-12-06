@@ -196,6 +196,10 @@ const pageDef = {
     timeText: '00:00',
     combo: 0,
     comboTier: 0,
+    // 第二十版：流派（1000 连击 / 无尽开局二选一）
+    schoolOpen: false,
+    schools: [],
+    schoolName: '',
     flash: '',
     bossWarn: '',
     ultSilent: false,
@@ -444,6 +448,9 @@ const pageDef = {
       timeText: '00:00',
       combo: 0,
       comboTier: 0,
+      schoolOpen: false,
+      schools: [],
+      schoolName: '',
       flash: '',
       ultName: ult.name,
       ultMax: Shooter.ultMax(st0),
@@ -484,6 +491,11 @@ const pageDef = {
     // 第十九版：无尽也不弹（限次卡开局已经在 newGame 里全给了）
     const startEv = Shooter.beginStartPick(this.state);
     if (startEv) this.handleEvents([startEv]);
+
+    // 第二十版：无尽开局就挂着 1000 连击，流派在这里弹（普通模式等打到 1000 连击再弹）
+    if (this.state.schoolPending) {
+      this.handleEvents([{ type: 'school', options: this.state.schoolPending }]);
+    }
   },
 
   // ---------- 主循环 ----------
@@ -512,8 +524,12 @@ const pageDef = {
   },
 
   // 第十八版 · 1000 连击的各机专属增益（提示与属性面板共用这一份文案）
+  // 第二十版：选过流派就写流派效果 —— 千连档的数值已经被流派盖过（取更强的那份）
   comboMaxTip() {
-    const key = (this.state && this.state.fighter) || 'A';
+    const st = this.state;
+    const sch = st && Shooter.schoolOf(st);
+    if (sch) return sch.name + '：' + sch.desc;
+    const key = (st && st.fighter) || 'A';
     if (key === 'A') return '爆炸圈 ' + Shooter.COMBO_A_SPLASH + 'px · 圈内只有 1 个目标时 ×' + Shooter.COMBO_A_SOLO_MUL;
     if (key === 'B') return '歼星过载：1/3 屏宽 · 每 0.1 秒 +' + Shooter.COMBO_B_BEAM_DMG + ' 伤';
     if (key === 'C') return '主机间隔 -' + Shooter.COMBO_C_RATE_CUT / 1000 + ' 秒 · 防爆弹 +' + Shooter.COMBO_WING_DMG.guard + ' 伤';
@@ -673,6 +689,12 @@ const pageDef = {
         this.setData({ ultCharges: ev.charges, ultMax: ev.max });
         if (ev.boss) this.flash('击落 BOSS · 大招 +1 · ' + ev.charges + '/' + ev.max, 1600);
         else if (ev.charges >= ev.max) this.flash('大招已满 · 右下角释放', 1400);
+      } else if (ev.type === 'school') {
+        // 第二十版：1000 连击 / 无尽开局 —— 两派选一个，选完才继续
+        const list = (ev.options || []).map(function (o) {
+          return { id: o.id, name: o.name, short: o.short, tag: o.tag, desc: o.desc };
+        });
+        this.setData({ schoolOpen: true, schools: list });
       } else if (ev.type === 'reward') {
         const list = (ev.options || []).map(function (o) {
           return { id: o.id, name: o.name, desc: o.desc, tag: o.tag };
@@ -781,6 +803,12 @@ const pageDef = {
       this.lastHud.combo = s.combo;
       patch.combo = s.combo;
       patch.comboTier = Shooter.comboTierOf(s.combo);
+    }
+    // 第二十版：顶栏挂一枚流派标（选定后才有）
+    const schName = Shooter.schoolOf(s) ? Shooter.schoolOf(s).name : '';
+    if (this.lastHud.school !== schName) {
+      this.lastHud.school = schName;
+      patch.schoolName = schName;
     }
     const t = Shooter.formatTime(s.time);
     if (this.lastHud.time !== t) {
@@ -2900,6 +2928,7 @@ const pageDef = {
   // 右上角「属性」：暂停一下，把主机 / 僚机 / 大招的实时数值和本局拿到的强化列出来
   openInfo() {
     if (this.over || !this.state) return;
+    if (this.data.schoolOpen) return; // 选流派时先别叠属性层
     this.infoWasPaused = this.paused;
     if (!this.paused) this.pause();
     this.setData({ infoOpen: true, info: this.buildInfo() });
@@ -2972,7 +3001,7 @@ const pageDef = {
           { k: '射速', v: sec(d.mainRate) + 's / 发' },
           { k: '单发伤害', v: String(d.mainDmg) },
           { k: '弹道', v: d.lanes + ' 条' + (d.gap ? ' · 间隔 ' + d.gap + 'px' : ' · 角度铺开') },
-          { k: '特性', v: d.pierce ? '穿透（每多一架 -2）' : d.eat ? '吃小型敌弹' : '常规' },
+          { k: '特性', v: d.pierce ? (Shooter.isSchool(st, 'b_pierce') || (Shooter.isSchool(st, 'c_endless') && Shooter.ultActive(st)) ? '穿透（不衰减）' : '穿透（每多一架 -2）') : d.eat ? '吃小型敌弹' : '常规' },
         ],
       },
       {
@@ -2984,9 +3013,9 @@ const pageDef = {
             { k: '单发伤害', v: String(d.wingDmg) },
             { k: '一轮', v: d.wingCount + ' 发' },
           ];
-          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射 ' + Shooter.WINGS.shot.splash + 'px' + (d.wingChain > 1 ? ' · ' + d.wingChain + ' 连爆' : '') });
-          if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +20 伤 · 大招并拢 ' + Shooter.GUARD_GAP_ULT + 'px' });
-          if (d.wing === 'homing') rows.push({ k: '命中', v: d.wingSplash ? '爆炸 ' + d.wingSplash + 'px' : '单体命中' });
+          if (d.wing === 'shot') rows.push({ k: '命中', v: '溅射 ' + Shooter.WINGS.shot.splash + 'px' + (d.wingChain > 1 ? ' · ' + d.wingChain + ' 连爆' : '') + (d.wingSplash !== Shooter.WINGS.shot.splash ? ' · 半径 ' + d.wingSplash + 'px' : '') });
+          if (d.wing === 'guard') rows.push({ k: '特技', v: '每吞 1 颗敌弹 +' + d.guardAbsorb + ' 伤 · 大招并拢 ' + Shooter.GUARD_GAP_ULT + 'px' });
+          if (d.wing === 'homing') rows.push({ k: '命中', v: d.wingSplash ? '爆炸 ' + d.wingSplash + 'px' + (d.wingSoloMul > 1 ? ' · 单体 ×' + d.wingSoloMul : '') : '单体命中' });
           return rows;
         })(),
       },
@@ -2995,7 +3024,7 @@ const pageDef = {
         rows: (function () {
           const rows = [
             { k: '存量', v: d.ultCharges + ' / ' + d.ultMax },
-            { k: '上限', v: d.endless ? '比正常模式多 5 个（' + Shooter.ULT_TABLE[d.fighter].max + ' + 5）' : '随双 BOSS 通关 +1' },
+            { k: '上限', v: d.endless ? '比正常模式多 5 个（' + Shooter.ULT_TABLE[d.fighter].max + ' + 5' + (Shooter.isSchool(st, 'b_beam') ? ' + 2' : '') + '）' : '随双 BOSS 通关 +1' },
             { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
             { k: '持续', v: d.ultMs / 1000 + ' 秒' },
           ];
@@ -3034,6 +3063,13 @@ const pageDef = {
         });
       }
     }
+    // 第二十版：流派（打过 1000 连击 / 无尽开局选的那一派）
+    if (d.school) {
+      blocks.push({
+        title: '流派 · ' + d.school.name,
+        rows: [{ k: '效果', v: d.school.desc }, { k: '说明', v: '每局只能选一派，选定后整局生效' }],
+      });
+    }
     // BOSS：场上这一只（或已预警的下一场）的机制，面板里直接能查
     const bossNow = Shooter.bossAll(st);
     const bossKey = bossNow.length ? bossNow[0].bossKey : st.nextBossType;
@@ -3057,17 +3093,38 @@ const pageDef = {
       blocks: blocks,
       bonus: d.bonus,
       starterText: st.endless
-        ? '无尽 · 开局火力满级（主机 7 / 僚机 4）· 限次强化卡全给（无限叠的不给）'
+        ? '无尽 · 开局火力满级（主机 7 / 僚机 4）· 限次强化卡全给（无限叠的不给）· 开局选流派'
         : starterNames.length
           ? '开局卡：' + starterNames.join(' · ')
           : '',
     };
   },
 
+  // 第二十版：选流派（1000 连击 / 无尽开局）—— 选定后本局锁定，弹窗关掉继续打
+  pickSchool(event) {
+    const id = event.currentTarget.dataset.id;
+    const st = this.state;
+    if (!id || !st) return;
+    const def = Shooter.chooseSchool(st, id);
+    if (!def) return;
+    this.lastHud = {}; // 流派改了一堆数值，HUD 整表重刷一次
+    this.setData({ schoolOpen: false, schools: [], schoolName: def.name });
+    this.syncHud();
+    this.setData({ ultMax: Shooter.ultMax(st) });
+    // 选流派期间退到后台会被 onHide 暂停；选完直接把暂停收掉
+    if (this.paused) this.resume();
+    this.flash('流派 · ' + def.name + ' · ' + def.desc, 2800);
+    try {
+      wx.vibrateShort({ type: 'light' });
+    } catch (err) {
+      /* 不支持震动就算了 */
+    }
+  },
+
   togglePause() {
     if (this.over) return;
-    // 三选一 / 开局选卡时战场本来就停着，这时点暂停只会把暂停层叠在弹窗下面
-    if (this.data.rewardOpen) return;
+    // 三选一 / 开局选卡 / 选流派时战场本来就停着，这时点暂停只会把暂停层叠在弹窗下面
+    if (this.data.rewardOpen || this.data.schoolOpen) return;
     if (this.paused) this.resume();
     else this.pause();
   },
@@ -3107,6 +3164,8 @@ const pageDef = {
       rewardOpen: false,
       rewards: [],
       rewardPicks: 0,
+      schoolOpen: false,
+      schools: [],
       bossWarn: '',
       dlgScore: s.score,
       dlgCombo: s.maxCombo || 0,
