@@ -3030,7 +3030,7 @@ const pageDef = {
         rows: (function () {
           const rows = [
             { k: '存量', v: d.ultCharges + ' / ' + d.ultMax },
-            { k: '上限', v: d.endless ? '比正常模式多 5 个（' + Shooter.ULT_TABLE[d.fighter].max + ' + 5' + (Shooter.isSchool(st, 'b_beam') ? ' + 2' : '') + '）' : '随双 BOSS 通关 +1' },
+            { k: '上限', v: d.endless ? '比正常模式多 5 个（' + Shooter.ULT_TABLE[d.fighter].max + ' + 5）' : '随双 BOSS 通关 +1' },
             { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
             { k: '持续', v: d.ultMs / 1000 + ' 秒' },
           ];

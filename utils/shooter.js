@@ -437,20 +437,21 @@ const COMBO_WING_DMG = { homing: 0, laser: 0, guard: 20 }; // 1000 连击：仅 
 // 打到 1000 连击（无尽是开局）弹「二选一」，每架战机两派。
 // 第二十一版：流派挂在 1000 连击上 —— 掉档就消失，再上 1000 重新选（无尽常驻）。
 // 流派和上面的 1000 连击自动增益叠加：数值重叠的地方取更强的那一份（流派写在后面）。
-const SCHOOL_MAIN_DMG = 4; // 暴力 / 穿透 / 坚固：主机子弹 +4 伤
-const SCHOOL_HOMING_DMG = 20; // 暴力：跟踪弹每枚 +20 伤
-const SCHOOL_LASER_DMG = 20; // 穿透：激光每条 +20 伤
-const SCHOOL_GUARD_N = 2; // 坚固：防爆弹每轮 +2 枚
-const SCHOOL_GUARD_ABSORB = 80; // 坚固：每吞 1 颗敌弹 +80 伤（平时是 +20）
-const SCHOOL_ULT_MAX = 2; // 歼灭：歼星上限 +2
-const SCHOOL_BEAM_DMG = 50; // 歼灭：歼星每 0.1 秒 +50 伤
-const SCHOOL_RAIN_DMG = 40; // 天雨：弹雨每 0.1 秒 +40 伤
+// 第二十一版（流派重调）：A/B 的「+」普遍收小，C 去掉「防爆弹 +2 枚」，
+// 歼灭 / 天雨 / 无限 的加伤与加时也各降一档，避免流派把强化卡与千连完全盖掉。
+const SCHOOL_MAIN_DMG = 4; // 暴力 / 坚固：主机子弹 +4 伤
+const SCHOOL_B_MAIN_DMG = 2; // 穿透：主机子弹 +2 伤（比另两派小，穿透本身另有收益）
+const SCHOOL_HOMING_DMG = 10; // 暴力：跟踪弹每枚 +10 伤
+const SCHOOL_LASER_DMG = 10; // 穿透：激光每条 +10 伤
+const SCHOOL_GUARD_ABSORB = 80; // 坚固：每吞 1 颗敌弹的加伤（平时是 +20）
+const SCHOOL_BEAM_DMG = 40; // 歼灭：歼星每 0.1 秒 +40 伤
+const SCHOOL_RAIN_DMG = 30; // 天雨：弹雨每 0.1 秒 +30 伤
 const SCHOOL_ULT_MS_SHORT = 2000; // 歼灭：大招持续 +2 秒
-const SCHOOL_ULT_MS_LONG = 4000; // 无限 / 天雨：大招持续 +4 秒
-const SCHOOL_A_SPLASH = 60; // 扩散：跟踪弹爆炸圈 40 → 60px
+const SCHOOL_ULT_MS_LONG = 3000; // 无限 / 天雨：大招持续 +3 秒
+const SCHOOL_A_SPLASH = 50; // 扩散：跟踪弹爆炸圈 40 → 50px
 const SCHOOL_A_SOLO_MUL = 3; // 扩散：圈里只有 1 个目标时 2 → 3 倍伤害
-const SCHOOL_D_CHAIN = 5; // 连击：大散弹 3 → 5 连爆
-const SCHOOL_D_SPLASH = 24; // 连击：爆炸半径 20 → 24px
+const SCHOOL_D_CHAIN = 4; // 连击：大散弹 3 → 4 连爆
+const SCHOOL_D_SPLASH = 25; // 连击：爆炸半径 20 → 25px
 const SCHOOL_D_GAP = 1; // 连爆的圆心距仍 = 半径（圈与圈咬合）
 
 const SCHOOLS = {
@@ -462,7 +463,7 @@ const SCHOOLS = {
       name: '暴力',
       short: '暴',
       tag: '疾风',
-      desc: '主机伤害 +4，僚机跟踪弹伤害 +20',
+      desc: '主机伤害 +4，僚机跟踪弹伤害 +10',
     },
     {
       id: 'a_spread',
@@ -471,7 +472,7 @@ const SCHOOLS = {
       name: '扩散',
       short: '扩',
       tag: '疾风',
-      desc: '跟踪弹爆炸圈 60px；圈里只有 1 个目标时，这发造成 3 倍伤害',
+      desc: '跟踪弹爆炸圈 50px；圈里只有 1 个目标时，这发造成 3 倍伤害',
     },
   ],
   B: [
@@ -482,7 +483,7 @@ const SCHOOLS = {
       name: '穿透',
       short: '穿',
       tag: '冷锋',
-      desc: '主机伤害 +4，且穿透不再递减；僚机激光伤害 +20',
+      desc: '主机伤害 +2，且穿透不再递减；僚机激光伤害 +10',
     },
     {
       id: 'b_beam',
@@ -491,7 +492,7 @@ const SCHOOLS = {
       name: '歼灭',
       short: '歼',
       tag: '冷锋',
-      desc: '歼星上限 +2，每 0.1 秒伤害 +50，持续时间 +2 秒',
+      desc: '歼星每 0.1 秒伤害 +40，持续时间 +2 秒',
     },
   ],
   C: [
@@ -502,7 +503,7 @@ const SCHOOLS = {
       name: '坚固',
       short: '坚',
       tag: '磐石',
-      desc: '主机伤害 +4，防爆弹 +2 枚，且每吞 1 颗敌弹伤害 +80',
+      desc: '主机伤害 +4，且僚机防爆弹每吞 1 颗敌弹造成 80 伤',
     },
     {
       id: 'c_endless',
@@ -511,7 +512,7 @@ const SCHOOLS = {
       name: '无限',
       short: '∞',
       tag: '磐石',
-      desc: '大招持续 +4 秒，且大招期间主机子弹伤害不再递减',
+      desc: '大招持续 +3 秒，且大招期间主机子弹伤害不再递减',
     },
   ],
   D: [
@@ -522,7 +523,7 @@ const SCHOOLS = {
       name: '天雨',
       short: '雨',
       tag: '裂空',
-      desc: '大招持续 +4 秒，落雨每 0.1 秒伤害 +40',
+      desc: '大招持续 +3 秒，落雨每 0.1 秒伤害 +30',
     },
     {
       id: 'd_chain',
@@ -531,7 +532,7 @@ const SCHOOLS = {
       name: '连击',
       short: '链',
       tag: '裂空',
-      desc: '大散弹变成 5 连爆，爆炸半径 24px',
+      desc: '大散弹变成 4 连爆，爆炸半径 25px',
     },
   ],
 };
@@ -1189,16 +1190,11 @@ function dropSchool(state, events) {
 
 // ---------- 流派数值（用的时候现算） ----------
 function schoolMainDmg(state) {
-  return isSchool(state, 'a_power') || isSchool(state, 'b_pierce') || isSchool(state, 'c_solid')
-    ? SCHOOL_MAIN_DMG
-    : 0;
+  if (isSchool(state, 'b_pierce')) return SCHOOL_B_MAIN_DMG;
+  return isSchool(state, 'a_power') || isSchool(state, 'c_solid') ? SCHOOL_MAIN_DMG : 0;
 }
 
-function schoolUltMax(state) {
-  return isSchool(state, 'b_beam') ? SCHOOL_ULT_MAX : 0;
-}
-
-// 大招持续的加成（毫秒）：歼灭 +2 秒，无限 / 天雨 +4 秒
+// 大招持续的加成（毫秒）：歼灭 +2 秒，无限 / 天雨 +3 秒
 function schoolUltMs(state) {
   if (isSchool(state, 'b_beam')) return SCHOOL_ULT_MS_SHORT;
   if (isSchool(state, 'c_endless') || isSchool(state, 'd_rain')) return SCHOOL_ULT_MS_LONG;
@@ -1219,10 +1215,6 @@ function schoolHomingDmg(state) {
 
 function schoolLaserDmg(state) {
   return isSchool(state, 'b_pierce') ? SCHOOL_LASER_DMG : 0;
-}
-
-function schoolGuardN(state) {
-  return isSchool(state, 'c_solid') ? SCHOOL_GUARD_N : 0;
 }
 
 // 防爆弹每吞一颗敌弹加多少伤：坚固 80，其余 20
@@ -1599,7 +1591,7 @@ function newGame(mode, width, rng, height, fighter) {
       homingDmg: 0, // 跟踪弹每枚 +多少伤
       beamDmg: 0,
       laserDmg: 0, // 第二十版：穿透流派给激光的固伤
-      ultMax: 0, // 第二十版：歼灭流派给的大招上限
+      ultMax: 0, // 强化卡给的大招上限
       laserMs: 0,
       guardN: 0, // 防爆弹每轮多几枚
       guardMs: 0,
@@ -1701,9 +1693,9 @@ function ultOf(state) {
 function ultMax(state) {
   const bonus = (state && state.ultMaxBonus) || 0;
   const up = (state && state.up) || {};
-  // 第二十版：歼灭流派 +2；无尽的大招上限比正常模式多 5 个（双 BOSS 攒的 bonus 照样叠在上面）
+  // 第二十一版：歼灭不再加大招上限；无尽的大招上限比正常模式多 5 个（双 BOSS 攒的 bonus 照样叠在上面）
   const endless = isEndless(state) ? ENDLESS_ULT_BONUS : 0;
-  return ultOf(state).max + bonus + (up.ultMax || 0) + schoolUltMax(state) + endless;
+  return ultOf(state).max + bonus + (up.ultMax || 0) + endless;
 }
 
 // 第十四版：立刻补一个大招（击败 BOSS 的奖励；已经满了就不叠，也不折分）
@@ -2192,7 +2184,7 @@ function fireGuard(state, lv) {
   const w = WINGS.guard;
   const y = s.y - s.h / 2 + 2;
   const dmg = wingDamage('guard', lv) + wingComboBonus(state, 'guard');
-  const count = w.n + (state.up.guardN || 0) + schoolGuardN(state); // 强化卡「防爆弹 +1 枚」+ 坚固流派 +2
+  const count = w.n + (state.up.guardN || 0); // 强化卡「防爆弹 +1 枚」（第二十一版起坚固不再加数量）
   const pierce = ultPierce(state);
   const ult = ultActive(state);
   // 第十八版：C 大招期间四枚并拢（16 → 14px），扫过的缝更窄、伤害更集中
@@ -2425,7 +2417,7 @@ function statsOf(state) {
       wingComboBonus(state, w.key),
     wingCount:
       wingCount(w.key, wlv) +
-      (w.key === 'homing' ? up.wingExtra || 0 : w.key === 'guard' ? (up.guardN || 0) + schoolGuardN(state) : 0),
+      (w.key === 'homing' ? up.wingExtra || 0 : w.key === 'guard' ? up.guardN || 0 : 0),
     wingSplash:
       w.key === 'shot'
         ? isSchool(state, 'd_chain')
@@ -4078,6 +4070,11 @@ module.exports = {
   SCHOOL_ORDER: SCHOOL_ORDER,
   SCHOOL_INDEX: SCHOOL_INDEX,
   SCHOOL_MAIN_DMG: SCHOOL_MAIN_DMG,
+  SCHOOL_B_MAIN_DMG: SCHOOL_B_MAIN_DMG,
+  SCHOOL_HOMING_DMG: SCHOOL_HOMING_DMG,
+  SCHOOL_LASER_DMG: SCHOOL_LASER_DMG,
+  SCHOOL_BEAM_DMG: SCHOOL_BEAM_DMG,
+  SCHOOL_RAIN_DMG: SCHOOL_RAIN_DMG,
   SCHOOL_A_SPLASH: SCHOOL_A_SPLASH,
   SCHOOL_A_SOLO_MUL: SCHOOL_A_SOLO_MUL,
   SCHOOL_D_CHAIN: SCHOOL_D_CHAIN,
@@ -4091,13 +4088,11 @@ module.exports = {
   setSchool: setSchool,
   dropSchool: dropSchool,
   schoolMainDmg: schoolMainDmg,
-  schoolUltMax: schoolUltMax,
   schoolUltMs: schoolUltMs,
   schoolBeamDmg: schoolBeamDmg,
   schoolRainDmg: schoolRainDmg,
   schoolHomingDmg: schoolHomingDmg,
   schoolLaserDmg: schoolLaserDmg,
-  schoolGuardN: schoolGuardN,
   guardAbsorbOf: guardAbsorbOf,
   beamHalfW: beamHalfW,
   ULT_BEAM_DMG: ULT_BEAM_DMG,
