@@ -1,0 +1,234 @@
+@import "../../arcade/arcade.wxss";
+
+/* 弹弓攻城：草绿 / 柠檬主色，和木箱、水晶的反差靠暖色块 */
+.tag-lime {
+  background: rgba(132, 204, 22, 0.16);
+  color: #bef264;
+}
+
+.stage-wrap {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(100% 80% at 60% 0%, #1a2a1e 0%, #0a1016 65%, #080c12 100%);
+  box-shadow: inset 0 0 0 1px rgba(132, 204, 22, 0.18), inset 0 0 60px rgba(132, 204, 22, 0.05);
+}
+
+.sky {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 46%;
+  background: linear-gradient(180deg, rgba(132, 204, 22, 0.06), transparent);
+  pointer-events: none;
+}
+
+.ground {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(180deg, #221a10, #120e09);
+  box-shadow: inset 0 2px 0 rgba(180, 140, 80, 0.35);
+}
+
+/* 弹弓两根叉 */
+.post {
+  position: absolute;
+  width: 5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #a16207, #57340a);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+/* 皮筋：从叉头拉到弹丸，宽度随拉伸长度变化 */
+.band {
+  position: absolute;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(190, 242, 100, 0.25), rgba(190, 242, 100, 0.9));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.pouch {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #bef264;
+  box-shadow: 0 0 10px rgba(190, 242, 100, 0.8);
+  pointer-events: none;
+}
+
+/* 木箱 / 石头：塌落时 top 有过渡，看起来是掉下去而不是瞬移 */
+.block {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 5px;
+  transition: top 0.18s ease, left 0.18s ease;
+}
+
+.block.wood {
+  background: linear-gradient(180deg, #d19a5c, #8a5724);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 190, 0.4), inset 0 -2px 0 rgba(60, 30, 8, 0.35), 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.block.stone {
+  background: linear-gradient(180deg, #9aa7bd, #5a657c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(20, 24, 34, 0.45), 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* 掉血的箱子画两道裂纹 */
+.block-hurt::after {
+  position: absolute;
+  top: 20%;
+  right: 22%;
+  bottom: 18%;
+  width: 2px;
+  background: rgba(20, 12, 6, 0.55);
+  box-shadow: 6px 6px 0 -0.5px rgba(20, 12, 6, 0.4), -5px 5px 0 -0.5px rgba(20, 12, 6, 0.35);
+  content: '';
+  transform: rotate(18deg);
+}
+
+/* 水晶：菱形 + 青色光 */
+.target {
+  position: absolute;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #a5f3fc, #0891b2 60%, #164e63);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.8), inset 0 0 0 1px rgba(230, 255, 255, 0.5);
+  transform: rotate(45deg) scale(0.78);
+  animation: crystal 2.4s ease-in-out infinite;
+}
+
+@keyframes crystal {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(34, 211, 238, 0.6), inset 0 0 0 1px rgba(230, 255, 255, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.95), inset 0 0 0 1px rgba(230, 255, 255, 0.75);
+  }
+}
+
+/* 弹道预览点 */
+.dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(190, 242, 100, 0.85);
+  box-shadow: 0 0 6px rgba(132, 204, 22, 0.7);
+  pointer-events: none;
+}
+
+.trail {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fefce8;
+}
+
+.ball {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff, #fde68a 40%, #a16207 100%);
+  box-shadow: 0 0 12px rgba(253, 230, 138, 0.8);
+}
+
+.stage-tip {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.stage-tip-t {
+  color: #d9f99d;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.stage-tip-s {
+  color: #6e7899;
+  font-size: 9px;
+}
+
+.clear-mask {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgba(8, 12, 10, 0.62);
+  animation: fadein 0.2s ease-out;
+}
+
+.clear-t {
+  color: #ecfccb;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.clear-s {
+  color: #bef264;
+  font-size: 11px;
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.panel-small {
+  font-size: 14px;
+}
+
+.dlg-badge-lime {
+  background: rgba(132, 204, 22, 0.16);
+  color: #bef264;
+}
+
+.dlg-tip-on {
+  color: #bef264;
+}
+
+.dlg-actions .dlg-btn {
+  flex: 1 1 0;
+}
+
+@media (max-width: 600px) {
+  .stage-tip-t {
+    font-size: 11px;
+  }
+}

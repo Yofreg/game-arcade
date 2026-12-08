@@ -1,0 +1,126 @@
+@import "../../arcade/arcade.wxss";
+
+/* 脉冲节拍：玫红主色，和判定线、音符同色 */
+.pl .eyebrow {
+  color: #ff477e;
+}
+
+.pl .best-value {
+  color: #ffa3bf;
+}
+
+.pl .best-small {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+
+.pl .best-tag {
+  background: rgba(255, 71, 126, 0.14);
+  color: #ffa3bf;
+}
+
+.pl .mode-card-on {
+  border-color: rgba(255, 71, 126, 0.7);
+  background: rgba(255, 71, 126, 0.1);
+  box-shadow: 0 0 0 1px rgba(255, 71, 126, 0.22);
+}
+
+.pl .mode-meta {
+  color: #ffa3bf;
+}
+
+.pl .start-btn {
+  background: linear-gradient(135deg, #ff477e, #d81b5f);
+  color: #20030d;
+}
+
+.pl .rule-k {
+  background: rgba(255, 71, 126, 0.16);
+  color: #ff477e;
+}
+
+/* 示意图：四条竖轨 + 四个音符 + 底部判定线 */
+.demo {
+  position: relative;
+  width: 66px;
+  height: 46px;
+  margin-top: 10px;
+  border-radius: 8px;
+  background: rgba(10, 14, 26, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.14);
+  overflow: hidden;
+}
+
+.demo-lane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(120, 140, 200, 0.16);
+}
+
+.demo-note {
+  position: absolute;
+  height: 5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ff8fb0, #ff477e);
+  box-shadow: 0 0 6px rgba(255, 71, 126, 0.65);
+}
+
+.demo-note.demo-gold {
+  background: linear-gradient(180deg, #fff0b3, #f5c542);
+  box-shadow: 0 0 7px rgba(245, 197, 66, 0.8);
+}
+
+.demo-line {
+  position: absolute;
+  right: 2px;
+  bottom: 8px;
+  left: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 163, 191, 0.9), transparent);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rule-k {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.rule-t {
+  flex: 1;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.foot-right {
+  margin-top: auto;
+}
+
+.page-narrow .demo {
+  width: 56px;
+  height: 40px;
+  margin-top: 8px;
+  transform: scale(0.85);
+  transform-origin: left top;
+}
+
+.page-narrow .best-small {
+  font-size: 16px;
+}

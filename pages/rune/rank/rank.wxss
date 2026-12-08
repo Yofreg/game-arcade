@@ -1,0 +1,34 @@
+@import "../../arcade/rank.wxss";
+
+/* 符文对决榜单：紫金主色，与难度页 / 对局页一致 */
+.rn .tab-on {
+  border-color: rgba(167, 139, 250, 0.7);
+  background: rgba(167, 139, 250, 0.1);
+}
+
+.rn .sp-on {
+  border-color: rgba(167, 139, 250, 0.6);
+  background: rgba(167, 139, 250, 0.16);
+  color: #d8caff;
+}
+
+.rn .board-top {
+  color: #d8caff;
+}
+
+.rn .mini-btn-hover {
+  border-color: rgba(167, 139, 250, 0.5);
+  background: rgba(167, 139, 250, 0.18);
+}
+
+.c-score {
+  flex: 1.1 1 0;
+  color: #dfe6ff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.c-level {
+  flex: 1 1 0;
+  text-align: center;
+}

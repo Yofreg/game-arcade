@@ -10,7 +10,7 @@
     },
     {
       "path": "app.json",
-      "sha256": "2cf5abd68815d0a9fefce8882f8cb796b1f91b13f94589711243fe154ab821f2"
+      "sha256": "5b11570769a6339a5c6170cf74947eb65836f8ba5dc30df5d29db225955e7ce4"
     },
     {
       "path": "app.wxss",
@@ -254,7 +254,7 @@
     },
     {
       "path": "pages/home/home.js",
-      "sha256": "e5e6b2ff29c0fb4b0b3f4f7766e6a1130cff61531c1ce8113a0346fee319b8f1"
+      "sha256": "bd8f0d43fcda7573e6199416d68439adc4ad5b3f0034358bae0d413ac328bc94"
     },
     {
       "path": "pages/home/home.json",
@@ -262,11 +262,11 @@
     },
     {
       "path": "pages/home/home.wxml",
-      "sha256": "53926b309cc1bff736cfa119e3872d66e3ac7d86c1992e1b3c21d8d9b2aa31a1"
+      "sha256": "9dffdc5e5bca7b54727b69ccf67d663c76513f2d444693c2618b6d16ba00e0d0"
     },
     {
       "path": "pages/home/home.wxss",
-      "sha256": "5a8ec472f11487ef1c6fd489de3542d3e332d71751a94d4943c0a654633bd306"
+      "sha256": "a0dd16a0a0da4b4f3dae221806ba049396554966223ba91a2574d52355be0a91"
     },
     {
       "path": "pages/huarong/game/game.js",
@@ -605,6 +605,150 @@
       "sha256": "7dcf393c9c02ebe0ba653b7efb3f044254f810e913fe0c76f5bd535d830cbe33"
     },
     {
+      "path": "pages/pipes/game/game.js",
+      "sha256": "1d66aef9251465f67a67a1b15868cb7f8e9a4b0c88a70190c4b374505fda96fa"
+    },
+    {
+      "path": "pages/pipes/game/game.json",
+      "sha256": "23b2a742d292bb452e63b8f990d49f6c2e35460daae3de7e972185caafbad255"
+    },
+    {
+      "path": "pages/pipes/game/game.wxml",
+      "sha256": "6b9c41922e4f4509f315cb678c34c4f9bdbeef7dc368b722e8cbd1eadd949c7b"
+    },
+    {
+      "path": "pages/pipes/game/game.wxss",
+      "sha256": "71eab6875be8950cce29b585adc57747dd1b2cc71bb51b9d4238e23607558b15"
+    },
+    {
+      "path": "pages/pipes/index/index.js",
+      "sha256": "47ad0171ef0ca9e4b5d9b0312c0ffa9a5b91c1213cb932e3ff4e5900bc7ec7ed"
+    },
+    {
+      "path": "pages/pipes/index/index.json",
+      "sha256": "e7026d75c104a0d9d25f3d5d41398421de45414657e8cb018e9aedabcd318016"
+    },
+    {
+      "path": "pages/pipes/index/index.wxml",
+      "sha256": "4bb4c3381d85c2e749ee57b9d30211b233ae7d881609d2efee22354a90148ba7"
+    },
+    {
+      "path": "pages/pipes/index/index.wxss",
+      "sha256": "63a8883515fdec1d2ad0996ba86608aaf52472f01a38861e168f7b3f3dc49777"
+    },
+    {
+      "path": "pages/pipes/rank/rank.js",
+      "sha256": "0aed9c7fd0a95703b340feee3b72482abd33bbd2513fe6b06b805858d0ffa63e"
+    },
+    {
+      "path": "pages/pipes/rank/rank.json",
+      "sha256": "20ceddd59d2f709d01ed75091633300189305d7cd2f54b2c0c03d36697c72268"
+    },
+    {
+      "path": "pages/pipes/rank/rank.wxml",
+      "sha256": "a0b9425d5b1944674461dd2d51b14f15a134e10c8e21080ab4278aaee3a80a26"
+    },
+    {
+      "path": "pages/pipes/rank/rank.wxss",
+      "sha256": "75c613851c8a4a91d7f358a0346f508cd6ecc3215744d39f80860524a1db6712"
+    },
+    {
+      "path": "pages/pulse/game/game.js",
+      "sha256": "f5595697bb30d1c24c0d77de098dccf60e6395c8f168975e6bf9caf1d79d5880"
+    },
+    {
+      "path": "pages/pulse/game/game.json",
+      "sha256": "23b2a742d292bb452e63b8f990d49f6c2e35460daae3de7e972185caafbad255"
+    },
+    {
+      "path": "pages/pulse/game/game.wxml",
+      "sha256": "72ed6ed646126dc8a98adeb50c7086c76a764147bdef392ca7904b65b9cbedc6"
+    },
+    {
+      "path": "pages/pulse/game/game.wxss",
+      "sha256": "e3e6b0dd566a698ec0afe2fc258815f87e021ef10a5f62ac60840f3b51b9b43c"
+    },
+    {
+      "path": "pages/pulse/index/index.js",
+      "sha256": "2b8b345eac187e730e609c6b8a63648aeae39df1c32af69833102814e93de69c"
+    },
+    {
+      "path": "pages/pulse/index/index.json",
+      "sha256": "cc41014e643ffd7fa62305ba92d746b23f60cb6c27100092d7996aef4916bea9"
+    },
+    {
+      "path": "pages/pulse/index/index.wxml",
+      "sha256": "5388809be4bfeb083ac81825da1295841dea9399f6c719267b6abf1038245b45"
+    },
+    {
+      "path": "pages/pulse/index/index.wxss",
+      "sha256": "57d88902193cf79b284f29e1e9f9691748f37911ba732ebc652a61b15b901289"
+    },
+    {
+      "path": "pages/pulse/rank/rank.js",
+      "sha256": "3484cb03d6e97aade615e5094cb95d6832548cb1c9bf83e32ce829623ea60fc7"
+    },
+    {
+      "path": "pages/pulse/rank/rank.json",
+      "sha256": "0b7e99852d4e2cff7c4431050c40b8d64231acd6283010a27283a0f6ec4450e8"
+    },
+    {
+      "path": "pages/pulse/rank/rank.wxml",
+      "sha256": "84bcb931f944439e45dd57591ed0abd6034328de5b569ec94f1ac77ffc39838b"
+    },
+    {
+      "path": "pages/pulse/rank/rank.wxss",
+      "sha256": "0558e5fed7009b87505c22ffa9c3b7c3cc81a3547464e1d3fc8ed0ed70dd5c49"
+    },
+    {
+      "path": "pages/rune/game/game.js",
+      "sha256": "b5c0644e4e9ed8cd89b7f3ef381e02f0e2f6470477fe752dc624573074f7f069"
+    },
+    {
+      "path": "pages/rune/game/game.json",
+      "sha256": "b85b5c951463f8d31a58371b897cb31496e36a65ae477e58ae142879b42783de"
+    },
+    {
+      "path": "pages/rune/game/game.wxml",
+      "sha256": "b63ab8720e55f73c3dbd6c032035ffd4ff38ec7b91a3ceb276f9b703f1366db6"
+    },
+    {
+      "path": "pages/rune/game/game.wxss",
+      "sha256": "88f14954e7ec5ca0e90d25b937aa507d4188347ecd4053ea4a29ade21b240998"
+    },
+    {
+      "path": "pages/rune/index/index.js",
+      "sha256": "c54c20c97d2ede25f24e02dad9ebf3c8d740cc34c3b93d744184e9d0e3d4b1aa"
+    },
+    {
+      "path": "pages/rune/index/index.json",
+      "sha256": "25734971980c9da68634895405402a1a1ffb3781a735d00725bb9f7880424f63"
+    },
+    {
+      "path": "pages/rune/index/index.wxml",
+      "sha256": "cc1c556b0f00c5ae536fa53f685df33b04ede1799434da8ee7ac99da1c7752aa"
+    },
+    {
+      "path": "pages/rune/index/index.wxss",
+      "sha256": "0d89cb7663d2fbbc1b2af6a6275980b696f28e429d37cc37f7eec5d3ba25e328"
+    },
+    {
+      "path": "pages/rune/rank/rank.js",
+      "sha256": "b7eedfedd472d56a4f967277410c3b019bcc771dd9955bb1de3edfcec2e387fa"
+    },
+    {
+      "path": "pages/rune/rank/rank.json",
+      "sha256": "ec2f4745914df96aa8c148a204a0e4aa797a4df4a67e52571a2fa0936ddb3d2f"
+    },
+    {
+      "path": "pages/rune/rank/rank.wxml",
+      "sha256": "a8ae7b627f19ac675b8fa79a4489c22c1a6563979a7d65a942c253b98a113a88"
+    },
+    {
+      "path": "pages/rune/rank/rank.wxss",
+      "sha256": "6cc5d37623bfecdb2cb88847844849a2968f60041509b33696e0c8a9cd0f90fb"
+    },
+    {
       "path": "pages/runner/game/game.js",
       "sha256": "092606f8a1cb01952f2f7a73c4f89c99a9fa0b23009323ab7f664367ad82f7eb"
     },
@@ -783,6 +927,54 @@
     {
       "path": "pages/slice/rank/rank.wxss",
       "sha256": "c041ccf6ddb550f7307c56b16728bfdfa8697429d45b97527f51101b40f55c04"
+    },
+    {
+      "path": "pages/sling/game/game.js",
+      "sha256": "72152cc7f7f43380034d2cacdf159a10c96ce141c6f83e92ab6fe6e09e604dd4"
+    },
+    {
+      "path": "pages/sling/game/game.json",
+      "sha256": "23b2a742d292bb452e63b8f990d49f6c2e35460daae3de7e972185caafbad255"
+    },
+    {
+      "path": "pages/sling/game/game.wxml",
+      "sha256": "bb5b1192f4ff577dbb06051c3a7b7f89e8fadad4fe16c1c8af529dd763f6ae21"
+    },
+    {
+      "path": "pages/sling/game/game.wxss",
+      "sha256": "e1e3b25a2f6f4001a5302787a921724f474a2f1155bfbf6fcc0f23647f303770"
+    },
+    {
+      "path": "pages/sling/index/index.js",
+      "sha256": "13ea4d46d9ba2c23df01c79e0ccfe2f4d26d6b396ba36e591f700c34e582c78d"
+    },
+    {
+      "path": "pages/sling/index/index.json",
+      "sha256": "668ec7285425919cf653b886032a7f22c82fc7d55aafd055f98a0ae01a23951b"
+    },
+    {
+      "path": "pages/sling/index/index.wxml",
+      "sha256": "74d8ac3d9c8c38c4018cf4fe29599c62413c7c8cf6a6dc706a97887b47e28c5e"
+    },
+    {
+      "path": "pages/sling/index/index.wxss",
+      "sha256": "5981d250359fbf5654358cd05a5ac2c647f2df212805a1937f21801f2e1bb4fc"
+    },
+    {
+      "path": "pages/sling/rank/rank.js",
+      "sha256": "024964b4f57a622146a815afd0080799dedc11d9b68802c7c85494e9e7e36c4d"
+    },
+    {
+      "path": "pages/sling/rank/rank.json",
+      "sha256": "6483e38539d26ccfb0b9274f13cca592c44c3d23e90e07cf7cd8a024356884b0"
+    },
+    {
+      "path": "pages/sling/rank/rank.wxml",
+      "sha256": "47571f3f4859c0e20b4f4549da77d95ab01c820064441d661feed5562a827c86"
+    },
+    {
+      "path": "pages/sling/rank/rank.wxss",
+      "sha256": "10a206590c0af1ac5cb79d91bb634acaa0ca4d3e6f5a78a37de7af341f523580"
     },
     {
       "path": "pages/snake/game/game.js",
@@ -1042,11 +1234,11 @@
     },
     {
       "path": "utils/arcade.js",
-      "sha256": "6a14f34ead3b16a87998347f9759e3e2487581606cbe921fc14c0c7f80f75a05"
+      "sha256": "96096cf85d6bcfa2c1ed129499e5efdb26d895055f4bec8d2914171cb0a38205"
     },
     {
       "path": "utils/arcadeRank.js",
-      "sha256": "2514842ae5ca482bf00c7b1c8f94c6d6b531d503c13ef5e20a47c396277bcb8e"
+      "sha256": "d04103ab2993a870a71684bd00a68776e59045d0628cd47aa84db72fc898ba0d"
     },
     {
       "path": "utils/breakout.js",
@@ -1125,8 +1317,20 @@
       "sha256": "ffd460b1bcd004002b49eeded360e78553596d4ce0a7f80230ece179f7d685cf"
     },
     {
+      "path": "utils/pipes.js",
+      "sha256": "22544ca7245dee5733c8e91a20be6609c17763156e65804e2725aff7511807b6"
+    },
+    {
+      "path": "utils/pulse.js",
+      "sha256": "18ed45880124f9cb852c2efa73ff9812a05c60194ba4a5a54adc7407e1728ec2"
+    },
+    {
       "path": "utils/rank.js",
       "sha256": "94ccbfb675e5c23445cc440d591e82194d66b5ea5462a89be4ca1aa215a8c03b"
+    },
+    {
+      "path": "utils/rune.js",
+      "sha256": "92f20bda661e31a86b24471d00391bbd0bae877c728dbb44fd6ca28a6d694509"
     },
     {
       "path": "utils/runner.js",
@@ -1138,7 +1342,7 @@
     },
     {
       "path": "utils/scoreRank.js",
-      "sha256": "c5d66c7746042b2e29b90762f453a658030c17ad48e7bf54917668f596252187"
+      "sha256": "4a5e9c96cb1318bf2ed11ba6c88cc7a19e8143d8d19151e8d26b6131eead216e"
     },
     {
       "path": "utils/shooter.js",
@@ -1147,6 +1351,10 @@
     {
       "path": "utils/slice.js",
       "sha256": "5f3ad58a8bae89261e2a7d8edcdfed9d7a2b7203f1dfcecbf7c5b22329dbf558"
+    },
+    {
+      "path": "utils/sling.js",
+      "sha256": "483489a437ea0f0aa12943c9c66efb1501ef9fd9c0592ab0cb80bc1487bd988d"
     },
     {
       "path": "utils/snake.js",

@@ -1,0 +1,118 @@
+<view class="game sl">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">←</view>
+    <view class="tags">
+      <text class="tag tag-lime">{{modeName}}</text>
+      <text class="tag">{{modeBadge}}</text>
+      <text class="tag" wx:if="{{paused}}">已暂停</text>
+    </view>
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">分数</text>
+        <text class="m-v">{{score}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">关卡</text>
+        <text class="m-v">{{level}}/{{levels}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">球</text>
+        <text class="m-v">{{balls}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <view class="stage-wrap">
+      <view class="stage" style="width:{{stageW}}px;height:{{stageH}}px;" catchtouchstart="onTouchStart" catchtouchmove="onTouchMove" catchtouchend="onTouchEnd">
+        <view class="sky"></view>
+        <view class="ground" style="top:{{groundY}}px;"></view>
+
+        <view class="post" wx:for="{{posts}}" wx:key="x" style="left:{{item.x}}px;top:{{item.y}}px;height:{{item.h}}px;"></view>
+        <view class="band" wx:if="{{aiming}}" style="{{bandL}}"></view>
+        <view class="band" wx:if="{{aiming}}" style="{{bandR}}"></view>
+
+        <view class="target" wx:for="{{targets}}" wx:key="id" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px;"></view>
+
+        <view class="block {{item.kind}} {{item.hurt ? 'block-hurt' : ''}}" wx:for="{{blocks}}" wx:key="id" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.w}}px;height:{{item.h}}px;"></view>
+
+        <view class="dot" wx:for="{{aimDots}}" wx:key="i" style="left:{{item.x}}px;top:{{item.y}}px;"></view>
+
+        <view class="trail" wx:for="{{trail}}" wx:key="i" style="left:{{item.x}}px;top:{{item.y}}px;opacity:{{item.o}};"></view>
+
+        <view class="ball" wx:if="{{ballOn}}" style="left:{{ballLeft}}px;top:{{ballTop}}px;width:{{ballSize}}px;height:{{ballSize}}px;"></view>
+
+        <view class="pouch" wx:if="{{aiming}}" style="{{pouchStyle}}"></view>
+
+        <view class="stage-tip" wx:if="{{!ballOn && !clearOpen && !dlgOpen && !paused}}">
+          <text class="stage-tip-t">按住往后拉，松手发射</text>
+          <text class="stage-tip-s">砸碎水晶过关 · 拆掉底座会让上面整摞塌下来</text>
+        </view>
+
+        <view class="clear-mask" wx:if="{{clearOpen}}">
+          <text class="clear-t">第 {{clearLevel}} 关完成</text>
+          <text class="clear-s">清关奖励 +{{clearBonus}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="dock-right">
+      <view class="panel">
+        <text class="panel-k">剩余球</text>
+        <text class="panel-v">{{balls}}</text>
+        <text class="panel-sub">清关补 1 颗</text>
+      </view>
+      <view class="panel">
+        <text class="panel-k">水晶</text>
+        <text class="panel-v">{{targets.length}}</text>
+        <text class="panel-sub">全部砸碎就过关</text>
+      </view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{paused && !dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">已暂停</text>
+        <text class="dlg-badge dlg-badge-lime">石头悬空</text>
+      </view>
+      <text class="dlg-tip">切到后台也会自动暂停，回来接着瞄</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="togglePause">继续</view>
+        <view class="dlg-btn" bindtap="replay">重开</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">{{dlgWon ? '通关！' : '球用完了'}}</text>
+        <text class="dlg-badge dlg-badge-lime">{{modeName}}</text>
+      </view>
+      <view class="dlg-stats">
+        <view class="dlg-stat">
+          <text class="dlg-k">得分</text>
+          <text class="dlg-v">{{dlgScore}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">打到</text>
+          <text class="dlg-v">第 {{dlgLevel}} 关</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">剩余球</text>
+          <text class="dlg-v">{{dlgBalls}}</text>
+        </view>
+      </view>
+      <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="replay">再来一局</view>
+        <view class="dlg-btn" bindtap="goRank">排行榜</view>
+        <view class="dlg-btn" bindtap="exit">退出</view>
+      </view>
+    </view>
+  </view>
+</view>

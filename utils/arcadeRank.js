@@ -24,9 +24,10 @@ const COLLECTIONS = {
   linklink: 'linklink_rank',
   sudoku: 'sudoku_rank',
   gomoku: 'gomoku_rank',
+  pipes: 'pipes_rank',
 };
 
-const GAME_ORDER = ['minesweeper', 'maze', 'linklink', 'sudoku', 'gomoku'];
+const GAME_ORDER = ['minesweeper', 'maze', 'linklink', 'sudoku', 'gomoku', 'pipes'];
 const SCHEMA_VER = 1;
 // 玩法大改（记分/难度口径变了）的游戏单独升版本：旧记录不进新榜，本机存档也换 key，
 // 否则「旧规则跑出来的成绩」会一直压在新规则的成绩上面。

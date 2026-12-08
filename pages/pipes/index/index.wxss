@@ -1,0 +1,124 @@
+@import "../../arcade/arcade.wxss";
+
+/* 管道工：青蓝主色，水和管道都用这套 */
+.pp .eyebrow {
+  color: #06b6d4;
+}
+
+.pp .best-value {
+  color: #67e8f9;
+}
+
+.pp .best-small {
+  font-size: 18px;
+}
+
+.pp .best-tag {
+  background: rgba(6, 182, 212, 0.14);
+  color: #67e8f9;
+}
+
+.pp .mode-card-on {
+  border-color: rgba(6, 182, 212, 0.7);
+  background: rgba(6, 182, 212, 0.1);
+  box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.22);
+}
+
+.pp .mode-meta {
+  color: #67e8f9;
+}
+
+.pp .start-btn {
+  background: linear-gradient(135deg, #22d3ee, #0891b2);
+  color: #03141a;
+}
+
+.pp .rule-k {
+  background: rgba(6, 182, 212, 0.16);
+  color: #22d3ee;
+}
+
+/* 示意图：Z 字管 + 进出水口 */
+.demo {
+  position: relative;
+  width: 66px;
+  height: 46px;
+  margin-top: 10px;
+  border-radius: 8px;
+  background: rgba(10, 14, 26, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.14);
+}
+
+.demo-bar {
+  position: absolute;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #3f566f, #233246);
+  box-shadow: inset 0 0 0 1px rgba(120, 150, 190, 0.25);
+}
+
+.demo-bar.demo-wet {
+  background: linear-gradient(180deg, #67e8f9, #0891b2);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.65);
+}
+
+.demo-in,
+.demo-out {
+  position: absolute;
+  color: #67e8f9;
+  font-size: 8px;
+  line-height: 1;
+}
+
+.demo-in {
+  top: 12px;
+  left: 1px;
+}
+
+.demo-out {
+  right: 1px;
+  bottom: 2px;
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rule-k {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.rule-t {
+  flex: 1;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.foot-right {
+  margin-top: auto;
+}
+
+.page-narrow .demo {
+  width: 56px;
+  height: 40px;
+  margin-top: 8px;
+  transform: scale(0.85);
+  transform-origin: left top;
+}
+
+.page-narrow .best-small {
+  font-size: 15px;
+}

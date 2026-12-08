@@ -1,0 +1,444 @@
+@import "../../arcade/arcade.wxss";
+
+/* 符文对决对局页：紫金主色 */
+.rn {
+  background: radial-gradient(120% 120% at 50% 0%, #1a1533 0%, #0b0d18 60%, #08090f 100%);
+}
+
+.tag-violet {
+  background: rgba(167, 139, 250, 0.18);
+  color: #d8caff;
+}
+
+.rn .m-v-low {
+  color: #f87171;
+}
+
+.rn .m-v-blu {
+  color: #93c5fd;
+}
+
+.rn .ico-hover {
+  border-color: rgba(167, 139, 250, 0.6);
+  background: rgba(167, 139, 250, 0.18);
+}
+
+/* ---------- 左：敌人 ---------- */
+
+.rn-foe {
+  position: relative;
+  flex: 0 0 24%;
+  max-width: 180px;
+  justify-content: center;
+}
+
+.foe {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 9px;
+  border: 1px solid rgba(167, 139, 250, 0.22);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(45, 33, 80, 0.86), rgba(18, 16, 36, 0.9));
+  transition: transform 0.08s ease;
+}
+
+/* 受击抖一下：不用动画帧，改 transform 更省 */
+.foe-hit {
+  transform: translateX(2px);
+}
+
+.foe-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.foe-glyph {
+  display: flex;
+  flex: 0 0 34px;
+  height: 34px;
+  align-items: center;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 9px;
+  background: rgba(80, 20, 30, 0.7);
+  color: #fca5a5;
+  font-size: 19px;
+  justify-content: center;
+}
+
+.foe-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.foe-name {
+  color: #f4f0ff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.foe-floor {
+  color: #8b7fb8;
+  font-size: 9px;
+}
+
+.bar {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(10, 8, 20, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.16);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.2s ease;
+}
+
+.foe-fill {
+  background: linear-gradient(90deg, #f87171, #991b1b);
+}
+
+.bar-t {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  left: 6px;
+  color: #ffe4e6;
+  font-size: 8.5px;
+  line-height: 12px;
+  text-align: center;
+}
+
+.chips {
+  display: flex;
+  gap: 4px;
+  min-height: 14px;
+}
+
+.chip {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.chip-block {
+  background: rgba(96, 165, 250, 0.2);
+  color: #bfdbfe;
+}
+
+.chip-rage {
+  background: rgba(251, 146, 60, 0.2);
+  color: #fdba74;
+}
+
+.chip-none {
+  background: rgba(120, 140, 200, 0.12);
+  color: #6e7899;
+}
+
+/* 意图牌 */
+.intent {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: rgba(248, 113, 113, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.28);
+}
+
+.intent-def {
+  background: rgba(96, 165, 250, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.28);
+}
+
+.intent-buff {
+  background: rgba(251, 191, 36, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.28);
+}
+
+.intent-k {
+  color: #fca5a5;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.intent-def .intent-k {
+  color: #bfdbfe;
+}
+
+.intent-buff .intent-k {
+  color: #fde68a;
+}
+
+.intent-v {
+  flex: 1;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.intent-s {
+  color: #7f8aad;
+  font-size: 8px;
+}
+
+/* 飘字 */
+.hit-float {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  color: #fca5a5;
+  font-size: 18px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  white-space: nowrap;
+}
+
+.hit-warn {
+  color: #fda4af;
+}
+
+.hit-on {
+  opacity: 1;
+  transform: translate(-50%, -14px);
+}
+
+/* ---------- 中：日志 + 手牌 ---------- */
+
+.field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 5px;
+}
+
+.log {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 1px;
+  height: 32px;
+  overflow: hidden;
+}
+
+.log-line {
+  color: #7f8aad;
+  font-size: 9px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* scroll-view 横向滚动必须有确定高度，否则在 WebView 里会塌成 0 */
+.hand {
+  flex: 0 0 auto;
+  height: 110px;
+  white-space: nowrap;
+}
+
+.card {
+  display: inline-flex;
+  width: 74px;
+  height: 104px;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin-right: 6px;
+  padding: 6px 7px;
+  border: 1px solid rgba(120, 140, 200, 0.2);
+  border-radius: 10px;
+  vertical-align: top;
+  background: rgba(24, 22, 44, 0.9);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.card-hover {
+  transform: translateY(-3px);
+  border-color: rgba(214, 188, 250, 0.7);
+}
+
+/* 能量不够的牌压暗，但还能点（点了会提示） */
+.card-off {
+  opacity: 0.42;
+}
+
+.k-atk {
+  border-color: rgba(248, 113, 113, 0.34);
+  background: linear-gradient(165deg, rgba(66, 25, 32, 0.94), rgba(26, 18, 30, 0.94));
+}
+
+.k-blk {
+  border-color: rgba(96, 165, 250, 0.34);
+  background: linear-gradient(165deg, rgba(24, 40, 70, 0.94), rgba(18, 22, 40, 0.94));
+}
+
+.k-skl {
+  border-color: rgba(196, 181, 253, 0.34);
+  background: linear-gradient(165deg, rgba(48, 32, 78, 0.94), rgba(22, 18, 40, 0.94));
+}
+
+.c-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.c-cost {
+  display: flex;
+  width: 15px;
+  height: 15px;
+  align-items: center;
+  border-radius: 50%;
+  background: #fbbf24;
+  color: #2a1a00;
+  font-size: 9px;
+  font-weight: 700;
+  justify-content: center;
+}
+
+.c-kind {
+  color: #8b96b8;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.c-name {
+  margin-top: 3px;
+  color: #f4f0ff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.c-desc {
+  flex: 1;
+  margin-top: 3px;
+  color: #a9b4d6;
+  font-size: 8.5px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.hand-empty {
+  display: inline-flex;
+  width: 200px;
+  height: 104px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px dashed rgba(120, 140, 200, 0.24);
+  border-radius: 10px;
+  vertical-align: top;
+}
+
+.hand-empty-t {
+  color: #a9b4d6;
+  font-size: 11px;
+}
+
+.hand-empty-s {
+  margin-top: 3px;
+  color: #6e7899;
+  font-size: 9px;
+}
+
+.energy-row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.energy-k {
+  color: #6e7899;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.pips {
+  display: flex;
+  gap: 3px;
+}
+
+.pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(251, 191, 36, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.3);
+}
+
+.pip-on {
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.75);
+}
+
+.energy-s {
+  color: #7f8aad;
+  font-size: 9px;
+}
+
+/* ---------- 右：操作 ---------- */
+
+.rn .mini-btn-main {
+  border-color: rgba(167, 139, 250, 0.6);
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  color: #10061f;
+  font-weight: 600;
+}
+
+.rn .mini-btn-hover {
+  border-color: rgba(167, 139, 250, 0.55);
+  background: rgba(167, 139, 250, 0.2);
+  color: #f4f0ff;
+}
+
+/* ---------- 弹窗内 ---------- */
+
+/* pulse 页在自己的 wxss 里定义过 .dlg-wide，这里要单独写一份 */
+.dlg-wide {
+  width: 340px;
+}
+
+.dlg-badge-violet {
+  background: rgba(167, 139, 250, 0.18);
+  color: #d8caff;
+}
+
+.dlg-tip-on {
+  color: #c4b5fd;
+}
+
+.rewards {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.rcard {
+  width: 84px;
+  height: 112px;
+  margin-right: 0;
+}
+
+.rcard:hover,
+.rcard.card-hover {
+  transform: translateY(-3px);
+  border-color: rgba(214, 188, 250, 0.85);
+}

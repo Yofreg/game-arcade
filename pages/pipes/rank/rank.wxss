@@ -1,0 +1,26 @@
+@import "../../arcade/rank.wxss";
+
+/* 管道工榜单：青蓝主色，与难度页 / 对局页一致 */
+.pp .tab-on {
+  border-color: rgba(6, 182, 212, 0.7);
+  background: rgba(6, 182, 212, 0.1);
+}
+
+.pp .sp-on {
+  border-color: rgba(6, 182, 212, 0.6);
+  background: rgba(6, 182, 212, 0.14);
+  color: #67e8f9;
+}
+
+.pp .c-on {
+  color: #67e8f9;
+}
+
+.pp .board-top {
+  color: #67e8f9;
+}
+
+.pp .mini-btn-hover {
+  border-color: rgba(6, 182, 212, 0.5);
+  background: rgba(6, 182, 212, 0.16);
+}

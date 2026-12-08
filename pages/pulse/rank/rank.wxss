@@ -1,0 +1,34 @@
+@import "../../arcade/rank.wxss";
+
+/* 脉冲节拍榜单：玫红主色，与难度页 / 对局页一致 */
+.pl .tab-on {
+  border-color: rgba(255, 71, 126, 0.7);
+  background: rgba(255, 71, 126, 0.1);
+}
+
+.pl .sp-on {
+  border-color: rgba(255, 71, 126, 0.6);
+  background: rgba(255, 71, 126, 0.14);
+  color: #ffa3bf;
+}
+
+.pl .board-top {
+  color: #ffa3bf;
+}
+
+.pl .mini-btn-hover {
+  border-color: rgba(255, 71, 126, 0.5);
+  background: rgba(255, 71, 126, 0.16);
+}
+
+.c-score {
+  flex: 1.1 1 0;
+  color: #dfe6ff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.c-level {
+  flex: 1 1 0;
+  text-align: center;
+}

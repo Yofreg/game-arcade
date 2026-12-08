@@ -1,0 +1,119 @@
+<view class="game pp">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">←</view>
+    <view class="tags">
+      <text class="tag tag-cyan">{{modeName}}</text>
+      <text class="tag">{{modeBadge}}</text>
+      <text class="tag" wx:if="{{paused}}">已暂停</text>
+    </view>
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">用时</text>
+        <text class="m-v">{{timeText}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">关卡</text>
+        <text class="m-v">{{level}}/{{levels}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">旋转</text>
+        <text class="m-v">{{steps}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <view class="stage-wrap">
+      <view class="stage" style="width:{{stageW}}px;height:{{stageH}}px;">
+        <view class="grid-glow"></view>
+
+        <view
+          class="cell {{item.src ? 'cell-src' : ''}} {{item.sink ? 'cell-sink' : ''}} {{item.wet ? 'cell-wet' : ''}}"
+          wx:for="{{cells}}"
+          wx:key="i"
+          data-i="{{item.i}}"
+          bindtap="tapCell"
+          hover-class="cell-hover"
+          style="left:{{item.left}}px;top:{{item.top}}px;width:{{cellSize}}px;height:{{cellSize}}px;"
+        >
+          <view class="arm arm-n {{item.wet ? 'arm-wet' : ''}}" wx:if="{{item.n}}"></view>
+          <view class="arm arm-e {{item.wet ? 'arm-wet' : ''}}" wx:if="{{item.e}}"></view>
+          <view class="arm arm-s {{item.wet ? 'arm-wet' : ''}}" wx:if="{{item.s}}"></view>
+          <view class="arm arm-w {{item.wet ? 'arm-wet' : ''}}" wx:if="{{item.w}}"></view>
+          <view class="hub {{item.wet ? 'hub-wet' : ''}} {{item.src ? 'hub-src' : ''}} {{item.sink ? 'hub-sink' : ''}}"></view>
+          <text class="cell-tag" wx:if="{{item.src}}">入</text>
+          <text class="cell-tag cell-tag-out" wx:if="{{item.sink}}">出</text>
+        </view>
+
+        <view class="stage-tip" wx:if="{{!started && !clearOpen && !dlgOpen}}">
+          <text class="stage-tip-t">点管件旋转，把水接到「出」</text>
+          <text class="stage-tip-s">计时从第一次旋转开始</text>
+        </view>
+
+        <view class="clear-mask" wx:if="{{clearOpen}}">
+          <text class="clear-t">第 {{clearLevel}} 关 · 通了</text>
+          <text class="clear-s">马上换下一张盘</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="dock-right">
+      <view class="panel">
+        <text class="panel-k">已用时</text>
+        <text class="panel-v panel-small">{{timeText}}</text>
+        <text class="panel-sub">离开自动暂停</text>
+      </view>
+      <view class="panel">
+        <text class="panel-k">旋转次数</text>
+        <text class="panel-v">{{steps}}</text>
+        <text class="panel-sub">同用时看这个</text>
+      </view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="togglePause">{{paused ? '继续' : '暂停'}}</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重开</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{paused && !dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">已暂停</text>
+        <text class="dlg-badge dlg-badge-cyan">水停住了</text>
+      </view>
+      <text class="dlg-tip">计时也一起暂停，回来接着转</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="togglePause">继续</view>
+        <view class="dlg-btn" bindtap="replay">重开</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{dlgOpen}}">
+    <view class="dialog">
+      <view class="dlg-head">
+        <text class="dlg-title">{{dlgWon ? '全部接通！' : '这一轮结束'}}</text>
+        <text class="dlg-badge dlg-badge-cyan">{{modeName}}</text>
+      </view>
+      <view class="dlg-stats">
+        <view class="dlg-stat">
+          <text class="dlg-k">总用时</text>
+          <text class="dlg-v">{{dlgTime}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">旋转</text>
+          <text class="dlg-v">{{dlgSteps}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">通关</text>
+          <text class="dlg-v">{{dlgLevel}} 关</text>
+        </view>
+      </view>
+      <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="replay">再来一轮</view>
+        <view class="dlg-btn" bindtap="goRank">排行榜</view>
+        <view class="dlg-btn" bindtap="exit">退出</view>
+      </view>
+    </view>
+  </view>
+</view>

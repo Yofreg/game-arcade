@@ -1,0 +1,214 @@
+@import "../../arcade/arcade.wxss";
+
+/* 管道工：青蓝主色 */
+.tag-cyan {
+  background: rgba(6, 182, 212, 0.16);
+  color: #67e8f9;
+}
+
+.stage-wrap {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(90% 90% at 50% 0%, #10202a 0%, #080d14 70%);
+  box-shadow: inset 0 0 0 1px rgba(6, 182, 212, 0.18), inset 0 0 60px rgba(6, 182, 212, 0.05);
+}
+
+.grid-glow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.5), transparent);
+}
+
+.cell {
+  position: absolute;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.cell-hover {
+  background: rgba(6, 182, 212, 0.1);
+}
+
+.cell-wet {
+  background: rgba(6, 182, 212, 0.05);
+}
+
+.cell-src,
+.cell-sink {
+  background: rgba(6, 182, 212, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(103, 232, 249, 0.28);
+}
+
+/* 四向管臂：从格子中心伸到边 */
+.arm {
+  position: absolute;
+  background: linear-gradient(180deg, #35506a, #1d2c3d);
+  box-shadow: inset 0 0 0 1px rgba(120, 160, 200, 0.16);
+}
+
+.arm-n {
+  top: 0;
+  left: 37%;
+  width: 26%;
+  height: 52%;
+  border-radius: 4px 4px 0 0;
+}
+
+.arm-s {
+  bottom: 0;
+  left: 37%;
+  width: 26%;
+  height: 52%;
+  border-radius: 0 0 4px 4px;
+}
+
+.arm-e {
+  top: 37%;
+  right: 0;
+  width: 52%;
+  height: 26%;
+  border-radius: 0 4px 4px 0;
+}
+
+.arm-w {
+  top: 37%;
+  left: 0;
+  width: 52%;
+  height: 26%;
+  border-radius: 4px 0 0 4px;
+}
+
+.arm-wet {
+  background: linear-gradient(180deg, #a5f3fc, #0891b2);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.55), inset 0 0 0 1px rgba(230, 255, 255, 0.35);
+}
+
+.hub {
+  position: absolute;
+  top: 30%;
+  left: 30%;
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #4d6a85, #1b2938 72%);
+  box-shadow: inset 0 0 0 1px rgba(120, 160, 200, 0.2);
+}
+
+.hub-wet {
+  background: radial-gradient(circle at 36% 32%, #d9ffff, #0891b2 70%);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.6), inset 0 0 0 1px rgba(230, 255, 255, 0.4);
+}
+
+.hub-src {
+  box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.8), 0 0 12px rgba(34, 211, 238, 0.5);
+}
+
+.hub-sink {
+  box-shadow: 0 0 0 1px rgba(163, 230, 53, 0.75), 0 0 12px rgba(163, 230, 53, 0.4);
+}
+
+.cell-tag {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: rgba(6, 16, 24, 0.8);
+  color: #67e8f9;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.cell-tag-out {
+  right: 4px;
+  left: auto;
+  color: #bef264;
+}
+
+.stage-tip {
+  position: absolute;
+  right: 0;
+  bottom: 6%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.stage-tip-t {
+  color: #cffafe;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.stage-tip-s {
+  color: #6e7899;
+  font-size: 9px;
+}
+
+.clear-mask {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgba(4, 14, 18, 0.66);
+}
+
+.clear-t {
+  color: #e0ffff;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-shadow: 0 0 16px rgba(34, 211, 238, 0.7);
+}
+
+.clear-s {
+  color: #67e8f9;
+  font-size: 10px;
+}
+
+.panel-small {
+  font-size: 14px;
+}
+
+.dlg-badge-cyan {
+  background: rgba(6, 182, 212, 0.16);
+  color: #67e8f9;
+}
+
+.dlg-tip-on {
+  color: #67e8f9;
+}
+
+.dlg-actions .dlg-btn {
+  flex: 1 1 0;
+}
+
+@media (max-width: 600px) {
+  .stage-tip-t {
+    font-size: 11px;
+  }
+}

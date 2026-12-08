@@ -1,0 +1,155 @@
+<view class="game rn">
+  <view class="topbar" style="padding-right:{{capRight}}px;">
+    <view class="ico" hover-class="ico-hover" bindtap="goBack">←</view>
+    <view class="tags">
+      <text class="tag tag-violet">{{modeName}}</text>
+      <text class="tag">第 {{floor}} / {{floors}} 层</text>
+      <text class="tag">第 {{turn}} 回合</text>
+    </view>
+    <view class="metrics">
+      <view class="metric">
+        <text class="m-k">生命</text>
+        <text class="m-v {{hp <= maxHp * 0.3 ? 'm-v-low' : ''}}">{{hp}} / {{maxHp}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">护甲</text>
+        <text class="m-v m-v-blu">{{block}}</text>
+      </view>
+      <view class="metric">
+        <text class="m-k">分数</text>
+        <text class="m-v">{{score}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="main">
+    <view class="dock rn-foe">
+      <view class="foe {{foeHit ? 'foe-hit' : ''}}">
+        <view class="foe-top">
+          <text class="foe-glyph">{{enemy.glyph}}</text>
+          <view class="foe-info">
+            <text class="foe-name">{{enemy.name}}</text>
+            <text class="foe-floor">第 {{floor}} 层守卫</text>
+          </view>
+        </view>
+        <view class="bar foe-bar">
+          <view class="bar-fill foe-fill" style="width:{{enemy.pct}}%"></view>
+          <text class="bar-t">{{enemy.hp}} / {{enemy.maxHp}}</text>
+        </view>
+        <view class="chips">
+          <text class="chip chip-block" wx:if="{{enemy.block > 0}}">盾 {{enemy.block}}</text>
+          <text class="chip chip-rage" wx:if="{{enemy.rage > 0}}">怒 +{{enemy.rage}}</text>
+          <text class="chip chip-none" wx:if="{{enemy.block <= 0 && enemy.rage <= 0}}">无护甲</text>
+        </view>
+        <view class="intent intent-{{intentKind}}">
+          <text class="intent-k">{{intentLabel}}</text>
+          <text class="intent-v">{{intentValue}}</text>
+          <text class="intent-s">下一手</text>
+        </view>
+      </view>
+      <view class="hit-float {{hitOn ? 'hit-on' : ''}} {{hitWarn ? 'hit-warn' : ''}}" wx:if="{{hitText}}">{{hitText}}</view>
+    </view>
+
+    <view class="field">
+      <view class="log">
+        <text class="log-line" wx:for="{{log}}" wx:key="i">{{item.t}}</text>
+      </view>
+
+      <scroll-view class="hand" scroll-x scroll-with-animation>
+        <view
+          class="card k-{{item.kind}} {{item.afford ? '' : 'card-off'}}"
+          wx:for="{{hand}}"
+          wx:key="i"
+          data-i="{{item.i}}"
+          hover-class="card-hover"
+          bindtap="tapCard"
+        >
+          <view class="c-top">
+            <text class="c-cost">{{item.cost}}</text>
+            <text class="c-kind">{{item.kind === 'atk' ? '攻' : item.kind === 'blk' ? '守' : '技'}}</text>
+          </view>
+          <text class="c-name">{{item.name}}</text>
+          <text class="c-desc">{{item.desc}}</text>
+        </view>
+        <view class="hand-empty" wx:if="{{hand.length === 0}}">
+          <text class="hand-empty-t">手里没牌了</text>
+          <text class="hand-empty-s">点右侧「结束回合」抽下一轮</text>
+        </view>
+      </scroll-view>
+
+      <view class="energy-row">
+        <text class="energy-k">能量</text>
+        <view class="pips">
+          <view class="pip {{item ? 'pip-on' : ''}}" wx:for="{{pips}}" wx:key="index"></view>
+        </view>
+        <text class="energy-s">{{energy}} / 3 · 抽牌 {{drawCount}} · 弃牌 {{discardCount}}</text>
+      </view>
+    </view>
+
+    <view class="dock-right">
+      <view class="mini-btn mini-btn-main" hover-class="mini-btn-hover" bindtap="onEndTurn">结束回合</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="replay">重新开始</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goRank">排行榜</view>
+      <view class="mini-btn" hover-class="mini-btn-hover" bindtap="goBack">返回</view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{rewardOpen}}">
+    <view class="dialog dlg-wide">
+      <view class="dlg-head">
+        <text class="dlg-title">第 {{floor}} 层已清</text>
+        <text class="dlg-badge dlg-badge-violet">回复 {{rewardHeal}} 点</text>
+      </view>
+      <text class="dlg-tip">选一张牌永久加入牌库，也可以直接跳过</text>
+      <view class="rewards">
+        <view
+          class="card rcard k-{{item.kind}}"
+          wx:for="{{rewardCards}}"
+          wx:key="id"
+          data-i="{{item.i}}"
+          hover-class="card-hover"
+          bindtap="pickReward"
+        >
+          <view class="c-top">
+            <text class="c-cost">{{item.cost}}</text>
+            <text class="c-kind">{{item.kind === 'atk' ? '攻' : item.kind === 'blk' ? '守' : '技'}}</text>
+          </view>
+          <text class="c-name">{{item.name}}</text>
+          <text class="c-desc">{{item.desc}}</text>
+        </view>
+      </view>
+      <view class="dlg-actions">
+        <view class="dlg-btn" bindtap="skipReward">跳过，直接上楼</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{resultOpen}}">
+    <view class="dialog dlg-wide">
+      <view class="dlg-head">
+        <text class="dlg-title">{{won ? '登顶成功' : '倒下了'}}</text>
+        <text class="dlg-badge dlg-badge-violet">{{modeName}}</text>
+      </view>
+      <view class="dlg-stats">
+        <view class="dlg-stat">
+          <text class="dlg-k">得分</text>
+          <text class="dlg-v">{{dlgScore}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">通关层数</text>
+          <text class="dlg-v">{{dlgFloor}}</text>
+        </view>
+        <view class="dlg-stat">
+          <text class="dlg-k">总伤害</text>
+          <text class="dlg-v">{{dlgDamage}}</text>
+        </view>
+      </view>
+      <text class="dlg-tip {{dlgRankOn ? 'dlg-tip-on' : ''}}" wx:if="{{dlgRank}}">{{dlgRank}}</text>
+      <view class="dlg-actions">
+        <view class="dlg-btn dlg-btn-primary" bindtap="replay">再来一局</view>
+        <view class="dlg-btn" bindtap="goRank">排行榜</view>
+        <view class="dlg-btn" bindtap="exit">退出</view>
+      </view>
+    </view>
+  </view>
+</view>

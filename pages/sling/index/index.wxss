@@ -1,0 +1,140 @@
+@import "../../arcade/arcade.wxss";
+
+/* 弹弓攻城：草绿主色，箱子走木色 / 石头色，水晶走青色 */
+.sl .eyebrow {
+  color: #84cc16;
+}
+
+.sl .best-value {
+  color: #bef264;
+}
+
+.sl .best-small {
+  font-size: 14px;
+}
+
+.sl .best-tag {
+  background: rgba(132, 204, 22, 0.14);
+  color: #bef264;
+}
+
+.sl .mode-card-on {
+  border-color: rgba(132, 204, 22, 0.7);
+  background: rgba(132, 204, 22, 0.1);
+  box-shadow: 0 0 0 1px rgba(132, 204, 22, 0.22);
+}
+
+.sl .mode-meta {
+  color: #bef264;
+}
+
+.sl .start-btn {
+  background: linear-gradient(135deg, #a3e635, #65a30d);
+  color: #101a03;
+}
+
+.sl .rule-k {
+  background: rgba(132, 204, 22, 0.16);
+  color: #a3e635;
+}
+
+/* 示意图：弹弓 + 球 + 箱子 + 水晶 */
+.demo {
+  position: relative;
+  width: 66px;
+  height: 46px;
+  margin-top: 10px;
+  border-radius: 8px;
+  background: rgba(10, 14, 26, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.14);
+  overflow: hidden;
+}
+
+.demo-post {
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #a16207, #57340a);
+}
+
+.demo-ball {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff, #fde68a 45%, #a16207);
+  box-shadow: 0 0 6px rgba(253, 230, 138, 0.8);
+}
+
+.demo-block {
+  position: absolute;
+  border-radius: 2px;
+}
+
+.demo-block.wood {
+  background: linear-gradient(180deg, #d19a5c, #8a5724);
+}
+
+.demo-block.stone {
+  background: linear-gradient(180deg, #9aa7bd, #5a657c);
+}
+
+.demo-target {
+  position: absolute;
+  border-radius: 1px;
+  background: linear-gradient(135deg, #a5f3fc, #0891b2);
+  box-shadow: 0 0 6px rgba(34, 211, 238, 0.8);
+  transform: rotate(45deg);
+}
+
+.demo-ground {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  background: linear-gradient(180deg, #221a10, #120e09);
+  box-shadow: inset 0 1px 0 rgba(180, 140, 80, 0.35);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rule-k {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.rule-t {
+  flex: 1;
+  color: #8b96b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.foot-right {
+  margin-top: auto;
+}
+
+.page-narrow .demo {
+  width: 56px;
+  height: 40px;
+  margin-top: 8px;
+  transform: scale(0.85);
+  transform-origin: left top;
+}
+
+.page-narrow .best-small {
+  font-size: 12px;
+}

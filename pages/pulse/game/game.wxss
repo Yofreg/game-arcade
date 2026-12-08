@@ -1,0 +1,363 @@
+@import "../../arcade/arcade.wxss";
+
+/* 脉冲节拍：玫红 / 品红，四轨 + 判定线 */
+.tag-pink {
+  background: rgba(255, 71, 126, 0.16);
+  color: #ffa3bf;
+}
+
+.field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  gap: 6px;
+}
+
+.stage {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 10px;
+  background: radial-gradient(90% 100% at 50% 0%, #241021 0%, #0d0a16 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 71, 126, 0.22), inset 0 0 60px rgba(255, 71, 126, 0.06);
+}
+
+.lane-bg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.012);
+}
+
+.lane-bg:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.032);
+}
+
+.lane-sep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 163, 191, 0.1);
+}
+
+.progress-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 71, 126, 0.5), #ffa3bf);
+  box-shadow: 0 0 8px rgba(255, 71, 126, 0.7);
+  transition: width 0.1s linear;
+}
+
+/* 音符：默认品红，金音符走琥珀 */
+.note {
+  position: absolute;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ff9ab8, #ff2f6d);
+  box-shadow: 0 0 10px rgba(255, 71, 126, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.note-gold {
+  background: linear-gradient(180deg, #fff1b8, #f0b429);
+  box-shadow: 0 0 12px rgba(245, 197, 66, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* 判定线 */
+.judge-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 163, 191, 0.9), transparent);
+}
+
+.judge-glow {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  left: 0;
+  height: 20px;
+  background: linear-gradient(180deg, rgba(255, 71, 126, 0.16), transparent);
+}
+
+/* 命中火花：在判定线上扩一圈 */
+.spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  margin-top: -3px;
+  border-radius: 50%;
+  opacity: 0;
+  background: #fff;
+  box-shadow: 0 0 16px 6px rgba(255, 71, 126, 0.9);
+}
+
+.spark-on {
+  animation: spark 0.22s ease-out forwards;
+}
+
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+/* 连击数字 */
+.combo-box {
+  position: absolute;
+  top: 34%;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.combo-n {
+  color: #ffe4ec;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 18px rgba(255, 71, 126, 0.8);
+}
+
+.combo-k {
+  margin-top: 2px;
+  color: rgba(255, 163, 191, 0.7);
+  font-size: 9px;
+  letter-spacing: 4px;
+}
+
+/* 判定文字 */
+.judge-text {
+  position: absolute;
+  right: 0;
+  left: 0;
+  bottom: 12%;
+  color: #ffd9e4;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+}
+
+.judge-text.judge-on {
+  animation: judge 0.32s ease-out forwards;
+}
+
+.judge-text.perfect {
+  color: #ffe9a8;
+  text-shadow: 0 0 14px rgba(245, 197, 66, 0.8);
+}
+
+.judge-text.great {
+  color: #ffa3bf;
+  text-shadow: 0 0 12px rgba(255, 71, 126, 0.7);
+}
+
+.judge-text.good {
+  color: #b9c2e0;
+}
+
+.judge-text.miss {
+  color: #7f8aad;
+  font-size: 15px;
+}
+
+@keyframes judge {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(1);
+  }
+}
+
+/* 开始遮罩 */
+.start-mask {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgba(9, 7, 16, 0.76);
+}
+
+.start-t {
+  color: #ffe4ec;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.start-s {
+  color: #8b7c96;
+  font-size: 10px;
+}
+
+.start-go {
+  margin-top: 10px;
+  padding: 8px 28px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff477e, #d81b5f);
+  color: #22030d;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.start-go-hover {
+  opacity: 0.82;
+}
+
+/* 底部四枚按键 */
+.keys {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.key {
+  display: flex;
+  flex: 1 1 0;
+  height: 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 71, 126, 0.28);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(58, 20, 36, 0.9), rgba(26, 12, 22, 0.9));
+}
+
+.key-alt {
+  background: linear-gradient(180deg, rgba(44, 18, 34, 0.9), rgba(20, 10, 20, 0.9));
+}
+
+.key:active {
+  background: rgba(255, 71, 126, 0.28);
+}
+
+.key-k {
+  color: #ffd9e4;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.key-s {
+  color: #8b7c96;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.panel-small {
+  font-size: 15px;
+}
+
+.dlg-badge-pink {
+  background: rgba(255, 71, 126, 0.16);
+  color: #ffa3bf;
+}
+
+.dlg-tip-on {
+  color: #ffa3bf;
+}
+
+.dlg-wide {
+  width: 320px;
+}
+
+.grade-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 71, 126, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 71, 126, 0.16);
+}
+
+.grade {
+  flex: 0 0 54px;
+  color: #ffe4ec;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 18px rgba(255, 71, 126, 0.6);
+}
+
+.grade-S {
+  color: #ffe9a8;
+  text-shadow: 0 0 20px rgba(245, 197, 66, 0.8);
+}
+
+.grade-A {
+  color: #ffd9e4;
+}
+
+.grade-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.grade-line {
+  color: #e6dcf0;
+  font-size: 12px;
+}
+
+.grade-sub {
+  color: #8b7c96;
+  font-size: 9px;
+}
+
+.dlg-actions .dlg-btn {
+  flex: 1 1 0;
+}
+
+@media (max-width: 600px) {
+  .combo-n {
+    font-size: 32px;
+  }
+
+  .judge-text {
+    font-size: 16px;
+  }
+
+  .key {
+    height: 40px;
+  }
+}

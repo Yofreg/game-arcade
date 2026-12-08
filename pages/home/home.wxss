@@ -935,3 +935,135 @@
   background: linear-gradient(135deg, #bfdbfe, #2563eb);
   box-shadow: 0 0 7px rgba(96, 165, 250, 0.8);
 }
+
+/* ---------- 脉冲节拍：四轨音符 ---------- */
+
+.pv-pl-note {
+  height: 5px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ff8fb0, #ff477e);
+  box-shadow: 0 0 6px rgba(255, 71, 126, 0.65);
+}
+
+.pv-pl-gold {
+  background: linear-gradient(180deg, #fff0b3, #f5c542);
+  box-shadow: 0 0 6px rgba(245, 197, 66, 0.8);
+}
+
+/* 判定线用一条淡横杠表示 */
+.pv-pl-band {
+  height: 1px;
+  margin-top: 4px;
+  border-radius: 0;
+  background: rgba(255, 163, 191, 0.85);
+  box-shadow: 0 0 5px rgba(255, 71, 126, 0.5);
+}
+
+.pv-block-lg.pv-pl-note {
+  height: 9px;
+  margin-top: 4px;
+}
+
+.pv-block-lg.pv-pl-band {
+  height: 2px;
+  margin-top: 10px;
+}
+
+/* ---------- 弹弓攻城：铁球 + 弧线 + 水晶 + 木箱 ---------- */
+
+.pv-sg-ball {
+  margin: 1px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #f8fafc, #64748b 72%);
+  box-shadow: 0 0 5px rgba(203, 213, 225, 0.65);
+}
+
+.pv-sg-dot {
+  width: 4px;
+  height: 4px;
+  margin: 2.5px;
+  border-radius: 50%;
+  background: rgba(190, 242, 100, 0.8);
+  box-shadow: 0 0 4px rgba(132, 204, 22, 0.7);
+}
+
+.pv-sg-gem {
+  border-radius: 2px;
+  background: linear-gradient(135deg, #fef9c3, #a855f7);
+  box-shadow: 0 0 6px rgba(168, 85, 247, 0.7);
+  transform: rotate(45deg) scale(0.82);
+}
+
+.pv-sg-box {
+  border-radius: 1px;
+  background: linear-gradient(160deg, #d6b075, #8b5e34);
+  box-shadow: inset 0 0 0 0.5px rgba(250, 230, 200, 0.35);
+}
+
+.pv-block-lg.pv-sg-dot {
+  width: 9px;
+  height: 9px;
+  margin: 6px;
+}
+
+/* ---------- 管道工：一条通水的通路 ---------- */
+
+.pv-pp-pipe {
+  border-radius: 2px;
+  background: rgba(34, 211, 238, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(103, 232, 249, 0.5);
+}
+
+.pv-pp-src {
+  border-radius: 2px;
+  background: linear-gradient(135deg, #a5f3fc, #0891b2);
+  box-shadow: 0 0 6px rgba(34, 211, 238, 0.75);
+}
+
+.pv-pp-sink {
+  border-radius: 2px;
+  border: 1px dashed rgba(103, 232, 249, 0.9);
+  background: rgba(8, 145, 178, 0.12);
+}
+
+/* ---------- 符文对决：敌人 + 血条 + 三张手牌 ---------- */
+
+.pv-rn-foe {
+  border-radius: 2px;
+  background: linear-gradient(160deg, #fca5a5, #b91c1c);
+  box-shadow: 0 0 6px rgba(248, 113, 113, 0.65);
+}
+
+.pv-rn-hp {
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 1.5px;
+  background: linear-gradient(90deg, #f87171, #dc2626);
+}
+
+.pv-rn-hp-off {
+  background: rgba(120, 140, 200, 0.2);
+  box-shadow: none;
+}
+
+.pv-rn-card {
+  border-radius: 1px;
+}
+
+.pv-rn-atk {
+  background: linear-gradient(165deg, #f87171, #7f1d1d);
+}
+
+.pv-rn-blk {
+  background: linear-gradient(165deg, #93c5fd, #1e40af);
+}
+
+.pv-rn-skl {
+  background: linear-gradient(165deg, #d8b4fe, #6d28d9);
+}
+
+.pv-block-lg.pv-rn-hp {
+  height: 5px;
+  margin-top: 8px;
+}

@@ -62,7 +62,19 @@
     "pages/slice/rank/rank",
     "pages/td/index/index",
     "pages/td/game/game",
-    "pages/td/rank/rank"
+    "pages/td/rank/rank",
+    "pages/pulse/index/index",
+    "pages/pulse/game/game",
+    "pages/pulse/rank/rank",
+    "pages/sling/index/index",
+    "pages/sling/game/game",
+    "pages/sling/rank/rank",
+    "pages/pipes/index/index",
+    "pages/pipes/game/game",
+    "pages/pipes/rank/rank",
+    "pages/rune/index/index",
+    "pages/rune/game/game",
+    "pages/rune/rank/rank"
   ],
   "window": {
     "navigationBarTitleText": "游戏厅",

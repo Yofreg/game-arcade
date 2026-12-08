@@ -96,9 +96,53 @@ const GAMES = {
     },
     scoreName: '分数',
   },
+  pulse: {
+    collection: 'pulse_rank',
+    name: '脉冲节拍',
+    subName: '连击',
+    subDir: 'desc',
+    // sub 记最高连击（不封顶，榜上比连击更直观）
+    subText: function (n) {
+      return n > 1 ? '×' + n : '—';
+    },
+    scoreName: '分数',
+  },
+  sling: {
+    collection: 'sling_rank',
+    name: '弹弓攻城',
+    subName: '关卡',
+    subDir: 'desc',
+    // sub 记打到第几关
+    subText: function (n) {
+      return n > 0 ? '第 ' + n + ' 关' : '—';
+    },
+    scoreName: '分数',
+  },
+  rune: {
+    collection: 'rune_rank',
+    name: '符文对决',
+    subName: '层数',
+    subDir: 'desc',
+    // sub 记清掉的层数，同分时层数高的靠前
+    subText: function (n) {
+      return n > 0 ? '第 ' + n + ' 层' : '—';
+    },
+    scoreName: '分数',
+  },
 };
 
-const GAME_ORDER = ['bubble', 'runner', 'sokoban', 'match3', 'shooter', 'slice', 'td'];
+const GAME_ORDER = [
+  'bubble',
+  'runner',
+  'sokoban',
+  'match3',
+  'shooter',
+  'slice',
+  'td',
+  'pulse',
+  'sling',
+  'rune',
+];
 const SCHEMA_VER = 1;
 const CLOUD_LIMIT = 50;
 const LOCAL_LIMIT = 20;

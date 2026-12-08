@@ -18,6 +18,10 @@ const Gomoku = require('./gomoku.js');
 const Shooter = require('./shooter.js');
 const Slice = require('./slice.js');
 const Td = require('./td.js');
+const Pulse = require('./pulse.js');
+const Sling = require('./sling.js');
+const Pipes = require('./pipes.js');
+const Rune = require('./rune.js');
 
 const GAMES = {
   minesweeper: {
@@ -174,6 +178,54 @@ const GAMES = {
     path: '/pages/td/index/index',
     tip: '漏一艘就少一格耐久',
   },
+  pulse: {
+    key: 'pulse',
+    name: '脉冲节拍',
+    short: 'PULSE',
+    accent: 'pink',
+    unit: '分数',
+    modes: Pulse.MODES,
+    order: Pulse.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/pulse/index/index',
+    tip: '音符落到底线时敲对应轨道',
+  },
+  sling: {
+    key: 'sling',
+    name: '弹弓攻城',
+    short: 'SLING',
+    accent: 'lime',
+    unit: '分数',
+    modes: Sling.MODES,
+    order: Sling.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/sling/index/index',
+    tip: '拉皮筋蓄力，砸碎水晶就过关',
+  },
+  pipes: {
+    key: 'pipes',
+    name: '管道工',
+    short: 'PIPES',
+    accent: 'sky',
+    unit: '用时',
+    modes: Pipes.MODES,
+    order: Pipes.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/pipes/index/index',
+    tip: '转动管件，把水从入口接到出口',
+  },
+  rune: {
+    key: 'rune',
+    name: '符文对决',
+    short: 'RUNE',
+    accent: 'violet',
+    unit: '分数',
+    modes: Rune.MODES,
+    order: Rune.MODE_ORDER,
+    defaultMode: 'normal',
+    path: '/pages/rune/index/index',
+    tip: '先看敌人意图，再算这回合怎么出牌',
+  },
 };
 
 const GAME_ORDER = [
@@ -190,6 +242,10 @@ const GAME_ORDER = [
   'shooter',
   'slice',
   'td',
+  'pulse',
+  'sling',
+  'pipes',
+  'rune',
 ];
 
 function gameOf(game) {

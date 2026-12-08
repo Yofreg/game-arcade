@@ -227,6 +227,46 @@ const TD_SHAPE = [
   { x: 3, y: 2, cls: 'pv-td-base' },
 ];
 
+// 脉冲节拍：四条轨上错落往下掉的音符（金色那颗是金音符）
+const PULSE_SHAPE = [
+  { x: 0, y: 0, cls: 'pv-pl-note' },
+  { x: 2, y: 0, cls: 'pv-pl-note pv-pl-gold' },
+  { x: 1, y: 1, cls: 'pv-pl-note' },
+  { x: 3, y: 1, cls: 'pv-pl-note' },
+  { x: 2, y: 2, cls: 'pv-pl-note' },
+  { x: 0, y: 2, cls: 'pv-pl-band' },
+];
+
+// 弹弓攻城：皮兜里的铁球、一条弧线、右上角的水晶和底下的木箱
+const SLING_SHAPE = [
+  { x: 0, y: 2, cls: 'pv-sg-ball' },
+  { x: 1, y: 1, cls: 'pv-sg-dot' },
+  { x: 2, y: 1, cls: 'pv-sg-dot' },
+  { x: 3, y: 0, cls: 'pv-sg-gem' },
+  { x: 3, y: 2, cls: 'pv-sg-box' },
+  { x: 2, y: 2, cls: 'pv-sg-box' },
+];
+
+// 管道工：一道从左上拐到右下出水的通路
+const PIPES_SHAPE = [
+  { x: 0, y: 0, cls: 'pv-pp-src' },
+  { x: 0, y: 1, cls: 'pv-pp-pipe' },
+  { x: 1, y: 1, cls: 'pv-pp-pipe' },
+  { x: 2, y: 1, cls: 'pv-pp-pipe' },
+  { x: 2, y: 2, cls: 'pv-pp-sink' },
+];
+
+// 符文对决：上面的敌人、中间的血条、下面三张手牌
+const RUNE_SHAPE = [
+  { x: 1, y: 0, cls: 'pv-rn-foe' },
+  { x: 0, y: 1, cls: 'pv-rn-hp' },
+  { x: 1, y: 1, cls: 'pv-rn-hp' },
+  { x: 2, y: 1, cls: 'pv-rn-hp pv-rn-hp-off' },
+  { x: 0, y: 2, cls: 'pv-rn-card pv-rn-atk' },
+  { x: 1, y: 2, cls: 'pv-rn-card pv-rn-blk' },
+  { x: 2, y: 2, cls: 'pv-rn-card pv-rn-skl' },
+];
+
 // 每个游戏在列表里的位置只由这份表决定；预览图案的列数 / 行数也一起登记
 const SHAPES = {
   tetris: [TETRIS_SHAPE, 4, 3],
@@ -249,6 +289,10 @@ const SHAPES = {
   shooter: [SHOOTER_SHAPE, 3, 3],
   slice: [SLICE_SHAPE, 4, 3],
   td: [TD_SHAPE, 4, 3],
+  pulse: [PULSE_SHAPE, 4, 3],
+  sling: [SLING_SHAPE, 4, 3],
+  pipes: [PIPES_SHAPE, 3, 3],
+  rune: [RUNE_SHAPE, 3, 3],
 };
 
 function layout(shape, cols, rows, block) {
@@ -478,6 +522,46 @@ const GAME_DEFS = [
     path: '/pages/td/index/index',
     chips: ['三座炮塔', '升级 / 卖出', '母舰波', '15 波通关'],
   },
+  {
+    key: 'pulse',
+    name: '脉冲节拍',
+    acc: '#ff477e',
+    badge: '3 档 BPM',
+    desc: '四条轨道上音符往下落，落到判定线时敲对应轨道；Perfect / Great / Good 三档判定，连击不断分越高。',
+    tag: '分数榜',
+    path: '/pages/pulse/index/index',
+    chips: ['慢板 112 / 标准 132 / 狂想 152', '四轨双押', '金音符翻倍', '连击封顶 50'],
+  },
+  {
+    key: 'sling',
+    name: '弹弓攻城',
+    acc: '#84cc16',
+    badge: '3 档关卡',
+    desc: '按住铁球往回拉，松手抛出去；箱子有耐久、水晶一碰就碎，拆底座能让整摞塌下来。',
+    tag: '分数榜',
+    path: '/pages/sling/index/index',
+    chips: ['训练 / 标准 / 攻坚', '木箱 / 石头 / 水晶', '抛物线预览', '清关补 1 颗球'],
+  },
+  {
+    key: 'pipes',
+    name: '管道工',
+    acc: '#06b6d4',
+    badge: '3 档盘面',
+    desc: '点管件转 90°，把水源从左侧入口一路接到右侧出口；通了立刻开下一关，用时算榜。',
+    tag: '用时榜',
+    path: '/pages/pipes/index/index',
+    chips: ['5×4 / 6×5 / 7×6', '三档各 3~4 关', '水源不可转', '计时从第一次旋转起'],
+  },
+  {
+    key: 'rune',
+    name: '符文对决',
+    acc: '#a78bfa',
+    badge: '3 档塔高',
+    desc: '回合制卡牌爬塔：每回合 3 点能量、5 张手牌，敌人先亮意图；清一层选一张牌，血撑到塔顶。',
+    tag: '分数榜',
+    path: '/pages/rune/index/index',
+    chips: ['见习 / 老练 / 噩梦', '九种卡牌', '三选一构筑', '护甲只挡一回合'],
+  },
 ];
 
 // 小预览尺寸也一并留着（列表行太矮放不下图案，但尺寸字段有测试与后续复用），大预览给右侧详情栏
@@ -572,7 +656,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '游戏厅：二十个小游戏，水果切切、星港塔防都上了',
+      title: '游戏厅：二十四个小游戏，音游、弹弓、管道、卡牌都上了',
       path: '/pages/home/home',
     };
   },
