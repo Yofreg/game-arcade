@@ -196,10 +196,13 @@ const pageDef = {
     timeText: '00:00',
     combo: 0,
     comboTier: 0,
-    // 第二十版：流派（1000 连击 / 无尽开局二选一）
+    // 第二十版：流派（连击 500 档第一次选、1000 档可换派；无尽开局就选）
     schoolOpen: false,
     schools: [],
     schoolName: '',
+    schoolTier: 0,
+    schoolReselect: false,
+    schoolId: '',
     flash: '',
     bossWarn: '',
     ultSilent: false,
@@ -451,6 +454,9 @@ const pageDef = {
       schoolOpen: false,
       schools: [],
       schoolName: '',
+      schoolTier: 0,
+      schoolReselect: false,
+      schoolId: '',
       flash: '',
       ultName: ult.name,
       ultMax: Shooter.ultMax(st0),
@@ -492,9 +498,18 @@ const pageDef = {
     const startEv = Shooter.beginStartPick(this.state);
     if (startEv) this.handleEvents([startEv]);
 
-    // 第二十版：无尽开局就挂着 1000 连击，流派在这里弹（普通模式等打到 1000 连击再弹）
+    // 第二十版：无尽开局就挂着 1000 连击，流派在这里弹（普通模式等打到连击 500 / 1000 再弹）
     if (this.state.schoolPending) {
-      this.handleEvents([{ type: 'school', options: this.state.schoolPending }]);
+      const st0 = this.state;
+      this.handleEvents([
+        {
+          type: 'school',
+          options: st0.schoolPending,
+          tier: st0.schoolPickTier || 4,
+          reselect: !!st0.school,
+          current: st0.school || '',
+        },
+      ]);
     }
   },
 
@@ -523,8 +538,8 @@ const pageDef = {
     this.setData({ flash: text });
   },
 
-  // 第十八版 · 1000 连击的各机专属增益（提示与属性面板共用这一份文案）
-  // 第二十版：选过流派就写流派效果 —— 千连档的数值已经被流派盖过（取更强的那份）
+  // 第十八版 · 各机专属连击增益（第二十二版挪到 500 档；提示与属性面板共用这一份文案）
+  // 第二十版：选过流派就写流派效果 —— 连击档的数值已经被流派盖过（取更强的那份）
   comboMaxTip() {
     const st = this.state;
     const sch = st && Shooter.schoolOf(st);
@@ -618,8 +633,8 @@ const pageDef = {
         let tip = '连击 ' + ev.n + ' · ';
         if (ev.tier === 1) tip += '主机伤害 +2';
         else if (ev.tier === 2) tip += '受伤只掉 1 级（主机 / 僚机各半）';
-        else if (ev.tier === 3) tip += '对 BOSS 伤害 +10%';
-        else tip += this.comboMaxTip();
+        else if (ev.tier === 3) tip += this.comboMaxTip();
+        else tip += '对 BOSS 伤害 +20%';
         this.flash(tip, 2000);
       } else if (ev.type === 'comboReset') {
         if (ev.was >= Shooter.COMBO_TIERS[0]) {
@@ -696,11 +711,18 @@ const pageDef = {
         if (ev.boss) this.flash('击落 BOSS · 大招 +1 · ' + ev.charges + '/' + ev.max, 1600);
         else if (ev.charges >= ev.max) this.flash('大招已满 · 右下角释放', 1400);
       } else if (ev.type === 'school') {
-        // 第二十版：1000 连击 / 无尽开局 —— 两派选一个，选完才继续
+        // 第二十版：连击 500 / 1000 档、无尽开局 —— 两派选一个，选完才继续
+        // 第二十二版：1000 档再弹一次，已经选过时是「换派」，点当前那派保持不变
         const list = (ev.options || []).map(function (o) {
           return { id: o.id, name: o.name, short: o.short, tag: o.tag, desc: o.desc };
         });
-        this.setData({ schoolOpen: true, schools: list });
+        this.setData({
+          schoolOpen: true,
+          schools: list,
+          schoolTier: ev.tier || 3,
+          schoolReselect: !!ev.reselect,
+          schoolId: ev.current || '',
+        });
       } else if (ev.type === 'reward') {
         const list = (ev.options || []).map(function (o) {
           return { id: o.id, name: o.name, desc: o.desc, tag: o.tag };
@@ -926,7 +948,7 @@ const pageDef = {
     // 僚机激光：压在敌机上面，才看得出打穿一条线
     for (let i = 0; i < s.beams.length; i++) this.drawBeam(ctx, s.beams[i]);
 
-    // B 的大招：一道巨炮（第十七版起 1/4 屏宽，1000 连击 1/3 屏宽），直接盖在敌机上
+    // B 的大招：一道巨炮（第十七版起 1/4 屏宽，500 连击 1/3 屏宽），直接盖在敌机上
     if (Shooter.ultActive(s) && s.fighter === 'B') this.drawUltBeam(ctx, s, t);
 
     // 我方子弹：跟着弹道转，扇形火力才看得出来
@@ -1009,12 +1031,12 @@ const pageDef = {
       // 溅射命中：一圈向外扩的环（不是实心粒子）
       if (p.ring) {
         const q = 1 - a;
-        // 第十八版修订：1000 连击的爆炸圈沿用 30px 圈的画法（半透明填充 + 一圈实线），
+        // 第十八版修订：500 档的爆炸圈沿用普通小圈的画法（半透明填充 + 一圈实线），
         // 只把颜色换成金红、亮度提一档 —— 一眼能认出「这发是双倍」，又不会像选中框。
         const rad = p.r * (0.32 + 0.68 * q);
         const fillA = a * (p.hot ? 0.22 : 0.14);
         const lineA = Math.min(1, a * (p.hot ? 1.25 : 1.15));
-        // 千连圈：淡金色底 + 金红描边（普通圈就是单一淡粉）
+        // 500 档圈：淡金色底 + 金红描边（普通圈就是单一淡粉）
         ctx.fillStyle = (p.hot ? 'rgba(255, 190, 88,' : p.color) + fillA.toFixed(2) + ')';
         ctx.beginPath();
         ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
@@ -1469,8 +1491,8 @@ const pageDef = {
 
   // B 的大招：一道「贯通炮」。伤害宽度就是 ±W/6，所以用两条硬边线把这个宽度画实，
   // 柱体本身压透一点（里面的敌机还看得见），中轴加白芯、往里滚能量环、炮口带冲击环。
-  // 第十八版：1000 连击不是把同一门炮画宽就完事，而是换成「过载裂变」形态 ——
-  // 金白配色 + 斜向等离子流 + 边界刻度齿 + 双层炮口冲击环，一眼能认出是千连状态。
+  // 第十八版：500 档不是把同一门炮画宽就完事，而是换成「过载裂变」形态 ——
+  // 金白配色 + 斜向等离子流 + 边界刻度齿 + 双层炮口冲击环，一眼能认出是过载状态。
   drawUltBeam(ctx, s, t) {
     const x = s.ship.x;
     const half = Shooter.beamHalfW(s); // 第十七版：判定半宽 W/8（1000 连击 W/6）
@@ -1505,7 +1527,7 @@ const pageDef = {
     ctx.fillStyle = body;
     ctx.fillRect(x - half, top, half * 2, h);
 
-    // 3) 千连专属：斜向能量流。裁在柱体里往上冲，像过载的等离子
+    // 3) 过载专属：斜向能量流。裁在柱体里往上冲，像过载的等离子
     if (combo) {
       ctx.save();
       ctx.beginPath();
@@ -1574,7 +1596,7 @@ const pageDef = {
     ctx.lineTo(x + half, top);
     ctx.stroke();
 
-    // 6b) 千连专属：边线外侧的刻度齿往上流动 —— 把「宽了多少」画出来
+    // 6b) 过载专属：边线外侧的刻度齿往上流动 —— 把「宽了多少」画出来
     if (combo) {
       const tick = 20;
       const toff = (t * 300) % tick;
@@ -3034,13 +3056,13 @@ const pageDef = {
             { k: '充能', v: '每 ' + d.ultNeedShown + ' 杀 1 个' },
             { k: '持续', v: d.ultMs / 1000 + ' 秒' },
           ];
-          if (d.fighter === 'B') rows.push({ k: '巨炮', v: '全宽 ' + Math.round(d.beamHalf * 2) + 'px · 0.1s/' + d.beamDmg + ' 伤' + (d.combo >= Shooter.COMBO_TIERS[3] ? ' · 千连金白过载' : '') });
+          if (d.fighter === 'B') rows.push({ k: '巨炮', v: '全宽 ' + Math.round(d.beamHalf * 2) + 'px · 0.1s/' + d.beamDmg + ' 伤' + (d.combo >= Shooter.COMBO_TIERS[2] ? ' · 500 连击金白过载' : '') });
           if (d.fighter === 'D') rows.push({ k: '落雨', v: '0.1s/' + d.rainDmg + ' 伤' });
           return rows;
         })(),
       }
     );
-    // 连击：当前 / 最高 + 四档增益是否生效（1000 档是各机专属，第十七版）
+    // 连击：当前 / 最高 + 四档增益是否生效（500 档是各机专属、1000 档对 BOSS +20%）
     // 第十九版：无尽没有连击这回事，四档加成开局就全挂上、且不会掉
     {
       const t = Shooter.COMBO_TIERS;
@@ -3050,8 +3072,8 @@ const pageDef = {
           rows: [
             { k: String(t[0]), v: '主机子弹 +2 伤' },
             { k: String(t[1]), v: '受伤只掉 1 级（主机 / 僚机各半）' },
-            { k: String(t[2]), v: '对 BOSS +10%' },
-            { k: String(t[3]), v: this.comboMaxTip() },
+            { k: String(t[2]), v: this.comboMaxTip() },
+            { k: String(t[3]), v: '对 BOSS +20%' },
             { k: '说明', v: '无尽不计连击，受伤也不会掉' },
           ],
         });
@@ -3062,8 +3084,8 @@ const pageDef = {
             { k: '最高', v: String(d.maxCombo) },
             { k: String(t[0]), v: (d.combo >= t[0] ? '已生效 · ' : '') + '主机子弹 +2 伤' },
             { k: String(t[1]), v: (d.combo >= t[1] ? '已生效 · ' : '') + '受伤只掉 1 级（主机 / 僚机各半）' },
-            { k: String(t[2]), v: (d.combo >= t[2] ? '已生效 · ' : '') + '对 BOSS +10%' },
-            { k: String(t[3]), v: (d.combo >= t[3] ? '已生效 · ' : '') + this.comboMaxTip() },
+            { k: String(t[2]), v: (d.combo >= t[2] ? '已生效 · ' : '') + this.comboMaxTip() },
+            { k: String(t[3]), v: (d.combo >= t[3] ? '已生效 · ' : '') + '对 BOSS +20%' },
             { k: '清零', v: '敌机逃逸时（BOSS 不算）' },
           ],
         });
@@ -3077,7 +3099,7 @@ const pageDef = {
           { k: '效果', v: d.school.desc },
           {
             k: '说明',
-            v: st.endless ? '无尽常驻（开局定，整局有效）' : '跟随 1000 连击 · 掉档消失，再上 1000 可重选',
+            v: st.endless ? '无尽常驻（开局定，整局有效）' : '跟随 500 连击 · 掉档消失 · 1000 连击可换派',
           },
         ],
       });
@@ -3112,21 +3134,29 @@ const pageDef = {
     };
   },
 
-  // 第二十版：选流派（1000 连击 / 无尽开局）—— 选完弹窗关掉继续打
-  // 第二十一版：普通模式里连击掉档会清掉流派，再上 1000 再弹一次
+  // 第二十版：选流派（连击 500 / 1000 档、无尽开局）—— 选完弹窗关掉继续打
+  // 第二十一版：普通模式里连击掉档会清掉流派，重新打上来再弹
+  // 第二十二版：500 档选一次，1000 档再弹一次可换派
   pickSchool(event) {
     const id = event.currentTarget.dataset.id;
     const st = this.state;
     if (!id || !st) return;
+    const before = st.school;
     const def = Shooter.chooseSchool(st, id);
     if (!def) return;
     this.lastHud = {}; // 流派改了一堆数值，HUD 整表重刷一次
-    this.setData({ schoolOpen: false, schools: [], schoolName: def.name });
+    this.setData({
+      schoolOpen: false,
+      schools: [],
+      schoolName: def.name,
+      schoolReselect: false,
+      schoolId: def.id,
+    });
     this.syncHud();
     this.setData({ ultMax: Shooter.ultMax(st) });
     // 选流派期间退到后台会被 onHide 暂停；选完直接把暂停收掉
     if (this.paused) this.resume();
-    this.flash('流派 · ' + def.name + ' · ' + def.desc, 2800);
+    this.flash((before && before !== id ? '流派切换 · ' : '流派 · ') + def.name + ' · ' + def.desc, 2800);
     try {
       wx.vibrateShort({ type: 'light' });
     } catch (err) {

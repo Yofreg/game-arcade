@@ -419,19 +419,19 @@ const CLEAR_SCORE = 10000; // 通关额外奖励
 // 第十六版：第二 / 三档门槛抬到 250 / 500（100 不动），第二档改成「受伤只掉一个等级」
 const COMBO_TIERS = [100, 250, 500, 1000];
 const COMBO_MAIN_DMG = 2; // 100 连击：主机子弹 +2 伤
-const COMBO_BOSS_MUL = 0.1; // 500 连击：对 BOSS 伤害 +10%
+const COMBO_BOSS_MUL = 0.2; // 1000 连击：对 BOSS 伤害 +20%（第二十二版从 500 档的 +10% 挪上来并翻倍）
 const COMBO_HALF_DOWN = 0.5; // 250 连击：受伤时「只降主机」的概率，剩下 50% 只降僚机
 // 第十七版 · 1000 连击（各机专属）
-const HOMING_SPLASH = 30; // 第十八版：A 的跟踪弹默认就炸 30px（开不开大招都一样）
-const COMBO_A_SPLASH = 40; // A 1000 连击：爆炸圈扩到 40px（同样不分开不开大）
-const COMBO_A_SOLO_MUL = 2; // A 1000 连击：爆炸圈里只有 1 个目标时，这发导弹 2 倍伤害
-const COMBO_A_RING = 'rgba(255, 100, 40,'; // A 1000 连击的爆炸圈 / 火花：金红色调（普通 30px 圈仍是淡粉）
+const HOMING_SPLASH = 25; // 第二十二版：A 的跟踪弹默认就炸 25px（原 30）
+const COMBO_A_SPLASH = 35; // A 500 连击：爆炸圈扩到 35px（第二十二版从 1000 档挪下来，40 → 35）
+const COMBO_A_SOLO_MUL = 2; // A 500 连击：爆炸圈里只有 1 个目标时，这发导弹 2 倍伤害
+const COMBO_A_RING = 'rgba(255, 100, 40,'; // A 500 连击的爆炸圈 / 火花：金红色调（普通 25px 圈仍是淡粉）
 const GUARD_GAP_ULT = 14; // 第十八版：C 大招期间 4 枚防爆弹的横向间隔 16 → 14px（更集中）
-const COMBO_B_BEAM_DMG = 40; // B 1000 连击：歼星每 0.1 秒 +40 伤（第二十一版，原 30）
-const COMBO_C_RATE_CUT = 50; // C：每发间隔 -0.05 秒
-const COMBO_D_CHAIN = 3; // D：大散弹 3 连爆炸（后两圈圆心压在上一圈边上，全额伤害）
+const COMBO_B_BEAM_DMG = 40; // B 500 连击：歼星每 0.1 秒 +40 伤（第二十二版从 1000 档挪下来）
+const COMBO_C_RATE_CUT = 50; // C：每发间隔 -0.05 秒（500 连击起）
+const COMBO_D_CHAIN = 3; // D（500 连击起）：大散弹 3 连爆炸（后两圈圆心压在上一圈边上，全额伤害）
 const COMBO_D_GAP = 1; // 爆炸圈圆心距 = 半径 → 圆心压在上一圈边上（互相咬合）
-const COMBO_WING_DMG = { homing: 0, laser: 0, guard: 20 }; // 1000 连击：仅 C 的防爆弹还有固定加伤
+const COMBO_WING_DMG = { homing: 0, laser: 0, guard: 20 }; // 500 连击：仅 C 的防爆弹还有固定加伤
 
 // ---------- 第二十版：战机流派 ----------
 // 打到 1000 连击（无尽是开局）弹「二选一」，每架战机两派。
@@ -442,13 +442,13 @@ const COMBO_WING_DMG = { homing: 0, laser: 0, guard: 20 }; // 1000 连击：仅 
 const SCHOOL_MAIN_DMG = 4; // 暴力 / 坚固：主机子弹 +4 伤
 const SCHOOL_B_MAIN_DMG = 2; // 穿透：主机子弹 +2 伤（比另两派小，穿透本身另有收益）
 const SCHOOL_HOMING_DMG = 10; // 暴力：跟踪弹每枚 +10 伤
-const SCHOOL_LASER_DMG = 10; // 穿透：激光每条 +10 伤
-const SCHOOL_GUARD_ABSORB = 80; // 坚固：每吞 1 颗敌弹的加伤（平时是 +20）
+const SCHOOL_LASER_DMG = 20; // 穿透：激光每条 +20 伤（第二十二版，原 +10）
+const SCHOOL_GUARD_ABSORB = 120; // 坚固：每吞 1 颗敌弹的加伤（第二十二版，原 80；平时是 +20）
 const SCHOOL_BEAM_DMG = 40; // 歼灭：歼星每 0.1 秒 +40 伤
 const SCHOOL_RAIN_DMG = 30; // 天雨：弹雨每 0.1 秒 +30 伤
 const SCHOOL_ULT_MS_SHORT = 2000; // 歼灭：大招持续 +2 秒
 const SCHOOL_ULT_MS_LONG = 3000; // 无限 / 天雨：大招持续 +3 秒
-const SCHOOL_A_SPLASH = 50; // 扩散：跟踪弹爆炸圈 40 → 50px
+const SCHOOL_A_SPLASH = 45; // 扩散：跟踪弹爆炸圈 25 → 45px（第二十二版，原 50）
 const SCHOOL_A_SOLO_MUL = 3; // 扩散：圈里只有 1 个目标时 2 → 3 倍伤害
 const SCHOOL_D_CHAIN = 4; // 连击：大散弹 3 → 4 连爆
 const SCHOOL_D_SPLASH = 25; // 连击：爆炸半径 20 → 25px
@@ -472,7 +472,7 @@ const SCHOOLS = {
       name: '扩散',
       short: '扩',
       tag: '疾风',
-      desc: '跟踪弹爆炸圈 50px；圈里只有 1 个目标时，这发造成 3 倍伤害',
+      desc: '跟踪弹爆炸圈 45px；圈里只有 1 个目标时，这发造成 3 倍伤害',
     },
   ],
   B: [
@@ -483,7 +483,7 @@ const SCHOOLS = {
       name: '穿透',
       short: '穿',
       tag: '冷锋',
-      desc: '主机伤害 +2，且穿透不再递减；僚机激光伤害 +10',
+      desc: '主机伤害 +2，且穿透不再递减；僚机激光伤害 +20',
     },
     {
       id: 'b_beam',
@@ -503,7 +503,7 @@ const SCHOOLS = {
       name: '坚固',
       short: '坚',
       tag: '磐石',
-      desc: '主机伤害 +4，且僚机防爆弹每吞 1 颗敌弹造成 80 伤',
+      desc: '主机伤害 +4，且僚机防爆弹每吞 1 颗敌弹造成 120 伤',
     },
     {
       id: 'c_endless',
@@ -1070,7 +1070,7 @@ function pickBossType(state) {
 
 // ---------- 连击（第十三版）----------
 // 每击落一架敌机 +1；BOSS 不计数也不清零；敌机逃逸清零。
-// 100 / 250 / 500 三档通用增益，1000 档给各机专属（第十七版）。
+// 100 / 250 通用增益；500 档给各机专属；1000 档改成对 BOSS +20%（第二十二版把这两档互换）。
 function comboTierOf(n) {
   const v = Math.max(0, Math.round(Number(n) || 0));
   if (v >= COMBO_TIERS[3]) return 4;
@@ -1093,9 +1093,10 @@ function addCombo(state, events) {
   if (tier !== (state.comboTier || 0)) {
     state.comboTier = tier;
     (events || []).push({ type: 'comboTier', n: state.combo, tier: tier, need: COMBO_TIERS[tier - 1] });
-    // 第二十版：第一次摸到 1000 连击，战场停住弹「流派二选一」
-    // 第二十一版：流派跟着连击走 —— 掉档后流派会被清掉，重新打到 1000 会再弹一次
-    if (tier === 4 && !state.school) {
+    // 第二十版：摸到连击档，战场停住弹「流派二选一」
+    // 第二十一版：流派跟着连击走 —— 掉档后流派会被清掉，重新打上来会再弹
+    // 第二十二版：500 档第一次选，1000 档再弹一次可换派（每档只弹一次，见 schoolPickTier）
+    if (tier >= 3) {
       const ev = beginSchoolPick(state);
       if (ev) (events || []).push(ev);
     }
@@ -1136,13 +1137,24 @@ function schoolOptions(state) {
   });
 }
 
-// 弹流派选择：已经选过 / 正在选 / 没有可选项都返回 null
+// 弹流派选择：500 连击第一次、1000 连击再弹一次（这时可以把流派换成另一派）。
+// 同一档只弹一次；已有等待中的弹窗 / 没有可选项都返回 null。
 function beginSchoolPick(state) {
-  if (!state || state.over || state.school || state.schoolPending) return null;
+  if (!state || state.over || state.schoolPending) return null;
+  const tier = comboTierOf(state.combo);
+  if (tier < 3) return null;
+  if ((state.schoolPickTier || 0) >= tier) return null;
   const options = schoolOptions(state);
   if (!options.length) return null;
+  state.schoolPickTier = tier;
   state.schoolPending = options;
-  return { type: 'school', options: options };
+  return {
+    type: 'school',
+    options: options,
+    tier: tier,
+    reselect: !!state.school,
+    current: state.school || '',
+  };
 }
 
 // 玩家点了一派：挂上，清掉等待状态（掉档后会被 dropSchool 清掉）
@@ -1177,13 +1189,14 @@ function setSchool(state, id) {
   return true;
 }
 
-// 第二十一版：连击掉档 → 流派跟着消失（无尽不适用，它的千连是常驻的）
+// 第二十一版：连击掉档 → 流派跟着消失（无尽不适用，它的连击是常驻的）
 // 返回被清掉的那一派（用来给页面 / 测试写提示），本来就没有流派就返回 null
 function dropSchool(state, events) {
   if (!state || !state.school) return null;
   const def = SCHOOL_INDEX[state.school] || null;
   state.school = '';
   state.schoolPending = null;
+  state.schoolPickTier = 0; // 掉档后重新从 500 档开始弹
   if (events) events.push({ type: 'schoolLost', id: def ? def.id : '', name: def ? def.name : '' });
   return def;
 }
@@ -1524,9 +1537,10 @@ function newGame(mode, width, rng, height, fighter) {
     combo: 0,
     maxCombo: 0,
     comboTier: 0,
-    // 第二十版：流派（打到 1000 连击 / 无尽开局二选一；选了本局不再变）
+    // 第二十版：流派（连击 500 档第一次选、1000 档可再换一次；无尽开局就选）
     school: '',
     schoolPending: null,
+    schoolPickTier: 0, // 第二十二版：最近一次弹过流派的档位（掉档清零，见 dropSchool）
     bossKills: 0, // 打掉的 BOSS 总数（双 BOSS 算两只，最终决战 5 个也算 5 只）
     bossRound: 0, // 打完的 BOSS 战轮数：血量 / 射速按这个走，双 BOSS 同一轮不额外加
     // 第十四版：关卡（1~16）。第 16 关是最终决战，stageQueue 是这一关还没打的 BOSS 顺序
@@ -1640,6 +1654,7 @@ function newGame(mode, width, rng, height, fighter) {
     autoTakeLimited(state);
     state.nextBossType = pickBossType(state);
     // 第二十版：无尽开局就挂 1000 连击，所以流派也在一进对局时就选（页面弹二选一）
+    // 第二十二版：无尽一开始就是 1000 档，schoolPickTier 记成 4，之后不会因为升档再弹
     beginSchoolPick(state);
   }
   return state;
@@ -1783,12 +1798,12 @@ function ultProgress(state) {
 }
 
 // A 的大招：主机、僚机射速都翻 3 倍；C 的大招：射速翻 1 倍
-// 第十七版：C 在 1000 连击时「基础间隔」-0.05 秒，这个减法是算完强化后的底子；
+// 第十七版：C 在 500 连击时「基础间隔」-0.05 秒，这个减法是算完强化后的底子；
 //   开大招时是在这个最终底子上翻倍（先减 50ms，再 ÷2），不是「翻倍后再减」
 function mainRateNow(state) {
   const up = (state && state.up) || { mainRate: 0 };
   let base = mainRateOf(state) - (up.mainRate || 0);
-  if (state && state.fighter === 'C' && comboTierOf(state.combo) >= 4) base -= COMBO_C_RATE_CUT;
+  if (state && state.fighter === 'C' && comboTierOf(state.combo) >= 3) base -= COMBO_C_RATE_CUT;
   if (base < MAIN_RATE_MIN) base = MAIN_RATE_MIN;
   if (ultActive(state)) {
     if (state.fighter === 'A') return base / 3;
@@ -1847,18 +1862,18 @@ function addUltKill(state, events) {
   }
 }
 
-// B 巨炮的判定半宽：第十七版改成 1/4 屏宽（半宽 W/8），1000 连击扩到 1/3（W/6）
+// B 巨炮的判定半宽：第十七版改成 1/4 屏宽（半宽 W/8），500 连击扩到 1/3（W/6）
 // 判定逻辑与绘制（def.js drawUltBeam）都读这一份，免得两边画出不同的宽度
 function beamHalfW(state) {
   const W = (state && state.W) || WORLD_W;
-  const combo = state && comboTierOf(state.combo) >= 4;
+  const combo = state && comboTierOf(state.combo) >= 3;
   return W / (combo ? ULT_BEAM_HALF_DIV_COMBO : ULT_BEAM_HALF_DIV);
 }
 
 // B 巨炮：以机身中线为轴，左右各 half 扫到就挨打
 function ultBeamHit(state, events) {
   const half = beamHalfW(state);
-  const dmg = ULT_BEAM_DMG + (state.up.beamDmg || 0) + (comboTierOf(state.combo) >= 4 ? COMBO_B_BEAM_DMG : 0) + schoolBeamDmg(state);
+  const dmg = ULT_BEAM_DMG + (state.up.beamDmg || 0) + (comboTierOf(state.combo) >= 3 ? COMBO_B_BEAM_DMG : 0) + schoolBeamDmg(state);
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
     if (Math.abs(e.x - state.ship.x) > half + e.w / 2) continue;
@@ -2063,9 +2078,9 @@ function wingDamage(kind, lv) {
   return w.dmg[clamp(lv || 1, 1, MAX_WING_LV)] || w.dmg[1];
 }
 
-// 1000 连击：C 的防爆弹每枚 +20 伤（A/B 分别走单体双倍 / 歼星加伤，不在这里）
+// 500 连击：C 的防爆弹每枚 +20 伤（A/B 分别走单体双倍 / 歼星加伤，不在这里）
 function wingComboBonus(state, kind) {
-  if (comboTierOf(state.combo) < 4) return 0;
+  if (comboTierOf(state.combo) < 3) return 0;
   return COMBO_WING_DMG[kind] || 0;
 }
 
@@ -2148,10 +2163,10 @@ function fireHoming(state, lv) {
   const nose = s.y - s.h / 2 + 2;
   const target = nearestEnemy(state, s.x, nose, true); // 第十八版：不锁定无敌目标
   const ult = ultActive(state);
-  // 第十八版：默认 30px 爆炸圈（开不开大一样），1000 连击扩到 40px；
-  // 1000 连击时如果圈里只有 1 个目标，这发导弹造成 2 倍伤害。
-  // 第二十版：扩散流派盖过千连档 —— 60px、单体 3 倍；暴力流派则是每枚 +20 伤。
-  const comboMax = comboTierOf(state.combo) >= 4;
+  // 第十八版：默认 30px 爆炸圈（开不开大一样），500 连击扩到 35px；
+  // 500 连击时如果圈里只有 1 个目标，这发导弹造成 2 倍伤害。
+  // 第二十版：扩散流派盖过连击档 —— 45px、单体 3 倍；暴力流派则是每枚 +20 伤。
+  const comboMax = comboTierOf(state.combo) >= 3;
   const spread = isSchool(state, 'a_spread');
   const splash = spread ? SCHOOL_A_SPLASH : comboMax ? COMBO_A_SPLASH : HOMING_SPLASH;
   const soloMul = spread ? SCHOOL_A_SOLO_MUL : comboMax ? COMBO_A_SOLO_MUL : 1;
@@ -2172,7 +2187,7 @@ function fireHoming(state, lv) {
       r: 3,
       ult: ult,
       splash: splash,
-      soloMul: soloMul, // 1000 连击：圈里只有 1 个目标时这发 ×2
+      soloMul: soloMul, // 500 连击：圈里只有 1 个目标时这发 ×2
     });
   }
   return n;
@@ -2213,15 +2228,15 @@ function fireGuard(state, lv) {
 }
 
 // 大散弹：左右两个炮口各两颗，每口 -4 度、+4 度
-// 第十八版：1000 连击时变成 3 连爆炸（落点之后再接两个圆，圆心压在上一圈边上，三圈都是全额伤害）
+// 第十八版：500 连击时变成 3 连爆炸（落点之后再接两个圆，圆心压在上一圈边上，三圈都是全额伤害）
 function fireShot(state, lv) {
   const s = state.ship;
   const w = WINGS.shot;
   const y = s.y - s.h / 2 + 2;
   const dmg = wingDamage('shot', lv);
-  // 第二十版：连击流派 —— 5 连爆、爆炸半径 24px（千连的 3 连爆被盖过）
+  // 第二十版：连击流派 —— 4 连爆、爆炸半径 25px（500 档的 3 连爆被盖过）
   const chainMax = isSchool(state, 'd_chain');
-  const chain = chainMax ? SCHOOL_D_CHAIN : comboTierOf(state.combo) >= 4 ? COMBO_D_CHAIN : 1;
+  const chain = chainMax ? SCHOOL_D_CHAIN : comboTierOf(state.combo) >= 3 ? COMBO_D_CHAIN : 1;
   const splash = chainMax ? SCHOOL_D_SPLASH : WINGS.shot.splash;
   let n = 0;
   for (let k = 0; k < w.sides.length; k++) {
@@ -2426,14 +2441,14 @@ function statsOf(state) {
         : w.key === 'homing'
           ? isSchool(state, 'a_spread')
             ? SCHOOL_A_SPLASH
-            : comboTierOf(state.combo) >= 4
+            : comboTierOf(state.combo) >= 3
               ? COMBO_A_SPLASH
               : HOMING_SPLASH
           : 0,
-    wingSoloMul: w.key === 'homing' ? (isSchool(state, 'a_spread') ? SCHOOL_A_SOLO_MUL : comboTierOf(state.combo) >= 4 ? COMBO_A_SOLO_MUL : 1) : 1,
-    wingChain: w.key === 'shot' ? (isSchool(state, 'd_chain') ? SCHOOL_D_CHAIN : comboTierOf(state.combo) >= 4 ? COMBO_D_CHAIN : 1) : 1,
+    wingSoloMul: w.key === 'homing' ? (isSchool(state, 'a_spread') ? SCHOOL_A_SOLO_MUL : comboTierOf(state.combo) >= 3 ? COMBO_A_SOLO_MUL : 1) : 1,
+    wingChain: w.key === 'shot' ? (isSchool(state, 'd_chain') ? SCHOOL_D_CHAIN : comboTierOf(state.combo) >= 3 ? COMBO_D_CHAIN : 1) : 1,
     beamHalf: beamHalfW(state),
-    beamDmg: ULT_BEAM_DMG + (up.beamDmg || 0) + (comboTierOf(state.combo) >= 4 ? COMBO_B_BEAM_DMG : 0) + schoolBeamDmg(state),
+    beamDmg: ULT_BEAM_DMG + (up.beamDmg || 0) + (comboTierOf(state.combo) >= 3 ? COMBO_B_BEAM_DMG : 0) + schoolBeamDmg(state),
     rainDmg: ULT_RAIN_DMG + (up.rainDmg || 0) + schoolRainDmg(state),
     guardAbsorb: guardAbsorbOf(state),
     school: schoolOf(state)
@@ -3126,7 +3141,7 @@ function damageEnemy(state, e, amount, events, atX, src) {
   }
   // 300 连击：对 BOSS 的所有伤害 +10%
   let dmg = amount;
-  if (e.boss && comboTierOf(state.combo) >= 3) dmg = amount * (1 + COMBO_BOSS_MUL);
+  if (e.boss && comboTierOf(state.combo) >= 4) dmg = amount * (1 + COMBO_BOSS_MUL);
   e.hp -= dmg;
   if (state.dmgLog) {
     state.dmgLog.total += dmg;

@@ -152,10 +152,10 @@
   <view class="mask" wx:if="{{schoolOpen}}">
     <view class="dialog dlg-school">
       <view class="dlg-head">
-        <text class="dlg-title">{{endless ? '开局 · 选择流派' : '1000 连击 · 选择流派'}}</text>
+        <text class="dlg-title">{{endless ? '开局 · 选择流派' : schoolTier >= 4 ? '1000 连击 · 切换流派' : '500 连击 · 选择流派'}}</text>
         <text class="dlg-badge dlg-badge-school">{{fighter}} · {{fighterName}}</text>
       </view>
-      <text class="dlg-tip">{{endless ? '无尽开局就能定流派 · 两派选一，整局有效' : '两派选一；掉档失效，再上 1000 可重选'}}</text>
+      <text class="dlg-tip">{{endless ? '无尽开局就能定流派 · 两派选一，整局有效' : schoolTier >= 4 ? '可换成另一派；点当前这一派就保持原样' : '两派选一；到 1000 连击还能再换一次'}}</text>
       <view class="sch-list">
         <view
           class="sch-card"
@@ -167,12 +167,13 @@
         >
           <view class="sch-head">
             <text class="sch-name">{{item.name}}</text>
+            <text class="sch-cur" wx:if="{{schoolReselect && item.id === schoolId}}">当前</text>
             <text class="sch-tag">{{item.tag}}</text>
           </view>
           <text class="sch-desc">{{item.desc}}</text>
         </view>
       </view>
-      <text class="sch-foot">{{endless ? '开局选定 · 整局有效 · 三档连击增益照旧保留' : '跟随 1000 连击 · 掉档即消失 · 再上 1000 可重选'}}</text>
+      <text class="sch-foot">{{endless ? '开局选定 · 整局有效 · 三档连击增益照旧保留' : schoolTier >= 4 ? '1000 连击可换派 · 掉档即消失' : '跟随 500 连击 · 掉档即消失 · 1000 连击可换派'}}</text>
     </view>
   </view>
 

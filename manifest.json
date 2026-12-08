@@ -654,7 +654,7 @@
     },
     {
       "path": "pages/shooter/dps/dps.js",
-      "sha256": "07de17103df335d4cc7a198f97c290a1f2cdd85729383a6d94ff54874e5e8a20"
+      "sha256": "c30b881c3ccbbfe75c74a4d989af0c833da481286c103fac567eb68c6cfec54d"
     },
     {
       "path": "pages/shooter/dps/dps.json",
@@ -670,7 +670,7 @@
     },
     {
       "path": "pages/shooter/game/def.js",
-      "sha256": "c0daa5b7b69b88f46c5cb1c9df7afff82e9df756b2c2a065dd272993dd80b9a0"
+      "sha256": "935db2669b930d57db892983f8e3a0a941b733ed988b7b6294c55b52ea2d3727"
     },
     {
       "path": "pages/shooter/game/game.js",
@@ -682,11 +682,11 @@
     },
     {
       "path": "pages/shooter/game/game.wxml",
-      "sha256": "baaa00088c031c83511082c088b6e4133cd9629cb0252319fdff4f46efab1a6b"
+      "sha256": "9193353ca0a7b6347c1339528ee105ee2a43580da25ae4000feec12e85c4c0f1"
     },
     {
       "path": "pages/shooter/game/game.wxss",
-      "sha256": "a105c1190d86b93a6f1cacb4fd139515e778bc102e49b82fe63a8ca8d1edf451"
+      "sha256": "1101b60f106e6e72ef4fb7022f9144874a59d6b9d720e0bb9c252f333f0de3ca"
     },
     {
       "path": "pages/shooter/index/index.js",
@@ -698,7 +698,7 @@
     },
     {
       "path": "pages/shooter/index/index.wxml",
-      "sha256": "fbb7a183c39dc897c4f1489f50a147513a4d210f163faa5fed011b224953931b"
+      "sha256": "dc092f376cb193dc6e495a24a9e01e40bd5df4b553732c5453cdd51238c04d6b"
     },
     {
       "path": "pages/shooter/index/index.wxss",
@@ -1142,7 +1142,7 @@
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "8c719de604700c6e49a5e3a5b43bd9bd88e596f70d7e48dd1a83038530039db5"
+      "sha256": "48c30990d41fc6fc59040cdd4c853ca0f1c1b9aded2c4175c3050c47bb428e3b"
     },
     {
       "path": "utils/slice.js",

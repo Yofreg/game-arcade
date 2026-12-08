@@ -649,6 +649,16 @@
   letter-spacing: 2px;
 }
 
+.sch-cur {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(253, 224, 71, 0.6);
+  color: #fde68a;
+  font-size: 8px;
+  letter-spacing: 0.5px;
+}
+
 .sch-tag {
   flex: 0 0 auto;
   padding: 1px 7px;

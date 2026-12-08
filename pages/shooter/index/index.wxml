@@ -79,7 +79,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">6</text>
-      <text class="rule-t">攒大招与连击（100/250/500/1000 加成；1000 档还会弹流派二选一）；BOSS 后强化三选一，每 3 场 2 张</text>
+      <text class="rule-t">攒大招与连击（100/250/500/1000 加成；500 档弹流派二选一、1000 档可换派）；BOSS 后强化三选一，每 3 场 2 张</text>
     </view>
     <view class="rule">
       <text class="rule-k">7</text>
@@ -107,7 +107,7 @@
     </view>
     <view class="rule">
       <text class="rule-k">13</text>
-      <text class="rule-t">流派：每架战机两派各一条路（暴力/扩散 · 穿透/歼灭 · 坚固/无限 · 天雨/连击），跟随 1000 连击（掉档即消失，再上 1000 可重选），与千连增益叠加；无尽开局就选、整局常驻</text>
+      <text class="rule-t">流派：每架战机两派各一条路（暴力/扩散 · 穿透/歼灭 · 坚固/无限 · 天雨/连击），跟随连击（500 档选一次、1000 档可换派；掉档即消失），与连击增益叠加；无尽开局就选、整局常驻</text>
     </view>
   </view>
 
