@@ -7,8 +7,9 @@
 //   A 疾风 · 快速爆发：主机 0.25s/发、单发 12（其余 10），弹道间隔 6px；僚机 跟踪弹（1.5s 一轮 2/4/6/8 枚，每枚 40，左右两侧各出一半）
 //   B 冷锋 · 激光穿透：主机 0.3s/发，间隔 7px，子弹穿透敌机，但每多穿一架伤害 -2（打空为止）；
 //                      僚机 激光（2s 一轮 2/3/4/5 条，每条 50/60/70/80，相隔 11px）
-//   C 磐石 · 保护：主机 0.3s/发（第十七版），间隔 8px，不再吃弹（也不会被敌弹打掉）；
-//                  僚机 防爆弹（1.75s 一轮 4 枚横向排开，间隔 16px，20/40/60/80，
+//   C 磐石 · 保护：主机 0.3s/发（第十七版）、单发 12（第二十二版），间隔 8px，
+//                  铁壁期间并拢到 7px；不再吃弹（也不会被敌弹打掉）；
+//                  僚机 防爆弹（1.75s 一轮 4 枚横向排开，间隔 16px，10/30/60/100（第二十二版），
 //                  吞掉一颗小型敌弹这一枚 +20 伤，自己不消失）
 //   D 裂空 · 范围：主机 0.25s/发，按 SPREAD_PATTERN 摆角度；
 //                  僚机 大散弹（0.9/0.8/0.7/0.6s 一轮，左右各两颗 -4°/+4°，10/20/30/40，
@@ -29,6 +30,10 @@
 //   D 强化「散弹 -0.1s」上限 2、「弹雨 +10 伤」上限 3；突击 / 炼狱攒大招各多 5 / 10 架；
 //   新增 1000 连击（各机专属）：A 跟踪弹常驻 30px（开大 40px）溅射、B 巨炮 1/3 屏宽、
 //   C 基础间隔 -0.05 秒（开大在这基础上翻倍）、D 大散弹 3 连爆炸（三圈全额）。
+// 第二十二版平衡调整：C 主机单发 10 → 12、防爆弹 20/40/60/80 → 10/30/60/100（低级别更弱、
+//   满级更狠）；C 铁壁期间主机弹道间隔 8 → 7px（弹幕更集中）；坚固改为主机 +2 伤（原 +4），
+//   吞弹仍 +120，且防爆弹对大型敌弹有 50% 概率吞掉（吞下照样叠 +120）；
+//   修复 B 500 连击歼星没切成「金白过载」画法（判定档位写到 1000，500 档一直是紫炮）。
 // 第十版修订（平衡性）：C 主机改为不吃弹、防爆弹吞弹 +10 伤；D 大散弹 9px 溅射；
 //   A 超载期间跟踪弹 15px 溅射；C 铁壁期间主机与僚机射速翻倍；C 专属强化「大招射速 +1 倍」
 //   换成「防爆弹 +1 枚」。
@@ -142,7 +147,7 @@ const WINGS = {
     soft: 'rgba(251, 191, 36, 0.22)',
     ms: 1750, // 1.75 秒一轮
     n: 4,
-    dmg: { 1: 20, 2: 40, 3: 60, 4: 80 }, // 第十版：15/30/45/60 → 20/40/60/80
+    dmg: { 1: 10, 2: 30, 3: 60, 4: 100 }, // 第二十二版：20/40/60/80 → 10/30/60/100
     gap: 16, // 四枚横向排开，间隔 16px（第十六版：17 → 16）
     speed: 330,
   },
@@ -213,12 +218,12 @@ const FIGHTERS = {
     accent: '#d1fae5',
     span: 22,
     shape: 'shield',
-    main: { rate: 300, gap: 8, pierce: false, eat: false, spread: false }, // 第十七版：0.25 → 0.3s/发
+    main: { rate: 300, gap: 8, pierce: false, eat: false, spread: false, dmg: 12 }, // 第二十二版：单发 10 → 12
     mainStyle: 'slab', // 钝头厚弹：短、宽、有护圈
     mainColor: '#6ee7b7',
     mainSoft: 'rgba(110, 231, 183, 0.42)',
-    mainLabel: '0.3s/发 · 8 条 8px',
-    wingLabel: '防爆弹 ×4 · 20-80 · 吸弹+20',
+    mainLabel: '0.3s/发 · 8 条 8px · 12 伤',
+    wingLabel: '防爆弹 ×4 · 10-100 · 吸弹+20',
     ultLabel: '铁壁 ×5 · 35 杀',
     wing: 'guard',
   },
@@ -268,7 +273,7 @@ const SPREAD_PATTERN = {
 const ULT_TABLE = {
   A: { key: 'A', name: '超载', short: '载', max: 5, kills: 30, ms: 3000, desc: '3 秒射速 ×3，开启时全屏清弹' }, // 第十四版：上限 6 → 5
   B: { key: 'B', name: '歼星', short: '歼', max: 3, kills: 40, ms: 3000, desc: '3 秒合并巨炮，1/4 屏宽 0.1s/100 伤，开启清弹' }, // 第二十一版：90 → 100 伤 / 1/4 屏
-  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 35, ms: 4000, desc: '4 秒护盾 + 全穿透 + 防爆弹并拢 14px，开启清弹' }, // 第十八版：大招期间防爆弹 16 → 14px
+  C: { key: 'C', name: '铁壁', short: '壁', max: 5, kills: 35, ms: 4000, desc: '4 秒护盾 + 全穿透 + 主机弹道 7px、防爆弹 14px 并拢，开启清弹' }, // 第二十二版：再加主机弹道 8 → 7px
   D: { key: 'D', name: '弹雨', short: '雨', max: 4, kills: 35, ms: 4000, desc: '4 秒全屏落雨，0.1s/30 伤，开启清弹' }, // 第十七版：20 → 30 伤
 };
 
@@ -419,15 +424,16 @@ const CLEAR_SCORE = 10000; // 通关额外奖励
 // 第十六版：第二 / 三档门槛抬到 250 / 500（100 不动），第二档改成「受伤只掉一个等级」
 const COMBO_TIERS = [100, 250, 500, 1000];
 const COMBO_MAIN_DMG = 2; // 100 连击：主机子弹 +2 伤
-const COMBO_BOSS_MUL = 0.2; // 1000 连击：对 BOSS 伤害 +20%（第二十二版从 500 档的 +10% 挪上来并翻倍）
+const COMBO_BOSS_MUL = 0.2; // 1000 连击：对 BOSS 伤害 +20%（第二十一版从 500 档的 +10% 挪上来并翻倍）
 const COMBO_HALF_DOWN = 0.5; // 250 连击：受伤时「只降主机」的概率，剩下 50% 只降僚机
 // 第十七版 · 1000 连击（各机专属）
-const HOMING_SPLASH = 25; // 第二十二版：A 的跟踪弹默认就炸 25px（原 30）
-const COMBO_A_SPLASH = 35; // A 500 连击：爆炸圈扩到 35px（第二十二版从 1000 档挪下来，40 → 35）
+const HOMING_SPLASH = 25; // 第二十一版：A 的跟踪弹默认就炸 25px（原 30）
+const COMBO_A_SPLASH = 35; // A 500 连击：爆炸圈扩到 35px（第二十一版从 1000 档挪下来，40 → 35）
 const COMBO_A_SOLO_MUL = 2; // A 500 连击：爆炸圈里只有 1 个目标时，这发导弹 2 倍伤害
 const COMBO_A_RING = 'rgba(255, 100, 40,'; // A 500 连击的爆炸圈 / 火花：金红色调（普通 25px 圈仍是淡粉）
+const C_ULT_GAP_CUT = 1; // 第二十二版：C 铁壁期间主机弹道 8 → 7px
 const GUARD_GAP_ULT = 14; // 第十八版：C 大招期间 4 枚防爆弹的横向间隔 16 → 14px（更集中）
-const COMBO_B_BEAM_DMG = 40; // B 500 连击：歼星每 0.1 秒 +40 伤（第二十二版从 1000 档挪下来）
+const COMBO_B_BEAM_DMG = 40; // B 500 连击：歼星每 0.1 秒 +40 伤（第二十一版从 1000 档挪下来）
 const COMBO_C_RATE_CUT = 50; // C：每发间隔 -0.05 秒（500 连击起）
 const COMBO_D_CHAIN = 3; // D（500 连击起）：大散弹 3 连爆炸（后两圈圆心压在上一圈边上，全额伤害）
 const COMBO_D_GAP = 1; // 爆炸圈圆心距 = 半径 → 圆心压在上一圈边上（互相咬合）
@@ -439,16 +445,17 @@ const COMBO_WING_DMG = { homing: 0, laser: 0, guard: 20 }; // 500 连击：仅 C
 // 流派和上面的 1000 连击自动增益叠加：数值重叠的地方取更强的那一份（流派写在后面）。
 // 第二十一版（流派重调）：A/B 的「+」普遍收小，C 去掉「防爆弹 +2 枚」，
 // 歼灭 / 天雨 / 无限 的加伤与加时也各降一档，避免流派把强化卡与千连完全盖掉。
-const SCHOOL_MAIN_DMG = 4; // 暴力 / 坚固：主机子弹 +4 伤
+const SCHOOL_MAIN_DMG = 4; // 暴力：主机子弹 +4 伤
+const SCHOOL_C_MAIN_DMG = 2; // 坚固：主机子弹 +2 伤（第二十二版从 +4 收到 +2，换成 50% 吞大弹）
 const SCHOOL_B_MAIN_DMG = 2; // 穿透：主机子弹 +2 伤（比另两派小，穿透本身另有收益）
 const SCHOOL_HOMING_DMG = 10; // 暴力：跟踪弹每枚 +10 伤
-const SCHOOL_LASER_DMG = 20; // 穿透：激光每条 +20 伤（第二十二版，原 +10）
-const SCHOOL_GUARD_ABSORB = 120; // 坚固：每吞 1 颗敌弹的加伤（第二十二版，原 80；平时是 +20）
+const SCHOOL_LASER_DMG = 20; // 穿透：激光每条 +20 伤（第二十一版，原 +10）
+const SCHOOL_GUARD_ABSORB = 120; // 坚固：每吞 1 颗敌弹的加伤（第二十一版，原 80；平时是 +20）
 const SCHOOL_BEAM_DMG = 40; // 歼灭：歼星每 0.1 秒 +40 伤
 const SCHOOL_RAIN_DMG = 30; // 天雨：弹雨每 0.1 秒 +30 伤
 const SCHOOL_ULT_MS_SHORT = 2000; // 歼灭：大招持续 +2 秒
 const SCHOOL_ULT_MS_LONG = 3000; // 无限 / 天雨：大招持续 +3 秒
-const SCHOOL_A_SPLASH = 45; // 扩散：跟踪弹爆炸圈 25 → 45px（第二十二版，原 50）
+const SCHOOL_A_SPLASH = 45; // 扩散：跟踪弹爆炸圈 25 → 45px（第二十一版，原 50）
 const SCHOOL_A_SOLO_MUL = 3; // 扩散：圈里只有 1 个目标时 2 → 3 倍伤害
 const SCHOOL_D_CHAIN = 4; // 连击：大散弹 3 → 4 连爆
 const SCHOOL_D_SPLASH = 25; // 连击：爆炸半径 20 → 25px
@@ -503,7 +510,7 @@ const SCHOOLS = {
       name: '坚固',
       short: '坚',
       tag: '磐石',
-      desc: '主机伤害 +4，且僚机防爆弹每吞 1 颗敌弹造成 120 伤',
+      desc: '主机伤害 +2，防爆弹每吞 1 颗敌弹造成 120 伤，并有 50% 概率吞掉大型敌弹',
     },
     {
       id: 'c_endless',
@@ -1070,7 +1077,7 @@ function pickBossType(state) {
 
 // ---------- 连击（第十三版）----------
 // 每击落一架敌机 +1；BOSS 不计数也不清零；敌机逃逸清零。
-// 100 / 250 通用增益；500 档给各机专属；1000 档改成对 BOSS +20%（第二十二版把这两档互换）。
+// 100 / 250 通用增益；500 档给各机专属；1000 档改成对 BOSS +20%（第二十一版把这两档互换）。
 function comboTierOf(n) {
   const v = Math.max(0, Math.round(Number(n) || 0));
   if (v >= COMBO_TIERS[3]) return 4;
@@ -1095,7 +1102,7 @@ function addCombo(state, events) {
     (events || []).push({ type: 'comboTier', n: state.combo, tier: tier, need: COMBO_TIERS[tier - 1] });
     // 第二十版：摸到连击档，战场停住弹「流派二选一」
     // 第二十一版：流派跟着连击走 —— 掉档后流派会被清掉，重新打上来会再弹
-    // 第二十二版：500 档第一次选，1000 档再弹一次可换派（每档只弹一次，见 schoolPickTier）
+    // 第二十一版：500 档第一次选，1000 档再弹一次可换派（每档只弹一次，见 schoolPickTier）
     if (tier >= 3) {
       const ev = beginSchoolPick(state);
       if (ev) (events || []).push(ev);
@@ -1204,7 +1211,8 @@ function dropSchool(state, events) {
 // ---------- 流派数值（用的时候现算） ----------
 function schoolMainDmg(state) {
   if (isSchool(state, 'b_pierce')) return SCHOOL_B_MAIN_DMG;
-  return isSchool(state, 'a_power') || isSchool(state, 'c_solid') ? SCHOOL_MAIN_DMG : 0;
+  if (isSchool(state, 'c_solid')) return SCHOOL_C_MAIN_DMG; // 坚固只 +2（第二十二版）
+  return isSchool(state, 'a_power') ? SCHOOL_MAIN_DMG : 0;
 }
 
 // 大招持续的加成（毫秒）：歼灭 +2 秒，无限 / 天雨 +3 秒
@@ -1459,12 +1467,13 @@ function setEnv(state, key, events) {
 }
 
 // 主机这一级的弹道表：D 走角度表，其余按 gap 均匀排开（偶数条也居中对称）
-function mainPattern(fighterKey, lv) {
+// gapDelta：把弹道横向间距再收几像素（第二十二版：C 铁壁期间 -1px，弹幕更集中）
+function mainPattern(fighterKey, lv, gapDelta) {
   const f = fighterOf(fighterKey);
   const level = clamp(Math.round(lv || 1), 1, MAX_MAIN_LV);
   if (f.main.spread) return SPREAD_PATTERN[level].slice();
   const n = level + 1; // 1 级 2 条，7 级 8 条
-  const gap = f.main.gap;
+  const gap = Math.max(1, f.main.gap - (gapDelta || 0));
   const list = [];
   for (let i = 0; i < n; i++) {
     list.push({ dx: (i - (n - 1) / 2) * gap, dy: 0, deg: 0 });
@@ -1540,7 +1549,7 @@ function newGame(mode, width, rng, height, fighter) {
     // 第二十版：流派（连击 500 档第一次选、1000 档可再换一次；无尽开局就选）
     school: '',
     schoolPending: null,
-    schoolPickTier: 0, // 第二十二版：最近一次弹过流派的档位（掉档清零，见 dropSchool）
+    schoolPickTier: 0, // 第二十一版：最近一次弹过流派的档位（掉档清零，见 dropSchool）
     bossKills: 0, // 打掉的 BOSS 总数（双 BOSS 算两只，最终决战 5 个也算 5 只）
     bossRound: 0, // 打完的 BOSS 战轮数：血量 / 射速按这个走，双 BOSS 同一轮不额外加
     // 第十四版：关卡（1~16）。第 16 关是最终决战，stageQueue 是这一关还没打的 BOSS 顺序
@@ -1654,7 +1663,7 @@ function newGame(mode, width, rng, height, fighter) {
     autoTakeLimited(state);
     state.nextBossType = pickBossType(state);
     // 第二十版：无尽开局就挂 1000 连击，所以流派也在一进对局时就选（页面弹二选一）
-    // 第二十二版：无尽一开始就是 1000 档，schoolPickTier 记成 4，之后不会因为升档再弹
+    // 第二十一版：无尽一开始就是 1000 档，schoolPickTier 记成 4，之后不会因为升档再弹
     beginSchoolPick(state);
   }
   return state;
@@ -1916,7 +1925,7 @@ function shoot(state) {
   const s = state.ship;
   const f = fighterOf(state.fighter);
   const lv = clamp(Math.round(s.mainLv || 1), 1, MAX_MAIN_LV);
-  const pat = mainPattern(state.fighter, lv);
+  const pat = mainPattern(state.fighter, lv, ultActive(state) && state.fighter === 'C' ? C_ULT_GAP_CUT : 0);
   const nose = s.y - s.h / 2 + 2;
   const mid = (pat.length - 1) / 2;
   const pierce = !!f.main.pierce || ultPierce(state);
@@ -2202,6 +2211,8 @@ function fireGuard(state, lv) {
   const count = w.n + (state.up.guardN || 0); // 强化卡「防爆弹 +1 枚」（第二十一版起坚固不再加数量）
   const pierce = ultPierce(state);
   const ult = ultActive(state);
+  // 第二十二版：坚固的防爆弹有 50% 概率吞掉大型敌弹（掷骰在 eatEnemyBullets 里，只掷一次）
+  const bigEat = isSchool(state, 'c_solid');
   // 第十八版：C 大招期间四枚并拢（16 → 14px），扫过的缝更窄、伤害更集中
   const gap = ult ? GUARD_GAP_ULT : w.gap;
   let n = 0;
@@ -2217,6 +2228,7 @@ function fireGuard(state, lv) {
       absorb: 0, // 第十六版：吞一颗小弹，这一枚 +20 伤
       pierce: pierce, // C 的大招期间改成穿透，不再吃弹
       eat: !pierce,
+      bigEat: bigEat && !pierce,
       guard: true,
       big: false,
       ult: ult,
@@ -2418,7 +2430,7 @@ function statsOf(state) {
     cleared: !!state.cleared,
     finalStage: isFinalStage(state),
     lanes: pat.length,
-    gap: f.main.spread ? 0 : f.main.gap,
+    gap: f.main.spread ? 0 : Math.max(1, f.main.gap - (ultPierce(state) ? C_ULT_GAP_CUT : 0)),
     pierce: !!f.main.pierce || ultPierce(state),
     eat: !!f.main.eat && !ultPierce(state),
     wing: w.key,
@@ -3396,7 +3408,16 @@ function eatEnemyBullets(state, b, events) {
   if (!b.eat) return false;
   for (let i = state.ebullets.length - 1; i >= 0; i--) {
     const eb = state.ebullets[i];
-    if (eb.big) continue; // 大型弹吃不掉
+    if (eb.big) {
+      // 大型弹：只有坚固的防爆弹能吞，且只有 50% 概率。骰子结果记在敌弹上，
+      // 不然重叠的每一帧都重掷一次，迟早必中（等于 100%）
+      if (!b.bigEat) continue;
+      if (eb.bigEatOk === undefined) {
+        const random = (state && state.rng) || Math.random;
+        eb.bigEatOk = random() < 0.5;
+      }
+      if (!eb.bigEatOk) continue;
+    }
     if (Math.abs(eb.x - b.x) > eb.r + b.r + 1.5) continue;
     if (Math.abs(eb.y - b.y) > eb.r + b.r + 1.5) continue;
     explode(state, eb.x, eb.y, 'rgba(148, 233, 200,', 3);
@@ -3405,7 +3426,7 @@ function eatEnemyBullets(state, b, events) {
       events.push({ type: 'eat', by: 'bullet' });
       return true;
     }
-    // 第十六版：每吞一颗小型敌弹，这一枚防爆弹伤害 +20（坚固流派是 +80，见 guardAbsorbOf）
+    // 每吞一颗敌弹，这一枚防爆弹伤害 +20（坚固流派是 +120，见 guardAbsorbOf；大弹同样算）
     b.absorb = (b.absorb || 0) + 1;
     b.dmg = (b.dmg || 0) + guardAbsorbOf(state);
     events.push({ type: 'absorb', n: b.absorb, dmg: b.dmg });
@@ -4085,6 +4106,7 @@ module.exports = {
   SCHOOL_ORDER: SCHOOL_ORDER,
   SCHOOL_INDEX: SCHOOL_INDEX,
   SCHOOL_MAIN_DMG: SCHOOL_MAIN_DMG,
+  SCHOOL_C_MAIN_DMG: SCHOOL_C_MAIN_DMG,
   SCHOOL_B_MAIN_DMG: SCHOOL_B_MAIN_DMG,
   SCHOOL_HOMING_DMG: SCHOOL_HOMING_DMG,
   SCHOOL_LASER_DMG: SCHOOL_LASER_DMG,

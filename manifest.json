@@ -814,7 +814,7 @@
     },
     {
       "path": "pages/shooter/game/def.js",
-      "sha256": "935db2669b930d57db892983f8e3a0a941b733ed988b7b6294c55b52ea2d3727"
+      "sha256": "208f47c4196208fc25905514a08d1c5aa2f35bd30630dd69d8e467541fd4e22e"
     },
     {
       "path": "pages/shooter/game/game.js",
@@ -1346,7 +1346,7 @@
     },
     {
       "path": "utils/shooter.js",
-      "sha256": "48c30990d41fc6fc59040cdd4c853ca0f1c1b9aded2c4175c3050c47bb428e3b"
+      "sha256": "7d3f36cb47c31e6fbeb41d40ff429826979edb4eb1a60ca18133071dba391723"
     },
     {
       "path": "utils/slice.js",

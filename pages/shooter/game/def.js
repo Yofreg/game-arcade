@@ -538,7 +538,7 @@ const pageDef = {
     this.setData({ flash: text });
   },
 
-  // 第十八版 · 各机专属连击增益（第二十二版挪到 500 档；提示与属性面板共用这一份文案）
+  // 第十八版 · 各机专属连击增益（第二十一版挪到 500 档；提示与属性面板共用这一份文案）
   // 第二十版：选过流派就写流派效果 —— 连击档的数值已经被流派盖过（取更强的那份）
   comboMaxTip() {
     const st = this.state;
@@ -712,7 +712,7 @@ const pageDef = {
         else if (ev.charges >= ev.max) this.flash('大招已满 · 右下角释放', 1400);
       } else if (ev.type === 'school') {
         // 第二十版：连击 500 / 1000 档、无尽开局 —— 两派选一个，选完才继续
-        // 第二十二版：1000 档再弹一次，已经选过时是「换派」，点当前那派保持不变
+        // 第二十一版：1000 档再弹一次，已经选过时是「换派」，点当前那派保持不变
         const list = (ev.options || []).map(function (o) {
           return { id: o.id, name: o.name, short: o.short, tag: o.tag, desc: o.desc };
         });
@@ -1500,7 +1500,8 @@ const pageDef = {
     const top = 0;
     const h = Math.max(1, bottom - top);
     const pulse = 0.88 + Math.sin(t * 24) * 0.12;
-    const combo = Shooter.comboTierOf(s.combo) >= 4;
+    // 第二十二版修复：500 连击（第 3 档）就该切成金白过载，原来写成 >= 4 要 1000 才变
+    const combo = Shooter.comboTierOf(s.combo) >= 3;
     const C = combo
       ? { halo: '253, 224, 71', body: '251, 191, 36', deep: '120, 53, 15', core: '255, 250, 235' }
       : { halo: '139, 92, 246', body: '147, 100, 250', deep: '91, 33, 182', core: '233, 213, 255' };
@@ -3136,7 +3137,7 @@ const pageDef = {
 
   // 第二十版：选流派（连击 500 / 1000 档、无尽开局）—— 选完弹窗关掉继续打
   // 第二十一版：普通模式里连击掉档会清掉流派，重新打上来再弹
-  // 第二十二版：500 档选一次，1000 档再弹一次可换派
+  // 第二十一版：500 档选一次，1000 档再弹一次可换派
   pickSchool(event) {
     const id = event.currentTarget.dataset.id;
     const st = this.state;
